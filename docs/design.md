@@ -1,5 +1,7 @@
 # Forja: design
 
+O design completo de cada tela está em `docs/telas/` (01 a 17 celular, 18 a 22 relógio). O código deve seguir essas imagens.
+
 Minimalista, alto contraste, números grandes e um acento só. Tudo que importa entre séries precisa ser lido em um segundo.
 
 ## Direções visuais
