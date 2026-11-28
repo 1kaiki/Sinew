@@ -1,0 +1,15 @@
+{
+  "name": "forja-watch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forja para Amazfit Bip 6 (Zepp OS Mini Program)",
+  "scripts": {
+    "dev": "zeus dev",
+    "preview": "zeus preview",
+    "build": "zeus build",
+    "sync-routines": "node scripts/sync-routines.js"
+  },
+  "dependencies": {
+    "@zeppos/zml": "^0.0.43"
+  }
+}

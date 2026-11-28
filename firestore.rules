@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Cada usuário só acessa os próprios dados em users/{uid}.
+// pairCodes e devices são acessados apenas pelas Cloud Functions (Admin SDK),
+// que ignoram estas regras.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      // Dados que o próprio app escreve.
+      match /routines/{id} { allow read, write: if isOwner(uid); }
+      match /sessions/{id} { allow read, write: if isOwner(uid); }
+      match /bodyMetrics/{id} { allow read, write: if isOwner(uid); }
+      match /diet/{id} { allow read, write: if isOwner(uid); }
+
+      // Escritos só pelo backend; o app apenas lê.
+      match /stats/{id} { allow read: if isOwner(uid); }
+      match /coachMessages/{id} { allow read: if isOwner(uid); }
+    }
+  }
+}

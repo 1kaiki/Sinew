@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "coachMessages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "papel", "order": "ASCENDING" },
+        { "fieldPath": "criadoEm", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

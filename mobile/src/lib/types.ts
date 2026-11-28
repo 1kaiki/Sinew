@@ -1,0 +1,153 @@
+// Tipos compartilhados do app. O backend (functions/src/types.ts) e o relógio
+// (watch/utils/routines.js) usam o mesmo formato, então mudanças aqui precisam
+// ser replicadas lá.
+
+export type MuscleGroup =
+  | 'peito'
+  | 'costas'
+  | 'ombro-anterior'
+  | 'ombro-lateral'
+  | 'ombro-posterior'
+  | 'biceps'
+  | 'triceps'
+  | 'antebraco'
+  | 'quadriceps'
+  | 'posterior-coxa'
+  | 'gluteo'
+  | 'adutores'
+  | 'panturrilha'
+  | 'abdomen';
+
+export type Sex = 'masculino' | 'feminino';
+export type Level = 'iniciante' | 'intermediario' | 'avancado';
+export type Goal = 'hipertrofia' | 'forca' | 'emagrecimento' | 'condicionamento';
+export type SetType = 'prep' | 'valida';
+
+export interface Exercise {
+  id: string;
+  nome: string;
+  grupo: MuscleGroup;
+  secundarios?: MuscleGroup[];
+  equipamento: 'maquina' | 'halter' | 'barra' | 'polia' | 'peso-corporal';
+}
+
+/** Um exercício dentro de um treino, com as metas de séries e descanso. */
+export interface RoutineExercise {
+  exerciseId: string;
+  nome: string;
+  grupo: MuscleGroup;
+  seriesPrep: number;
+  seriesValidas: number;
+  descansoPrepSeg: number;
+  descansoValidaSeg: number;
+  cargaAlvoKg: number;
+  repsAlvo: number;
+  nota?: string;
+}
+
+export interface Routine {
+  id: string;
+  nome: string;
+  descricao?: string;
+  ordem: number;
+  exercicios: RoutineExercise[];
+  atualizadoEm?: number;
+}
+
+export interface SessionSet {
+  exerciseId: string;
+  nome: string;
+  grupo: MuscleGroup;
+  tipo: SetType;
+  cargaKg: number;
+  reps: number;
+  inicio: number;
+  fim: number;
+  descansoSeg: number;
+}
+
+export interface Session {
+  id: string;
+  routineId: string;
+  routineNome: string;
+  inicio: number;
+  fim: number;
+  origem: 'relogio' | 'celular';
+  fcMedia?: number;
+  sets: SessionSet[];
+}
+
+export interface Profile {
+  nome: string;
+  sexo: Sex;
+  nascimento: string; // AAAA-MM-DD
+  alturaCm: number;
+  pesoKg: number;
+  nivel: Level;
+  objetivo: Goal;
+  diasPorSemana: number;
+  onboardingCompleto: boolean;
+  criadoEm: number;
+}
+
+export interface WeeklyStats {
+  semana: string; // AAAA-Www
+  seriesValidas: Partial<Record<MuscleGroup, number>>;
+  volumeKg: Partial<Record<MuscleGroup, number>>;
+  sessoes: number;
+  minutos: number;
+}
+
+export interface BodyMetric {
+  id: string;
+  data: number;
+  pesoKg: number;
+  cinturaCm?: number;
+  bracoCm?: number;
+}
+
+export type DietGoal = 'perder' | 'manter' | 'ganhar';
+export type ActivityLevel = 'sedentario' | 'leve' | 'moderado' | 'alto';
+
+export interface DietInput {
+  sexo: Sex;
+  idade: number;
+  alturaCm: number;
+  pesoKg: number;
+  pesoMetaKg: number;
+  objetivo: DietGoal;
+  atividade: ActivityLevel;
+  refeicoesPorDia: number;
+  restricoes: string;
+}
+
+export interface DietPlan extends DietInput {
+  basalKcal: number;
+  gastoTotalKcal: number;
+  caloriasMeta: number;
+  proteinaG: number;
+  gorduraG: number;
+  carboG: number;
+  semanasEstimadas: number | null;
+  sugestoes?: string;
+  atualizadoEm: number;
+}
+
+/** Proposta de mudança de treino feita pelo coach. Só é aplicada se o usuário aprovar. */
+export interface CoachProposal {
+  routineId: string;
+  routineNome: string;
+  adicionar: RoutineExercise[];
+  removerExerciseIds: string[];
+  motivo: string;
+}
+
+export interface CoachMessage {
+  id: string;
+  papel: 'usuario' | 'coach';
+  texto: string;
+  diagnostico?: string;
+  proposta?: CoachProposal;
+  propostaStatus?: 'pendente' | 'aplicada' | 'recusada';
+  criadoEm: number;
+}

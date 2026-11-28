@@ -1,0 +1,30 @@
+# Dependências e builds
+node_modules/
+dist/
+build/
+functions/lib/
+watch/dist/
+mobile/.expo/
+mobile/web-build/
+mobile/ios/
+mobile/android/
+
+# Segredos e configs locais
+.env
+.env.*
+!.env.example
+functions/.env
+functions/.secret.local
+.firebaserc
+*.local
+
+# Contexto local do assistente de código (não vai para o repositório)
+CLAUDE.md
+.claude/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
+firebase-debug.log
+firestore-debug.log
