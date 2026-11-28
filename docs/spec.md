@@ -42,18 +42,21 @@ Princípios: minimalista, rápido entre séries, offline no relógio, várias co
 4. Recomendação com o porquê.
 5. Proposta estruturada (adicionar/remover exercícios num treino existente). Só é aplicada se o usuário aprovar (`applyCoachProposal`).
 
-Pontos fortes e fracos são calculados sem IA (`stats.ts`): faixa de referência de 6 a 16 séries válidas por semana (ajustável em `WEEKLY_SETS_REF`). Abaixo da faixa ou carga caindo = fraco; dentro e subindo = forte.
+Pontos fortes e fracos são calculados sem IA (`stats.ts`): faixa recomendada de 10 a 20 séries válidas por músculo por semana, com músculo secundário contando 0,5. Abaixo de 10 ou carga caindo = fraco; carga subindo = forte. Todas as regras e fontes estão em `docs/evidencias.md`.
+
+**Regra de evidência:** o coach só afirma o que está na base de evidências (`functions/src/data/evidence.ts`) ou nos dados do usuário, cita os ids e o app mostra as fontes. Fora da base, responde que não há evidência e indica um profissional.
 
 Limites: sem prescrição em caso de dor ou lesão; 30 perguntas por dia por conta.
 
 ## Dieta
 
-- Basal por Mifflin-St Jeor; gasto total = basal × fator de atividade.
-- Perder: déficit de até ~0,75% do peso por semana (no máximo 25% do gasto). Ganhar: +10%.
-- Mínimo de 1500 kcal (masculino) e 1200 kcal (feminino).
-- Proteína 2 g/kg (perdendo) ou 1,8 g/kg; gordura 0,8 g/kg; resto carboidrato.
-- A IA só monta refeições dentro dessas metas. O backend recalcula as metas.
-- Aviso fixo: não substitui nutricionista.
+Tudo por fórmula com fonte (detalhes em `docs/evidencias.md`):
+- Basal por Mifflin-St Jeor (Frankenfield 2005); gasto total = basal × PAL da FAO (1,53 / 1,76 / 2,25).
+- Perder: déficit para 0,7% do peso por semana (Garthe 2011; Helms 2014). Ganhar: +10% (Iraki 2019).
+- Piso de 1500 kcal (homens) e 1200 kcal (mulheres) (diretriz AHA/ACC/TOS 2013).
+- Proteína 1,6 g/kg (Morton 2018), 2,2 g/kg no déficit (Helms 2014; ISSN 2017); gordura 25% das calorias (Helms 2014); resto carboidrato.
+- Cardápio: a IA escolhe alimentos da TACO e gramas; o backend calcula calorias e macros pela TACO e ajusta as quantidades para bater a meta.
+- O app mostra as fontes de cada número. Aviso fixo: não substitui nutricionista.
 
 ## Modelo de dados (Firestore)
 
@@ -96,4 +99,3 @@ Limites: sem prescrição em caso de dor ou lesão; 30 perguntas por dia por con
 
 - Exercício de posterior do Lower 2 (hoje está como Stiff, carga a definir).
 - Carga do supino reto máquina no Upper.
-- Faixa de referência de séries por grupo.

@@ -1,17 +1,45 @@
 // Cópia de mobile/src/lib/stats.ts — mantenha as duas iguais.
-import { ALL_GROUPS } from './data/exercises';
-import type { MuscleGroup, Session, SessionSet } from './types';
+import { ALL_GROUPS, findExercise } from './data/exercises';
+import type { MuscleGroup, RoutineExercise, Session, SessionSet } from './types';
 
 // Cálculos de progresso feitos no próprio app. O backend repete a mesma
 // lógica (functions/src/stats.ts) para montar o contexto da IA.
+// Cada constante cita o id da evidência (data/evidence.ts). O que é regra
+// do próprio app, sem estudo por trás, está marcado como REGRA DO APP.
 
-/** Faixa de referência de séries válidas por semana por grupo. Ajustável. */
-export const WEEKLY_SETS_REF = { min: 6, max: 16 };
+/**
+ * Faixa recomendada de séries válidas por músculo por semana.
+ * 10: schoenfeld2017-volume. 20: bazvalle2022-volume. Acima de 20 o ganho
+ * extra tende a ser menor (pelland2026-volume).
+ */
+export const WEEKLY_SETS_REF = { min: 10, max: 20 };
 
-/** 1RM estimado pela fórmula de Epley. Serve para comparar evolução, não como teste real. */
+/** Série em que o músculo é secundário conta como meia série (pelland2026-volume). */
+export const INDIRECT_SET_WEIGHT = 0.5;
+
+/** Acima disso a estimativa de 1RM perde precisão (mayhew2008-1rm). */
+export const MAX_REPS_FOR_1RM = 10;
+
+/**
+ * REGRA DO APP: variação mínima do 1RM estimado médio para dizer que a carga
+ * "subiu" ou "caiu". Não vem de estudo; existe para não reagir a ruído.
+ */
+export const TREND_THRESHOLD_PCT = 2;
+
+/**
+ * 1RM estimado pela fórmula de Epley. Só é calculado com até 10 repetições
+ * (mayhew2008-1rm). Serve para comparar evolução, não como teste real.
+ */
 export function estimate1RM(cargaKg: number, reps: number) {
-  if (!cargaKg || !reps) return 0;
+  if (!cargaKg || !reps || reps > MAX_REPS_FOR_1RM) return 0;
   return reps === 1 ? cargaKg : cargaKg * (1 + reps / 30);
+}
+
+/** Quanto uma série conta para o volume de um grupo: 1 se primário, 0,5 se secundário. */
+export function setWeightFor(set: Pick<SessionSet, 'exerciseId' | 'grupo'>, grupo: MuscleGroup) {
+  if (set.grupo === grupo) return 1;
+  const ex = findExercise(set.exerciseId);
+  return ex?.secundarios?.includes(grupo) ? INDIRECT_SET_WEIGHT : 0;
 }
 
 export function setVolume(s: SessionSet) {
@@ -48,8 +76,9 @@ export interface GroupSummary {
 
 /**
  * Resume as últimas `semanas` semanas por grupo muscular: média de séries
- * válidas por semana e tendência de carga. Abaixo da faixa ou com carga
- * caindo = fraco; dentro da faixa com carga subindo = forte.
+ * válidas por semana (secundárias valem 0,5) e tendência de carga.
+ * Abaixo de 10 séries = fraco (schoenfeld2017-volume). Na faixa e com carga
+ * subindo = forte. Carga caindo = fraco (REGRA DO APP, ver TREND_THRESHOLD_PCT).
  */
 export function summarizeGroups(sessions: Session[], semanas = 4, now = Date.now()): GroupSummary[] {
   const desde = now - semanas * 7 * 86400000;
@@ -57,20 +86,23 @@ export function summarizeGroups(sessions: Session[], semanas = 4, now = Date.now
   const meio = desde + (now - desde) / 2;
 
   return ALL_GROUPS.map((grupo) => {
-    const sets = recentes.flatMap((s) => s.sets.filter((x) => x.grupo === grupo && x.tipo === 'valida'));
-    if (sets.length === 0) {
+    const validas = recentes.flatMap((s) => s.sets.filter((x) => x.tipo === 'valida'));
+    const series = validas.reduce((acc, x) => acc + setWeightFor(x, grupo), 0);
+    if (series === 0) {
       return { grupo, seriesPorSemana: 0, tendenciaCarga: 0, status: 'sem-dados' as const };
     }
-    const seriesPorSemana = sets.length / semanas;
+    const seriesPorSemana = series / semanas;
+    // Tendência só com séries em que o grupo é o principal e com até 10 reps.
+    const principais = validas.filter((x) => x.grupo === grupo && x.reps <= MAX_REPS_FOR_1RM);
     const media = (xs: SessionSet[]) =>
       xs.length ? xs.reduce((a, x) => a + estimate1RM(x.cargaKg, x.reps), 0) / xs.length : 0;
-    const antes = media(sets.filter((x) => x.inicio < meio));
-    const depois = media(sets.filter((x) => x.inicio >= meio));
+    const antes = media(principais.filter((x) => x.inicio < meio));
+    const depois = media(principais.filter((x) => x.inicio >= meio));
     const tendenciaCarga = antes > 0 && depois > 0 ? ((depois - antes) / antes) * 100 : 0;
 
     let status: GroupStatus = 'ok';
-    if (seriesPorSemana < WEEKLY_SETS_REF.min || tendenciaCarga < -2) status = 'fraco';
-    else if (seriesPorSemana >= WEEKLY_SETS_REF.min && tendenciaCarga > 2) status = 'forte';
+    if (seriesPorSemana < WEEKLY_SETS_REF.min || tendenciaCarga < -TREND_THRESHOLD_PCT) status = 'fraco';
+    else if (tendenciaCarga > TREND_THRESHOLD_PCT) status = 'forte';
     return { grupo, seriesPorSemana, tendenciaCarga, status };
   });
 }
@@ -88,7 +120,7 @@ export function exerciseProgress(sessions: Session[]): ExerciseProgress[] {
   for (const s of [...sessions].sort((a, b) => a.inicio - b.inicio)) {
     const best = new Map<string, SessionSet>();
     for (const set of s.sets) {
-      if (set.tipo !== 'valida') continue;
+      if (set.tipo !== 'valida' || set.reps > MAX_REPS_FOR_1RM) continue;
       const cur = best.get(set.exerciseId);
       if (!cur || estimate1RM(set.cargaKg, set.reps) > estimate1RM(cur.cargaKg, cur.reps)) {
         best.set(set.exerciseId, set);
@@ -124,4 +156,21 @@ export function nextRoutineId(routineIds: string[], sessions: Session[]) {
   if (!last) return routineIds[0];
   const i = routineIds.indexOf(last.routineId);
   return routineIds[(i + 1) % routineIds.length];
+}
+
+/**
+ * Sugestão de progressão de carga (acsm2009-progressao): se as séries
+ * válidas da última vez passaram 2+ repetições do alvo, sugerir aumentar.
+ * O incremento de 2,5 kg é o menor salto comum em academias (REGRA DO APP),
+ * o que para cargas acima de 25 kg fica dentro dos 2–10% do ACSM.
+ */
+export function suggestLoadIncrease(ex: RoutineExercise, sessions: Session[]) {
+  const ultima = [...sessions]
+    .sort((a, b) => b.inicio - a.inicio)
+    .find((s) => s.sets.some((x) => x.exerciseId === ex.exerciseId && x.tipo === 'valida'));
+  if (!ultima) return null;
+  const validas = ultima.sets.filter((x) => x.exerciseId === ex.exerciseId && x.tipo === 'valida');
+  if (validas.length === 0 || !validas.every((x) => x.reps >= ex.repsAlvo + 2)) return null;
+  const carga = Math.max(...validas.map((x) => x.cargaKg));
+  return { de: carga, para: carga + 2.5, fonte: 'acsm2009-progressao' };
 }

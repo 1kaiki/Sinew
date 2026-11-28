@@ -2,8 +2,9 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { ANTHROPIC_API_KEY, structured } from './ai';
+import { EVIDENCE, EVIDENCE_IDS } from './data/evidence';
 import { EXERCISES, MUSCLE_LABEL } from './data/exercises';
-import { exerciseProgress, summarizeGroups, WEEKLY_SETS_REF } from './stats';
+import { exerciseProgress, MAX_REPS_FOR_1RM, summarizeGroups, WEEKLY_SETS_REF } from './stats';
 import type { CoachMessage, CoachProposal, Profile, Routine, RoutineExercise, Session } from './types';
 
 const LIMITE_DIARIO = 30;
@@ -11,19 +12,31 @@ const LIMITE_DIARIO = 30;
 interface CoachOutput {
   texto: string;
   diagnostico?: string;
-  proposta?: CoachProposal;
+  fontes?: string[];
+  semEvidencia?: boolean;
 }
 
-const SYSTEM = `Você é o coach de musculação do app Forja. Fala português do Brasil, de forma direta e informal, como um treinador experiente.
+const BASE = EVIDENCE.map(
+  (e) => `[${e.id}] ${e.autores} (${e.ano}), ${e.tipo}. Achado: ${e.achado} Uso no app: ${e.usoNoApp}${e.limitacoes ? ` Limitações: ${e.limitacoes}` : ''}`,
+).join('\n');
 
-Regras:
-- Baseie TODO diagnóstico nos dados fornecidos (séries válidas por semana, tendência de carga, treinos atuais). Cite os números. Nunca invente medidas corporais ou dados que não estão no contexto.
-- "Séries válidas" são as séries pesadas, perto da falha. As de preparação não contam para volume.
-- A faixa de referência é de ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max} séries válidas por semana por grupo muscular.
-- Quando fizer sentido mudar o treino, preencha "proposta" com UMA mudança concreta num treino existente: exercícios a adicionar (use só ids da biblioteca) e/ou ids a remover. Explique o motivo em uma frase.
-- Respeite a divisão e os dias por semana do usuário. Prefira ajustar a divisão atual a criar uma nova.
-- Se o usuário falar de dor, lesão ou sintoma, não prescreva: oriente procurar um fisioterapeuta ou médico.
-- Respostas curtas: "texto" com no máximo 5 frases.`;
+const SYSTEM = `Você é o coach de musculação do app Forja. Fala português do Brasil, direto e informal.
+
+REGRA PRINCIPAL: tudo o que você afirmar ou recomendar precisa estar apoiado na BASE DE EVIDÊNCIAS abaixo ou nos DADOS DO USUÁRIO. Você não usa conhecimento próprio, não cita estudos fora da base e não inventa números.
+- Coloque em "fontes" os ids da base que sustentam a resposta. Sem id, sem recomendação.
+- Se a pergunta não for coberta pela base (ex.: lesão, dor, doença, remédio, hormônio, suplemento que não seja creatina, técnica de execução), responda que não há evidência na base do app para isso, marque "semEvidencia": true e sugira um profissional (médico, fisioterapeuta, nutricionista ou educador físico).
+- Diferencie evidência de dado do usuário: "pelos seus treinos..." para dados, "estudos mostram..." só com id.
+- Mostre a força da evidência quando importar (meta-análise, revisão, estudo único) e cite a limitação quando ela mudar a decisão.
+- Diagnóstico sempre com números dos DADOS DO USUÁRIO. Nunca estime medidas corporais.
+- "Séries válidas" = séries perto da falha (robinson2024-falha). Séries de preparação não contam. Músculo secundário conta 0,5 (pelland2026-volume).
+- Faixa recomendada: ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max} séries válidas por músculo por semana (schoenfeld2017-volume, bazvalle2022-volume).
+- O 1RM estimado só existe para séries de até ${MAX_REPS_FOR_1RM} repetições (mayhew2008-1rm).
+- Proposta de mudança de treino: UMA mudança num treino existente, só com ids da biblioteca de exercícios, com "fontes" próprias. Respeite a divisão e os dias da pessoa.
+- Nunca prescreva dieta aqui: calorias e macros são calculados na tela de Dieta.
+- Respostas curtas: "texto" com no máximo 5 frases.
+
+BASE DE EVIDÊNCIAS
+${BASE}`;
 
 function contexto(profile: Profile | undefined, routines: Routine[], sessions: Session[]) {
   const grupos = summarizeGroups(sessions, 8)
@@ -69,7 +82,13 @@ const SCHEMA = {
   type: 'object' as const,
   properties: {
     texto: { type: 'string', description: 'Resposta ao usuário, até 5 frases.' },
-    diagnostico: { type: 'string', description: 'Situação atual do que o usuário perguntou, com números. Opcional.' },
+    diagnostico: { type: 'string', description: 'Situação atual do que o usuário perguntou, com números dos dados dele. Opcional.' },
+    fontes: {
+      type: 'array',
+      description: 'Ids da base de evidências que sustentam o texto. Vazio só se semEvidencia for true.',
+      items: { type: 'string', enum: [...EVIDENCE_IDS] },
+    },
+    semEvidencia: { type: 'boolean', description: 'true quando a base não cobre a pergunta.' },
     proposta: {
       type: 'object',
       description: 'Mudança concreta num treino existente. Só quando fizer sentido.',
@@ -91,11 +110,12 @@ const SCHEMA = {
         },
         removerExerciseIds: { type: 'array', items: { type: 'string' } },
         motivo: { type: 'string' },
+        fontes: { type: 'array', minItems: 1, items: { type: 'string', enum: [...EVIDENCE_IDS] } },
       },
-      required: ['routineId', 'adicionar', 'removerExerciseIds', 'motivo'],
+      required: ['routineId', 'adicionar', 'removerExerciseIds', 'motivo', 'fontes'],
     },
   },
-  required: ['texto'],
+  required: ['texto', 'fontes', 'semEvidencia'],
 };
 
 type RawProposal = {
@@ -103,6 +123,7 @@ type RawProposal = {
   adicionar: { exerciseId: string; seriesPrep: number; seriesValidas: number; repsAlvo: number; cargaAlvoKg?: number }[];
   removerExerciseIds: string[];
   motivo: string;
+  fontes?: string[];
 };
 
 /** Confere ids e completa a proposta com nomes e descansos padrão. */
@@ -129,7 +150,10 @@ function normalizeProposal(raw: RawProposal | undefined, routines: Routine[]): C
   const ids = new Set(routine.exercicios.map((e) => e.exerciseId));
   const remover = (raw.removerExerciseIds ?? []).filter((id) => ids.has(id));
   if (adicionar.length === 0 && remover.length === 0) return undefined;
-  return { routineId: routine.id, routineNome: routine.nome, adicionar, removerExerciseIds: remover, motivo: raw.motivo };
+  // Proposta sem fonte válida é descartada: o app não aplica mudança sem evidência.
+  const fontes = (raw.fontes ?? []).filter((id) => EVIDENCE_IDS.has(id));
+  if (fontes.length === 0) return undefined;
+  return { routineId: routine.id, routineNome: routine.nome, adicionar, removerExerciseIds: remover, motivo: raw.motivo, fontes };
 }
 
 export const coachChat = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120 }, async (req) => {
@@ -181,15 +205,21 @@ export const coachChat = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 
   });
 
   const proposta = normalizeProposal(out.proposta as RawProposal | undefined, routines);
+  // Só ids que existem na base. Sem fonte válida, a resposta é marcada como
+  // "sem evidência" para o app avisar o usuário.
+  const fontes = (out.fontes ?? []).filter((id) => EVIDENCE_IDS.has(id));
+  const semEvidencia = out.semEvidencia === true || fontes.length === 0;
   const reply: Omit<CoachMessage, 'id'> = {
     papel: 'coach',
     texto: out.texto,
+    fontes,
+    semEvidencia,
     ...(out.diagnostico ? { diagnostico: out.diagnostico } : {}),
     ...(proposta ? { proposta, propostaStatus: 'pendente' as const } : {}),
     criadoEm: Date.now(),
   };
   await msgs.add(reply);
-  return { texto: reply.texto, diagnostico: reply.diagnostico, proposta: reply.proposta };
+  return { texto: reply.texto, diagnostico: reply.diagnostico, fontes, semEvidencia, proposta: reply.proposta };
 });
 
 /** Aplica no treino uma proposta que o usuário aprovou. */

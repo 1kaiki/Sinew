@@ -47,6 +47,7 @@ function Gate() {
       <Stack.Screen name="dieta" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="medidas" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="relogio" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="evidencias" options={{ animation: 'slide_from_right' }} />
     </Stack>
   );
 }

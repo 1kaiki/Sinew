@@ -1,7 +1,7 @@
 import { httpsCallable } from 'firebase/functions';
 
 import { functions } from './firebase';
-import type { CoachProposal, DietPlan } from './types';
+import type { Cardapio, CoachProposal, DietPlan } from './types';
 
 // Chamadas às Cloud Functions. A chave da IA fica só no servidor; o app
 // nunca fala direto com a API do Claude.
@@ -9,6 +9,8 @@ import type { CoachProposal, DietPlan } from './types';
 export interface CoachReply {
   texto: string;
   diagnostico?: string;
+  fontes: string[];
+  semEvidencia: boolean;
   proposta?: CoachProposal;
 }
 
@@ -23,7 +25,7 @@ export async function applyProposal(messageId: string) {
 }
 
 export async function suggestMeals(plan: DietPlan) {
-  const fn = httpsCallable<{ plan: DietPlan }, { sugestoes: string }>(functions, 'dietSuggest');
+  const fn = httpsCallable<{ plan: DietPlan }, { cardapio: Cardapio }>(functions, 'dietSuggest');
   return (await fn({ plan })).data;
 }
 

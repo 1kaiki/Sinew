@@ -1,15 +1,93 @@
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
-import { ANTHROPIC_API_KEY, text } from './ai';
+import { ANTHROPIC_API_KEY, structured } from './ai';
 import { computeDiet } from './diet';
-import type { DietPlan } from './types';
+import { FOODS, findFood } from './data/taco';
+import type { Cardapio, CardapioItem, DietPlan, Macros, Refeicao } from './types';
 
-const SYSTEM = `Você é o assistente de alimentação do app Forja. Português do Brasil, direto e prático.
-- Monte sugestões de refeições com comida comum no Brasil, fácil de achar e barata.
-- Respeite a meta de calorias e macros que vier no pedido (somatório do dia perto da meta, proteína principalmente).
-- Respeite as restrições do usuário.
-- Formato: uma linha por refeição, com quantidades aproximadas e as kcal estimadas. No fim, 2 dicas curtas.
-- Não faça diagnóstico, não fale de remédios ou suplementos além de whey e creatina, e não prometa resultados.`;
+// A IA só escolhe ALIMENTOS (da TACO) e GRAMAS. Calorias e macros de cada
+// item são calculados aqui com os valores da TACO (fonte: taco2011), nunca
+// estimados pelo modelo. Depois as quantidades são ajustadas em proporção
+// para o total bater com a meta calculada por fórmula.
+
+const SYSTEM = `Você monta cardápios de exemplo para o app Forja, em português do Brasil.
+Regras:
+- Use SOMENTE alimentos da lista (pelo tacoId). Não invente alimentos.
+- Informe as gramas de cada item (alimento pronto para comer, como está descrito na lista).
+- Distribua a proteína entre as refeições: cerca de 20–40 g por refeição principal (jager2017-issn-proteina).
+- Respeite as restrições do usuário. Se uma restrição eliminar todos os alimentos de um grupo, use outro grupo.
+- Não escreva texto sobre saúde, benefícios ou promessas. Só os nomes das refeições e os itens.`;
+
+const ALL_IDS = FOODS.map((f) => f.tacoId);
+const LISTA = FOODS.map((f) => `${f.tacoId} | ${f.nome} | por 100 g: ${f.kcal} kcal, P ${f.proteinaG} g, C ${f.carboG} g, G ${f.gorduraG} g`).join('\n');
+
+const SCHEMA = {
+  type: 'object' as const,
+  properties: {
+    refeicoes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          nome: { type: 'string' },
+          itens: {
+            type: 'array',
+            minItems: 1,
+            items: {
+              type: 'object',
+              properties: {
+                tacoId: { type: 'integer', enum: ALL_IDS },
+                gramas: { type: 'integer', minimum: 5, maximum: 600 },
+              },
+              required: ['tacoId', 'gramas'],
+            },
+          },
+        },
+        required: ['nome', 'itens'],
+      },
+    },
+  },
+  required: ['refeicoes'],
+};
+
+type Raw = { refeicoes: { nome: string; itens: { tacoId: number; gramas: number }[] }[] };
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+function item(tacoId: number, gramas: number): CardapioItem | null {
+  const f = findFood(tacoId);
+  if (!f) return null;
+  const k = gramas / 100;
+  return {
+    tacoId,
+    nome: f.nome,
+    gramas,
+    kcal: Math.round(f.kcal * k),
+    proteinaG: round1(f.proteinaG * k),
+    carboG: round1(f.carboG * k),
+    gorduraG: round1(f.gorduraG * k),
+  };
+}
+
+function sum(xs: Macros[]): Macros {
+  return {
+    kcal: Math.round(xs.reduce((a, x) => a + x.kcal, 0)),
+    proteinaG: round1(xs.reduce((a, x) => a + x.proteinaG, 0)),
+    carboG: round1(xs.reduce((a, x) => a + x.carboG, 0)),
+    gorduraG: round1(xs.reduce((a, x) => a + x.gorduraG, 0)),
+  };
+}
+
+function build(raw: Raw, fator = 1): Refeicao[] {
+  return raw.refeicoes
+    .map((r) => {
+      const itens = r.itens
+        .map((i) => item(i.tacoId, Math.max(5, Math.round((i.gramas * fator) / 5) * 5)))
+        .filter((x): x is CardapioItem => x !== null);
+      return { nome: r.nome, itens, ...sum(itens) };
+    })
+    .filter((r) => r.itens.length > 0);
+}
 
 export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120 }, async (req) => {
   if (!req.auth?.uid) throw new HttpsError('unauthenticated', 'Faça login.');
@@ -29,13 +107,35 @@ export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds
     restricoes: String(p.restricoes ?? '').slice(0, 300),
   });
 
-  const sugestoes = await text({
+  const raw = await structured<Raw>({
     system: SYSTEM,
-    prompt: `Meta diária: ${plan.caloriasMeta} kcal, ${plan.proteinaG} g de proteína, ${plan.carboG} g de carboidrato, ${plan.gorduraG} g de gordura.
-Refeições por dia: ${plan.refeicoesPorDia}.
-Objetivo: ${plan.objetivo} (peso atual ${plan.pesoKg} kg, meta ${plan.pesoMetaKg} kg).
+    name: 'montar_cardapio',
+    description: 'Monta um dia de refeições usando só alimentos da lista TACO.',
+    schema: SCHEMA,
+    maxTokens: 2500,
+    messages: [
+      {
+        role: 'user',
+        content: `Meta do dia: ${plan.caloriasMeta} kcal, ${plan.proteinaG} g de proteína, ${plan.carboG} g de carboidrato, ${plan.gorduraG} g de gordura.
+Refeições: ${plan.refeicoesPorDia}.
 Restrições: ${plan.restricoes || 'nenhuma'}.
-Monte um dia de exemplo.`,
+
+ALIMENTOS (tacoId | nome | valores por 100 g)
+${LISTA}`,
+      },
+    ],
   });
-  return { sugestoes };
+
+  // Ajuste proporcional das gramas para o total de calorias bater com a meta.
+  const primeiro = sum(build(raw));
+  const fator = primeiro.kcal > 0 ? plan.caloriasMeta / primeiro.kcal : 1;
+  const refeicoes = build(raw, Math.min(2, Math.max(0.5, fator)));
+  const totais = sum(refeicoes);
+  const cardapio: Cardapio = {
+    refeicoes,
+    totais,
+    desvioKcalPct: Math.round(((totais.kcal - plan.caloriasMeta) / plan.caloriasMeta) * 1000) / 10,
+    fontes: ['taco2011', 'jager2017-issn-proteina'],
+  };
+  return { cardapio };
 });

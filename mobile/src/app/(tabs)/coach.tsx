@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Fontes, SemEvidencia } from '@/components/Fontes';
 import { Button, Card, Row, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { applyProposal, askCoach } from '@/lib/api';
@@ -32,6 +33,7 @@ function Proposal({ m }: { m: CoachMessage }) {
         <T key={id} muted>{`− ${id}`}</T>
       ))}
       <T variant="small" muted>{p.motivo}</T>
+      <Fontes ids={p.fontes} titulo="Base da proposta" />
       {status === 'pendente' ? (
         <Button
           title="Aplicar no treino"
@@ -82,7 +84,7 @@ export default function Coach() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg }}>
           <T variant="title">Coach</T>
-          <T variant="small" muted>Analisa seus treinos reais e sugere ajustes. Você aprova tudo.</T>
+          <T variant="small" muted>Responde só com base em estudos científicos e nos seus treinos. Cada resposta mostra as fontes.</T>
         </View>
 
         <ScrollView
@@ -115,6 +117,7 @@ export default function Coach() {
                   </Card>
                 ) : null}
                 <T>{m.texto}</T>
+                {m.semEvidencia ? <SemEvidencia /> : <Fontes ids={m.fontes} />}
                 <Proposal m={m} />
               </View>
             ),

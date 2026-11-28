@@ -51,6 +51,12 @@ export default function Perfil() {
         <T variant="heading">Peso e medidas</T>
       </Card>
 
+      <Card onPress={() => router.push('/evidencias')}>
+        <T variant="label" muted>Ciência</T>
+        <T variant="heading">Como o Forja decide</T>
+        <T variant="small" muted>As fontes científicas por trás de cada número e de cada resposta do coach.</T>
+      </Card>
+
       <Button variant="danger" title="Sair" onPress={logout} style={{ marginTop: space.lg }} />
     </Screen>
   );

@@ -107,7 +107,8 @@ export interface BodyMetric {
 }
 
 export type DietGoal = 'perder' | 'manter' | 'ganhar';
-export type ActivityLevel = 'sedentario' | 'leve' | 'moderado' | 'alto';
+/** Níveis de atividade da FAO/WHO/UNU (2004), sem contar o treino de força registrado no app. */
+export type ActivityLevel = 'leve' | 'ativo' | 'muito-ativo';
 
 export interface DietInput {
   sexo: Sex;
@@ -129,8 +130,37 @@ export interface DietPlan extends DietInput {
   gorduraG: number;
   carboG: number;
   semanasEstimadas: number | null;
-  sugestoes?: string;
+  /** Ids da base de evidências (data/evidence.ts) usados em cada número. */
+  fontes: string[];
+  cardapio?: Cardapio;
   atualizadoEm: number;
+}
+
+export interface Macros {
+  kcal: number;
+  proteinaG: number;
+  carboG: number;
+  gorduraG: number;
+}
+
+/** Item do cardápio. Os valores vêm da TACO, calculados pelo backend. */
+export interface CardapioItem extends Macros {
+  tacoId: number;
+  nome: string;
+  gramas: number;
+}
+
+export interface Refeicao extends Macros {
+  nome: string;
+  itens: CardapioItem[];
+}
+
+export interface Cardapio {
+  refeicoes: Refeicao[];
+  totais: Macros;
+  /** Diferença do total para a meta, em %. */
+  desvioKcalPct: number;
+  fontes: string[];
 }
 
 /** Proposta de mudança de treino feita pelo coach. Só é aplicada se o usuário aprovar. */
@@ -140,6 +170,7 @@ export interface CoachProposal {
   adicionar: RoutineExercise[];
   removerExerciseIds: string[];
   motivo: string;
+  fontes: string[];
 }
 
 export interface CoachMessage {
@@ -147,6 +178,10 @@ export interface CoachMessage {
   papel: 'usuario' | 'coach';
   texto: string;
   diagnostico?: string;
+  /** Ids da base de evidências que sustentam a resposta. */
+  fontes?: string[];
+  /** true quando a pergunta saiu do que a base de evidências cobre. */
+  semEvidencia?: boolean;
   proposta?: CoachProposal;
   propostaStatus?: 'pendente' | 'aplicada' | 'recusada';
   criadoEm: number;
