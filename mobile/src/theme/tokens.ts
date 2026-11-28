@@ -21,6 +21,11 @@ export interface Theme {
     good: string;
     warn: string;
     bad: string;
+    // "Palco": fundo escuro dos blocos imersivos (corpo, treino em andamento, destaques)
+    stage: string;
+    stage2: string;
+    stageText: string;
+    stageMuted: string;
   };
 }
 
@@ -43,6 +48,10 @@ export const THEMES: Record<ThemeName, Theme> = {
       good: '#3DDC84',
       warn: '#F5B83D',
       bad: '#FF4D4F',
+      stage: '#000000',
+      stage2: '#17181B',
+      stageText: '#F4F3F0',
+      stageMuted: '#A3A29E',
     },
   },
   // B — Aço: claro, quase monocromático, com um azul frio de destaque.
@@ -50,19 +59,23 @@ export const THEMES: Record<ThemeName, Theme> = {
     name: 'aco',
     dark: false,
     colors: {
-      bg: '#F5F5F3',
+      bg: '#F4F5F7',
       surface: '#FFFFFF',
-      surfaceAlt: '#EDEDEA',
-      border: '#E2E2DE',
-      text: '#121314',
-      textMuted: '#5E5F63',
-      textFaint: '#9A9B9F',
+      surfaceAlt: '#F1F2F5',
+      border: '#E4E6EB',
+      text: '#0E1116',
+      textMuted: '#5B6170',
+      textFaint: '#6B7280',
       accent: '#2F5BFF',
       onAccent: '#FFFFFF',
-      accentSoft: 'rgba(47,91,255,0.10)',
-      good: '#13A35B',
-      warn: '#C98A00',
-      bad: '#D93A3A',
+      accentSoft: '#E8EDFF',
+      good: '#12B76A',
+      warn: '#F2A93B',
+      bad: '#D92D20',
+      stage: '#0E1424',
+      stage2: '#1A2236',
+      stageText: '#F2F4FA',
+      stageMuted: '#A9B2CC',
     },
   },
   // C — Ferro: escuro esverdeado com verde-limão, mais esportivo.
@@ -83,6 +96,10 @@ export const THEMES: Record<ThemeName, Theme> = {
       good: '#B8F23A',
       warn: '#F2C23A',
       bad: '#FF5C5C',
+      stage: '#000000',
+      stage2: '#151816',
+      stageText: '#EEF2EF',
+      stageMuted: '#9AA39D',
     },
   },
 };
