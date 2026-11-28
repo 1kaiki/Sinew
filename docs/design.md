@@ -8,11 +8,11 @@ Trocar a direção é uma linha: `ACTIVE_THEME` em `mobile/src/theme/tokens.ts`,
 
 | Direção | Fundo | Superfície | Texto | Acento | Ideia |
 | --- | --- | --- | --- | --- | --- |
-| A · Brasa (padrão) | `#0E0F11` | `#17181B` | `#F4F3F0` | `#FF5A1F` | Metal em brasa. Combina com o nome. |
-| B · Aço | `#F5F5F3` | `#FFFFFF` | `#121314` | `#2F5BFF` | Claro, quase monocromático, frio. |
+| A · Brasa | `#0E0F11` | `#17181B` | `#F4F3F0` | `#FF5A1F` | Metal em brasa. Combina com o nome. |
+| B · Aço (escolhida) | `#F5F5F3` | `#FFFFFF` | `#121314` | `#2F5BFF` | Claro, quase monocromático, frio. |
 | C · Ferro | `#0B0D0C` | `#151816` | `#EEF2EF` | `#B8F23A` | Escuro e esportivo. |
 
-O relógio é sempre fundo preto puro (AMOLED gasta menos bateria), só muda o acento.
+O relógio é sempre fundo preto puro (AMOLED gasta menos bateria). No Aço, o botão principal usa `#2F5BFF` e textos de destaque usam `#6E8BFF`, que lê melhor sobre o preto.
 
 ## Regras
 

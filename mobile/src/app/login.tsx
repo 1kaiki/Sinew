@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { Button, Input, Screen, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { space } from '@/theme/tokens';
+import { c, space } from '@/theme/tokens';
 
 function authMessage(code: string) {
   if (code.includes('invalid-credential') || code.includes('wrong-password')) return 'E-mail ou senha incorretos.';
@@ -44,7 +44,7 @@ export default function Login() {
         <View style={{ gap: space.md }}>
           <Input label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <Input label="Senha" value={senha} onChangeText={setSenha} secureTextEntry autoComplete={mode === 'entrar' ? 'current-password' : 'new-password'} />
-          {erro ? <T variant="small" style={{ color: '#FF4D4F' }}>{erro}</T> : null}
+          {erro ? <T variant="small" style={{ color: c.bad }}>{erro}</T> : null}
         </View>
         <View style={{ gap: space.sm }}>
           <Button title={mode === 'entrar' ? 'Entrar' : 'Criar conta'} onPress={submit} loading={loading} disabled={!email || senha.length < 6} />

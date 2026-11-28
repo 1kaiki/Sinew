@@ -80,7 +80,7 @@ Page(
       const series = next.exercicios.reduce((a, e) => a + e.seriesPrep + e.seriesValidas, 0)
       list.createWidget(widget.BUTTON, {
         x: px(PAD), y: px(y), w: px(SCREEN.w - 2 * PAD), h: px(120), radius: px(24),
-        normal_color: COLOR.accent, press_color: COLOR.accentPress,
+        normal_color: COLOR.accentFill, press_color: COLOR.accentPress,
         text: '', click_func: () => this.start(next.id),
       })
       list.createWidget(widget.TEXT, {

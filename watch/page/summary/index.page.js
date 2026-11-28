@@ -49,7 +49,7 @@ Page(
       })
       w(widget.BUTTON, {
         x: px(PAD), y: px(352), w: px(W - 2 * PAD), h: px(84), radius: px(42),
-        normal_color: COLOR.accent, press_color: COLOR.accentPress, text: 'FECHAR', text_size: px(28), color: COLOR.onAccent,
+        normal_color: COLOR.accentFill, press_color: COLOR.accentPress, text: 'FECHAR', text_size: px(28), color: COLOR.onAccent,
         click_func: () => back(),
       })
 

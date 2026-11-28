@@ -87,7 +87,7 @@ export const THEMES: Record<ThemeName, Theme> = {
   },
 };
 
-export const ACTIVE_THEME: ThemeName = 'brasa';
+export const ACTIVE_THEME: ThemeName = 'aco';
 export const theme = THEMES[ACTIVE_THEME];
 export const c = theme.colors;
 
