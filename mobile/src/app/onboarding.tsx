@@ -6,7 +6,7 @@ import Body, { type ExtendedBodyPart } from 'react-native-body-highlighter';
 import { withBase } from '@/components/BodyMap';
 import { Button, Input, Row, Screen, Segmented, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { saveProfile, seedRoutines } from '@/lib/db';
+import { saveProfile } from '@/lib/db';
 import { ageFrom } from '@/lib/diet';
 import { dataISO, mascaraData } from '@/lib/format';
 import { WEEKLY_SETS_REF } from '@/lib/stats';
@@ -75,7 +75,6 @@ export default function Onboarding() {
   const [nivel, setNivel] = useState<Level>();
   const [objetivo, setObjetivo] = useState<Goal>();
   const [dias, setDias] = useState<string>('5');
-  const [modelo, setModelo] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const iso = dataISO(nascimento);
@@ -101,7 +100,6 @@ export default function Onboarding() {
       criadoEm: Date.now(),
     };
     try {
-      if (modelo) await seedRoutines(user.uid);
       await saveProfile(user.uid, profile);
     } catch (e) {
       Alert.alert('Não deu pra salvar', `Confere a internet e tenta de novo. (${String((e as Error).message ?? e)})`);
@@ -170,20 +168,13 @@ export default function Onboarding() {
           <Segmented label="Nível" value={nivel} onChange={setNivel} options={[{ value: 'iniciante', label: 'Iniciante' }, { value: 'intermediario', label: 'Intermediário' }, { value: 'avancado', label: 'Avançado' }]} />
           <Segmented label="Objetivo principal" value={objetivo} onChange={setObjetivo} options={[{ value: 'hipertrofia', label: 'Hipertrofia' }, { value: 'forca', label: 'Força' }, { value: 'emagrecimento', label: 'Emagrecer' }, { value: 'condicionamento', label: 'Condicionamento' }]} />
           <Segmented label="Treinos por semana" value={dias} onChange={setDias} options={['3', '4', '5', '6'].map((d) => ({ value: d, label: d }))} />
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: modelo }}
-            onPress={() => setModelo(!modelo)}
-            style={{ flexDirection: 'row', gap: space.lg, alignItems: 'flex-start', borderWidth: 1.5, borderColor: modelo ? c.accent : c.border, borderRadius: radius.xl, padding: space.lg, backgroundColor: c.surface }}
-          >
-            <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: modelo ? c.accent : c.surface, borderWidth: modelo ? 0 : 1.5, borderColor: c.border, alignItems: 'center', justifyContent: 'center' }}>
-              {modelo ? <Ionicons name="checkmark" size={20} color={c.onAccent} /> : null}
-            </View>
+          <View style={{ flexDirection: 'row', gap: space.lg, alignItems: 'flex-start', borderRadius: radius.xl, padding: space.lg, backgroundColor: c.accentSoft }}>
+            <Ionicons name="barbell-outline" size={26} color={c.accent} />
             <View style={{ flex: 1, gap: 2 }}>
-              <T variant="heading">Começar com uma divisão pronta</T>
-              <T muted>BTO, PC, Lower 1, Upper e Lower 2. Dá pra editar tudo depois.</T>
+              <T variant="heading">Depois você monta o seu treino</T>
+              <T muted>Escolhe a divisão e quantas séries de aquecimento e válidas quer fazer. Dá pra mudar tudo depois.</T>
             </View>
-          </Pressable>
+          </View>
         </View>
       )}
     </Screen>

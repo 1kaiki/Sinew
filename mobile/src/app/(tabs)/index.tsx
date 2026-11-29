@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BodyPair } from '@/components/BodyMap';
-import { Button, Card, Empty, Metric, Row, Screen, Stage, T } from '@/components/ui';
+import { Button, Card, Metric, Row, Screen, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { routineParts, summarizeRegions } from '@/lib/body';
 import { useRoutines, useSessions } from '@/lib/db';
@@ -123,7 +123,12 @@ export default function Home() {
       {proximo ? (
         <TreinoDeHoje routine={proximo} sessions={sessions} sexo={profile?.sexo} emAndamento={feitasAgora} />
       ) : (
-        <Empty title="Monte seu primeiro treino" text="Crie os dias da sua divisão na aba Treinos." action={<Button title="Criar treino" onPress={() => router.push('/treino/novo')} />} />
+        <Stage style={{ padding: space.xl, gap: space.md }}>
+          <T variant="label" tone="stageMuted" style={{ fontSize: 13 }}>Primeiro passo</T>
+          <T variant="title" tone="stage">Monte seu treino</T>
+          <T tone="stageMuted" style={{ fontSize: 16 }}>Escolha a divisão e as suas séries. O app mostra no corpo quanto cada músculo vai treinar por semana.</T>
+          <Button variant="light" title="Montar meu treino" onPress={() => router.push('/montar')} />
+        </Stage>
       )}
 
       <Card style={{ gap: space.md }}>

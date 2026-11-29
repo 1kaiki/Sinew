@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BodyPair } from '@/components/BodyMap';
-import { Button, Card, Empty, Header, Pill, Row, Screen, Stage, T } from '@/components/ui';
+import { Button, Card, Header, Pill, Row, Screen, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
-import { useRoutines, useSessions } from '@/lib/db';
+import { saveRoutines, useRoutines, useSessions } from '@/lib/db';
 import { diaRelativo, totalSeries } from '@/lib/format';
 import { nextRoutineId } from '@/lib/stats';
 import type { Routine } from '@/lib/types';
@@ -47,18 +48,54 @@ export default function Treinos() {
   const { items: routines, loading } = useRoutines(user?.uid);
   const { items: sessions } = useSessions(user?.uid, 60);
   const hojeId = nextRoutineId(routines.map((r) => r.id), sessions);
+  const [organizando, setOrganizando] = useState(false);
+
+  // Troca a posição de dois treinos na divisão (campo ordem).
+  function mover(i: number, d: number) {
+    const j = i + d;
+    if (!user || j < 0 || j >= routines.length) return;
+    const lista = [...routines];
+    [lista[i], lista[j]] = [lista[j], lista[i]];
+    saveRoutines(user.uid, lista.map((r, k) => ({ ...r, ordem: k }))).catch(() => {});
+  }
 
   return (
     <Screen>
       <Header
         subtitle={`Sua divisão · ${routines.length} ${routines.length === 1 ? 'dia' : 'dias'}`}
         title="Treinos"
-        right={<Button variant="secondary" small title="+ Novo" onPress={() => router.push('/treino/novo')} />}
+        right={
+          <Row style={{ gap: space.sm }}>
+            {routines.length > 1 ? (
+              <Button variant={organizando ? 'primary' : 'secondary'} small title={organizando ? 'Pronto' : 'Ordem'} onPress={() => setOrganizando(!organizando)} />
+            ) : null}
+            <Button variant="secondary" small title="+ Novo" onPress={() => router.push('/treino/novo')} />
+          </Row>
+        }
       />
 
-      {!loading && routines.length === 0 ? <Empty title="Sem treinos" text="Crie o primeiro dia da sua divisão." /> : null}
+      
 
-      {routines.map((r) => {
+      {organizando
+        ? routines.map((r, i) => (
+            <Card key={r.id} style={{ paddingVertical: space.md }}>
+              <Row>
+                <T variant="heading" style={{ flex: 1, fontSize: 20 }}>{r.nome}</T>
+                <Ionicons name="arrow-up" size={24} accessibilityLabel="Subir" color={i === 0 ? c.border : c.text} onPress={() => mover(i, -1)} />
+                <Ionicons name="arrow-down" size={24} accessibilityLabel="Descer" color={i === routines.length - 1 ? c.border : c.text} onPress={() => mover(i, 1)} />
+              </Row>
+            </Card>
+          ))
+        : null}
+
+      {!organizando && routines.length === 0 && !loading ? (
+        <Card onPress={() => router.push('/montar')} highlight>
+          <T variant="heading">Montar meu treino</T>
+          <T muted>Escolha uma divisão pronta e as suas séries, ou comece do zero.</T>
+        </Card>
+      ) : null}
+
+      {!organizando && routines.map((r) => {
         const ultima = sessions.find((s) => s.routineId === r.id);
         const hoje = r.id === hojeId;
         const corpo = (
@@ -102,6 +139,12 @@ export default function Treinos() {
           </Card>
         );
       })}
+
+      {routines.length > 0 && !organizando ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/montar')} style={{ alignItems: 'center', paddingVertical: space.xs }}>
+          <T variant="heading" accent>Montar outra divisão</T>
+        </Pressable>
+      ) : null}
 
       {sessions.length > 0 ? (
         <Pressable accessibilityRole="link" onPress={() => router.push('/treinos/historico')} style={{ alignItems: 'center', paddingVertical: space.sm }}>

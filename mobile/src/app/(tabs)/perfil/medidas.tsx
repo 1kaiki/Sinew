@@ -1,10 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { LineChart } from '@/components/LineChart';
 import { BackHeader, Button, Card, Divider, Input, Row, Screen, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { addBodyMetric, saveProfile, useBodyMetrics, useDietPlan } from '@/lib/db';
+import { addBodyMetric, deleteBodyMetric, saveProfile, useBodyMetrics, useDietPlan } from '@/lib/db';
 import { formatKg } from '@/lib/format';
 import { c, space } from '@/theme/tokens';
 
@@ -104,6 +105,18 @@ export default function Medidas() {
                 <T muted style={{ flex: 1, textAlign: 'right' }}>
                   {[m.cinturaCm ? `cintura ${m.cinturaCm}` : '', m.bracoCm ? `braço ${m.bracoCm}` : ''].filter(Boolean).join(' · ')}
                 </T>
+                <Ionicons
+                  name="close"
+                  size={20}
+                  color={c.textFaint}
+                  accessibilityLabel="Apagar registro"
+                  onPress={() =>
+                    Alert.alert('Apagar registro?', `${dia(m.data)} · ${formatKg(m.pesoKg)}`, [
+                      { text: 'Cancelar', style: 'cancel' },
+                      { text: 'Apagar', style: 'destructive', onPress: () => user && deleteBodyMetric(user.uid, m.id).catch(() => {}) },
+                    ])
+                  }
+                />
               </Row>
             </View>
           ))}

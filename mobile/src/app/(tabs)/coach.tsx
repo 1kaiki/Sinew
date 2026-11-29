@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BodyPair } from '@/components/BodyMap';
@@ -11,7 +11,7 @@ import { findExercise } from '@/data/exercises';
 import { useAuth } from '@/lib/auth';
 import { applyProposal, askCoach } from '@/lib/api';
 import { regionOfGroup, regionParts, REGIONS, statusColor, summarizeRegions, type Region, type RegionSummary } from '@/lib/body';
-import { useCoachMessages, useSessions } from '@/lib/db';
+import { clearCoach, useCoachMessages, useSessions } from '@/lib/db';
 import { slug } from '@/lib/format';
 import type { CoachMessage, Sex } from '@/lib/types';
 import { body, c, radius, space, type } from '@/theme/tokens';
@@ -160,7 +160,22 @@ export default function Coach() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={{ gap: 2, marginTop: space.lg }}>
-            <T variant="title" style={{ fontSize: 34 }}>Coach</T>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T variant="title" style={{ fontSize: 34 }}>Coach</T>
+              {msgs.length ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    Alert.alert('Apagar a conversa?', 'As mudanças já aplicadas nos treinos continuam.', [
+                      { text: 'Cancelar', style: 'cancel' },
+                      { text: 'Apagar', style: 'destructive', onPress: () => user && clearCoach(user.uid).catch(() => {}) },
+                    ])
+                  }
+                >
+                  <T muted>Limpar</T>
+                </Pressable>
+              ) : null}
+            </Row>
             <T muted style={{ fontSize: 16 }}>Lê seus treinos e sugere ajustes com base em estudos. Você aprova tudo.</T>
           </View>
 

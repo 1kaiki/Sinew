@@ -1,5 +1,6 @@
 import { Linking, View } from 'react-native';
 
+import { TIPO_LABEL } from '@/components/Fontes';
 import { BackHeader, Card, Screen, T } from '@/components/ui';
 import { EVIDENCE } from '@/data/evidence';
 import { c, space } from '@/theme/tokens';
@@ -19,7 +20,7 @@ export default function Evidencias() {
       </View>
       {EVIDENCE.map((e) => (
         <Card key={e.id} onPress={() => Linking.openURL(e.url)}>
-          <T variant="label" accent>{`${e.tipo.replace('-', ' ')} · ${e.ano}`}</T>
+          <T variant="label" accent>{`${TIPO_LABEL[e.tipo] ?? e.tipo} · ${e.ano}`}</T>
           <T variant="heading" style={{ fontSize: 15 }}>{e.titulo}</T>
           <T variant="small" muted>{`${e.autores} · ${e.fonte}`}</T>
           <T variant="small">{e.achado}</T>

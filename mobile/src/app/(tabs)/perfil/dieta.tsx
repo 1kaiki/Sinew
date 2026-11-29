@@ -1,23 +1,190 @@
-import { useEffect, useMemo, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { FoodPicker } from '@/components/FoodPicker';
 import { Fontes } from '@/components/Fontes';
 import { BackHeader, Button, Card, Divider, Input, Row, Screen, Segmented, Stage, T } from '@/components/ui';
 import { suggestMeals } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { saveDietPlan, useDietPlan } from '@/lib/db';
-import { ACTIVITY_LABEL, ageFrom, computeDiet, MIN_DIET_AGE } from '@/lib/diet';
-import type { ActivityLevel, DietGoal, DietPlan, Sex } from '@/lib/types';
+import { deleteDietPlan, saveDietPlan, saveFoodLog, useBodyMetrics, useDietPlan, useFoodLog, useFoodLogs } from '@/lib/db';
+import {
+  ACTIVITY_LABEL,
+  ageFrom,
+  computeDiet,
+  mealNames,
+  MIN_DIET_AGE,
+  PROTEIN_PER_MEAL_G_PER_KG,
+  weeklyAdjustment,
+} from '@/lib/diet';
+import { diaId, itemFrom, mediaConsumo, sumMacros, swapOptions } from '@/lib/foods';
+import type { ActivityLevel, CardapioItem, DietGoal, DietPlan, FoodLogItem, Sex } from '@/lib/types';
 import { c, space } from '@/theme/tokens';
 
-// Dieta (docs/telas/14-Dieta.png e 15-DietaPlano.png). Calorias e macros
-// saem só de fórmula (lib/diet.ts). A IA só escolhe os alimentos do
-// cardápio, e o backend calcula as calorias deles pela tabela TACO.
+// Dieta. Três partes:
+//  - Hoje: diário do dia com a TACO inteira, quanto falta de calorias e
+//    macros, e a proteína de cada refeição (schoenfeld2018-refeicao).
+//  - Plano: metas por fórmula e o ajuste semanal pela evolução real do peso
+//    (weeklyAdjustment em lib/diet.ts).
+//  - Cardápio: um dia de exemplo montado pela IA, com gramas ajustadas pelo
+//    backend para bater calorias e proteína, e troca por alimento equivalente.
+// A IA nunca decide as metas; as calorias dos alimentos vêm sempre da TACO.
 
 const num = (s: string) => Number(s.replace(',', '.'));
-const fmt = (n: number) => n.toLocaleString('pt-BR');
+const fmt = (n: number) => Math.round(n).toLocaleString('pt-BR');
+const kg = (n: number) => n.toFixed(1).replace('.', ',').replace(',0', '');
 const COR = { proteina: c.accent, carbo: '#8FA6FF', gordura: '#F5B54A' };
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+// ---------- peças ----------
+
+function Barra({ label, valor, meta, cor }: { label: string; valor: number; meta: number; cor: string }) {
+  const pct = meta > 0 ? Math.min(1, valor / meta) : 0;
+  return (
+    <View style={{ flex: 1, gap: 6 }}>
+      <T variant="small" tone="stageMuted">{label}</T>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: '#26304A', overflow: 'hidden' }}>
+        <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: cor }} />
+      </View>
+      <T variant="small" tone="stage" style={{ fontWeight: '700' }}>{`${fmt(valor)} / ${fmt(meta)} g`}</T>
+    </View>
+  );
+}
+
+function Anel({ pct, children }: { pct: number; children: ReactNode }) {
+  const size = 132;
+  const stroke = 14;
+  const r = (size - stroke) / 2;
+  const len = 2 * Math.PI * r;
+  const passou = pct > 1.05;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute' }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#26304A" strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={passou ? '#F5B54A' : c.accent}
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${len * Math.min(1, pct)} ${len}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+// ---------- Hoje ----------
+
+function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
+  const [dia, setDia] = useState(new Date());
+  const id = diaId(dia);
+  const itens = useFoodLog(uid, id);
+  const [picker, setPicker] = useState<number | null>(null);
+  const nomes = mealNames(plan.refeicoesPorDia);
+  const total = sumMacros(itens);
+  const falta = plan.caloriasMeta - total.kcal;
+  const hoje = id === diaId();
+  const protMinRefeicao = Math.round(plan.pesoKg * PROTEIN_PER_MEAL_G_PER_KG);
+
+  const salvar = (novos: FoodLogItem[]) =>
+    saveFoodLog(uid, id, novos).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
+  const mudarDia = (d: number) => {
+    const n = new Date(dia);
+    n.setDate(n.getDate() + d);
+    if (n.getTime() <= Date.now()) setDia(n);
+  };
+
+  return (
+    <>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Dia anterior" onPress={() => mudarDia(-1)} hitSlop={10}>
+          <Ionicons name="chevron-back" size={24} color={c.textMuted} />
+        </Pressable>
+        <T variant="heading">{hoje ? 'Hoje' : `${dia.getDate()} ${MESES[dia.getMonth()]}`}</T>
+        <Pressable accessibilityRole="button" accessibilityLabel="Próximo dia" onPress={() => mudarDia(1)} hitSlop={10} disabled={hoje}>
+          <Ionicons name="chevron-forward" size={24} color={hoje ? c.border : c.textMuted} />
+        </Pressable>
+      </Row>
+
+      <Stage style={{ padding: space.xl, gap: space.lg }}>
+        <Row style={{ gap: space.xl }}>
+          <Anel pct={total.kcal / plan.caloriasMeta}>
+            <T variant="big" tone="stage" style={{ fontSize: 26 }}>{fmt(Math.abs(falta))}</T>
+            <T variant="small" tone="stageMuted">{falta >= 0 ? 'kcal faltam' : 'kcal a mais'}</T>
+          </Anel>
+          <View style={{ flex: 1, gap: 4 }}>
+            <T tone="stageMuted">{`${fmt(total.kcal)} de ${fmt(plan.caloriasMeta)} kcal`}</T>
+            <T variant="big" tone="stage" style={{ fontSize: 30 }}>{`${fmt(total.proteinaG)} g`}</T>
+            <T variant="small" tone="stageMuted">{`de ${plan.proteinaG} g de proteína`}</T>
+          </View>
+        </Row>
+        <Row style={{ gap: space.md, alignItems: 'flex-start' }}>
+          <Barra label="Proteína" valor={total.proteinaG} meta={plan.proteinaG} cor={COR.proteina} />
+          <Barra label="Carbo" valor={total.carboG} meta={plan.carboG} cor={COR.carbo} />
+          <Barra label="Gordura" valor={total.gorduraG} meta={plan.gorduraG} cor={COR.gordura} />
+        </Row>
+      </Stage>
+
+      {nomes.map((nome, ri) => {
+        const daRefeicao = itens.filter((i) => i.refeicao === ri);
+        const m = sumMacros(daRefeicao);
+        const doCardapio = plan.cardapio?.refeicoes[ri];
+        const bateu = m.proteinaG >= protMinRefeicao;
+        return (
+          <Card key={nome} style={{ gap: space.sm }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T variant="heading" style={{ fontSize: 18 }}>{nome}</T>
+              <T muted>{`${fmt(m.kcal)} kcal`}</T>
+            </Row>
+            <Row style={{ gap: space.sm }}>
+              <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
+                <View style={{ width: `${Math.min(1, m.proteinaG / plan.proteinaPorRefeicaoG) * 100}%`, height: 6, backgroundColor: bateu ? c.good : c.accent }} />
+              </View>
+              <T variant="small" style={{ color: bateu ? c.good : c.textMuted, fontWeight: '600' }}>{`${fmt(m.proteinaG)}/${plan.proteinaPorRefeicaoG} g proteína`}</T>
+            </Row>
+            {daRefeicao.map((it) => (
+              <Row key={`${it.tacoId}-${itens.indexOf(it)}`} style={{ gap: space.sm }}>
+                <T style={{ flex: 1 }} numberOfLines={1}>{`${it.gramas} g · ${it.nome}`}</T>
+                <T muted variant="small">{`${fmt(it.kcal)} kcal`}</T>
+                <Ionicons name="close" size={18} color={c.textFaint} accessibilityLabel="Remover" onPress={() => salvar(itens.filter((x) => x !== it))} />
+              </Row>
+            ))}
+            <Row style={{ gap: space.lg, marginTop: 2 }}>
+              <Pressable accessibilityRole="button" onPress={() => setPicker(ri)}>
+                <T variant="heading" accent>+ Alimento</T>
+              </Pressable>
+              {doCardapio && daRefeicao.length === 0 ? (
+                <Pressable accessibilityRole="button" onPress={() => salvar([...itens, ...doCardapio.itens.map((x) => ({ ...x, refeicao: ri }))])}>
+                  <T variant="heading" muted>Comi o do cardápio</T>
+                </Pressable>
+              ) : null}
+            </Row>
+          </Card>
+        );
+      })}
+      <T variant="small" muted>
+        {`Proteína por refeição: meta de ${plan.proteinaPorRefeicaoG} g. Fica verde quando passa de ${protMinRefeicao} g (0,4 g/kg), o indicado em cada uma de 4 ou mais refeições.`}
+      </T>
+
+      <FoodPicker
+        visible={picker !== null}
+        titulo={picker !== null ? nomes[picker] : ''}
+        onClose={() => setPicker(null)}
+        onAdd={(f, g) => {
+          if (picker !== null) salvar([...itens, { ...itemFrom(f, g), refeicao: picker }]);
+        }}
+      />
+    </>
+  );
+}
+
+// ---------- Plano ----------
 
 function Donut({ plan }: { plan: DietPlan }) {
   const size = 128;
@@ -33,18 +200,7 @@ function Donut({ plan }: { plan: DietPlan }) {
         {(Object.keys(kcal) as (keyof typeof kcal)[]).map((k) => {
           const parte = (kcal[k] / total) * len;
           const el = (
-            <Circle
-              key={k}
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              stroke={COR[k]}
-              strokeWidth={stroke}
-              fill="none"
-              strokeDasharray={`${Math.max(0, parte - 3)} ${len}`}
-              strokeDashoffset={-offset}
-              transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            />
+            <Circle key={k} cx={size / 2} cy={size / 2} r={r} stroke={COR[k]} strokeWidth={stroke} fill="none" strokeDasharray={`${Math.max(0, parte - 3)} ${len}`} strokeDashoffset={-offset} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
           );
           offset += parte;
           return el;
@@ -56,19 +212,39 @@ function Donut({ plan }: { plan: DietPlan }) {
   );
 }
 
-function frase(p: DietPlan) {
-  const dif = Math.abs(p.gastoTotalKcal - p.caloriasMeta);
-  const prazo = p.semanasEstimadas ? ` chega em ${String(p.pesoMetaKg).replace('.', ',')} kg em umas ${p.semanasEstimadas} semanas` : '';
-  if (p.objetivo === 'perder') return { base: `Você gasta cerca de ${fmt(p.gastoTotalKcal)} kcal. Comendo ${fmt(dif)} a menos,`, prazo: prazo || ' perde peso aos poucos' };
-  if (p.objetivo === 'ganhar') return { base: `Você gasta cerca de ${fmt(p.gastoTotalKcal)} kcal. Comendo ${fmt(dif)} a mais,`, prazo: prazo || ' ganha peso aos poucos' };
-  return { base: `Você gasta cerca de ${fmt(p.gastoTotalKcal)} kcal. Comendo isso,`, prazo: ' mantém o peso' };
-}
+function Plano({ plan, uid, onRefazer }: { plan: DietPlan; uid: string; onRefazer: () => void }) {
+  const { items: medidas } = useBodyMetrics(uid);
+  const { items: diario } = useFoodLogs(uid, 15);
+  const pesoAtual = medidas[0]?.pesoKg ?? plan.pesoKg;
+  const consumo = useMemo(() => mediaConsumo(diario, plan.caloriasMeta), [diario, plan.caloriasMeta]);
+  const ajuste = useMemo(
+    () => weeklyAdjustment({ ...plan, pesoKg: pesoAtual }, medidas.map((m) => ({ data: m.data, pesoKg: m.pesoKg })), consumo),
+    [plan, pesoAtual, medidas, consumo],
+  );
+  const kgSem = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(2).replace('.', ',')} kg/sem`;
+  const protMin = Math.round(plan.pesoKg * PROTEIN_PER_MEAL_G_PER_KG);
 
-function Plano({ plan, onRefazer, onGerar, gerando, erro }: { plan: DietPlan; onRefazer: () => void; onGerar: () => void; gerando: boolean; erro: string }) {
-  const f = frase(plan);
+  function aplicar() {
+    if (ajuste.status !== 'ajustar') return;
+    const novo = computeDiet({ ...plan, pesoKg: pesoAtual, ajusteKcal: (plan.ajusteKcal ?? 0) + ajuste.ajusteKcal });
+    saveDietPlan(uid, {
+      ...novo,
+      cardapio: plan.cardapio,
+      ajustes: [...(plan.ajustes ?? []), { data: Date.now(), kcal: ajuste.ajusteKcal, ritmoKgSemana: ajuste.ritmoKgSemana }],
+      atualizadoEm: Date.now(),
+    }).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
+  }
+
+  const prazo = plan.semanasEstimadas ? `, chega em ${kg(plan.pesoMetaKg)} kg em umas ${plan.semanasEstimadas} semanas` : '';
+  const frase =
+    plan.objetivo === 'perder'
+      ? `Você gasta cerca de ${fmt(plan.gastoTotalKcal)} kcal. Comendo ${fmt(plan.gastoTotalKcal - plan.caloriasMeta)} a menos${prazo}.`
+      : plan.objetivo === 'ganhar'
+        ? `Você gasta cerca de ${fmt(plan.gastoTotalKcal)} kcal. Comendo ${fmt(plan.caloriasMeta - plan.gastoTotalKcal)} a mais${prazo}.`
+        : `Você gasta cerca de ${fmt(plan.gastoTotalKcal)} kcal. Comendo isso, mantém o peso.`;
+
   return (
-    <Screen>
-      <BackHeader title="Sua dieta" />
+    <>
       <Stage style={{ padding: space.xl, gap: space.lg }}>
         <Row style={{ gap: space.lg }}>
           <Donut plan={plan} />
@@ -81,7 +257,7 @@ function Plano({ plan, onRefazer, onGerar, gerando, erro }: { plan: DietPlan; on
               <Row key={m.k} style={{ justifyContent: 'space-between', gap: space.sm }}>
                 <Row style={{ gap: space.sm, flex: 1 }}>
                   <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: COR[m.k] }} />
-                  <T tone="stageMuted" numberOfLines={1} style={{ flexShrink: 1 }}>{m.label}</T>
+                  <T tone="stageMuted">{m.label}</T>
                 </Row>
                 <T variant="heading" tone="stage">{`${m.g} g`}</T>
               </Row>
@@ -89,56 +265,195 @@ function Plano({ plan, onRefazer, onGerar, gerando, erro }: { plan: DietPlan; on
           </View>
         </Row>
         <Divider dark />
-        <T tone="stageMuted" style={{ fontSize: 16, lineHeight: 22 }}>
-          {f.base}
-          <T variant="heading" tone="stage" style={{ fontSize: 16 }}>{f.prazo}</T>.
-        </T>
+        <T tone="stageMuted" style={{ fontSize: 16, lineHeight: 22 }}>{frase}</T>
+        {plan.ajusteKcal ? (
+          <T variant="small" tone="stageMuted">{`Inclui ${plan.ajusteKcal > 0 ? '+' : '−'}${fmt(Math.abs(plan.ajusteKcal))} kcal dos ajustes pelo seu peso real.`}</T>
+        ) : null}
       </Stage>
 
-      <Card style={{ gap: 0 }}>
-        <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
-          <T variant="heading" style={{ fontSize: 20 }}>Um dia de exemplo</T>
-          <Pressable accessibilityRole="button" onPress={onGerar} disabled={gerando}>
-            <T variant="heading" accent style={{ opacity: gerando ? 0.4 : 1 }}>{plan.cardapio ? 'Gerar outro' : 'Gerar'}</T>
-          </Pressable>
+      <Card style={{ gap: space.sm }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T variant="heading" style={{ fontSize: 19 }}>Ajuste da semana</T>
+          <Ionicons name="pulse-outline" size={22} color={c.accent} />
         </Row>
-        {gerando ? <T muted style={{ paddingVertical: space.md }}>Montando um dia de exemplo com a tabela TACO…</T> : null}
-        {!gerando && !plan.cardapio ? <T muted style={{ paddingVertical: space.md }}>Toque em Gerar para ver um dia de refeições dentro da sua meta.</T> : null}
-        {!gerando && plan.cardapio
-          ? plan.cardapio.refeicoes.map((r) => (
-              <View key={r.nome}>
-                <Divider />
-                <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: space.md }}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <T variant="heading">{r.nome}</T>
-                    <T muted>{r.itens.map((i) => `${i.gramas} g de ${i.nome.toLowerCase()}`).join(' · ')}</T>
-                  </View>
-                  <T variant="heading" muted>{`${fmt(r.kcal)} kcal`}</T>
-                </Row>
-              </View>
-            ))
-          : null}
-        {plan.cardapio && !gerando ? (
-          <T variant="small" faint style={{ marginTop: space.sm }}>
-            {`Total ${fmt(plan.cardapio.totais.kcal)} kcal. Calorias de cada alimento pela tabela TACO; a IA só escolheu os alimentos.`}
+        {ajuste.status === 'poucos-dados' ? (
+          <T muted style={{ lineHeight: 21 }}>
+            {`A fórmula erra de pessoa para pessoa. Pese-se pelo menos 3 vezes em 2 semanas e o app compara o seu ritmo real com o alvo para corrigir a meta. Agora: ${ajuste.pesagens} ${ajuste.pesagens === 1 ? 'pesagem' : 'pesagens'} em ${ajuste.dias} dias.`}
           </T>
-        ) : null}
-        {erro ? <T variant="small" tone="bad" style={{ marginTop: space.sm }}>{erro}</T> : null}
+        ) : (
+          <>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T muted>Seu ritmo real</T>
+              <T variant="heading">{kgSem(ajuste.ritmoKgSemana)}</T>
+            </Row>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T muted>Alvo do objetivo</T>
+              <T variant="heading">{kgSem(ajuste.alvoKgSemana)}</T>
+            </Row>
+            {ajuste.gastoRealKcal ? (
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T muted>Seu gasto real estimado</T>
+                <T variant="heading">{`${fmt(ajuste.gastoRealKcal)} kcal`}</T>
+              </Row>
+            ) : null}
+            <Divider />
+            {ajuste.status === 'no-rumo' ? (
+              <T style={{ color: c.good, fontWeight: '700' }}>No rumo. Mantém a meta.</T>
+            ) : (
+              <>
+                <T style={{ lineHeight: 21 }}>
+                  {`Sugestão: ${ajuste.ajusteKcal > 0 ? 'subir' : 'baixar'} ${fmt(Math.abs(ajuste.ajusteKcal))} kcal, de ${fmt(plan.caloriasMeta)} para ${fmt(plan.caloriasMeta + ajuste.ajusteKcal)} por dia.`}
+                </T>
+                <Button title="Aplicar ajuste" onPress={aplicar} />
+              </>
+            )}
+            <T variant="small" faint>
+              {ajuste.gastoRealKcal
+                ? `Pelo diário (${consumo.dias} dias, média de ${fmt(consumo.mediaKcal)} kcal) e pela variação do peso.`
+                : 'Pela variação do peso. Com o diário preenchido em 5 dias ou mais, a conta usa o que você comeu de verdade.'}
+            </T>
+          </>
+        )}
+      </Card>
+
+      <Card style={{ gap: space.xs }}>
+        <T variant="heading" style={{ fontSize: 19 }}>Proteína por refeição</T>
+        <T muted style={{ lineHeight: 21 }}>
+          {`${plan.proteinaPorRefeicaoG} g em cada uma das ${plan.refeicoesPorDia} refeições. ${
+            plan.proteinaPorRefeicaoG >= protMin && plan.refeicoesPorDia >= 4
+              ? `Fica acima de ${protMin} g (0,4 g/kg), o indicado por refeição.`
+              : `O indicado é pelo menos ${protMin} g (0,4 g/kg) em 4 ou mais refeições.`
+          }`}
+        </T>
       </Card>
 
       <Fontes ids={plan.fontes} titulo="De onde vêm estes números" />
-      <T variant="small" muted>
-        Estimativa por fórmula, com erro individual que pode passar de 10%. Pese-se algumas vezes por semana e ajuste pela média. Não substitui acompanhamento com nutricionista.
-      </T>
+      <T variant="small" muted>Estimativa por fórmula, corrigida pelo seu peso real. Não substitui acompanhamento com nutricionista.</T>
       <Button variant="secondary" title="Refazer minha meta" onPress={onRefazer} />
-    </Screen>
+      <Button
+        variant="danger"
+        title="Apagar dieta"
+        onPress={() =>
+          Alert.alert('Apagar dieta?', 'Apaga as metas e o cardápio. O diário dos dias continua salvo.', [
+            { text: 'Cancelar', style: 'cancel' },
+            { text: 'Apagar', style: 'destructive', onPress: () => deleteDietPlan(uid).catch(() => {}) },
+          ])
+        }
+      />
+    </>
   );
 }
+
+// ---------- Cardápio ----------
+
+function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
+  const [gerando, setGerando] = useState(false);
+  const [erro, setErro] = useState('');
+  const [trocando, setTrocando] = useState<{ r: number; i: number } | null>(null);
+  const card = plan.cardapio;
+  const desatualizado = !!card && Math.abs(card.totais.kcal - plan.caloriasMeta) / plan.caloriasMeta > 0.05;
+
+  async function gerar() {
+    setErro('');
+    setGerando(true);
+    try {
+      const { cardapio } = await suggestMeals(plan);
+      await saveDietPlan(uid, { ...plan, cardapio });
+    } catch (e) {
+      setErro(`Não deu pra montar agora: ${String((e as Error).message ?? e)}`);
+    } finally {
+      setGerando(false);
+    }
+  }
+
+  function trocar(novo: CardapioItem) {
+    if (!card || !trocando) return;
+    const refeicoes = card.refeicoes.map((r, ri) => {
+      if (ri !== trocando.r) return r;
+      const itens = r.itens.map((it, ii) => (ii === trocando.i ? novo : it));
+      return { ...r, itens, ...sumMacros(itens) };
+    });
+    const totais = sumMacros(refeicoes);
+    saveDietPlan(uid, {
+      ...plan,
+      cardapio: { ...card, refeicoes, totais, desvioKcalPct: Math.round(((totais.kcal - plan.caloriasMeta) / plan.caloriasMeta) * 1000) / 10 },
+    }).catch(() => {});
+    setTrocando(null);
+  }
+
+  const atual = trocando && card ? card.refeicoes[trocando.r]?.itens[trocando.i] : undefined;
+  const opcoes = atual ? swapOptions(atual) : [];
+
+  return (
+    <>
+      {gerando ? (
+        <Card>
+          <T muted>Montando um dia com a tabela TACO e ajustando as gramas para bater calorias e proteína…</T>
+        </Card>
+      ) : null}
+      {!card && !gerando ? (
+        <Card style={{ gap: space.sm }}>
+          <T variant="heading">Um dia de exemplo dentro da sua meta</T>
+          <T muted>A IA escolhe as combinações de alimentos; o app calcula as gramas de cada refeição para bater as calorias e a proteína.</T>
+          <Button title="Montar cardápio" onPress={gerar} />
+        </Card>
+      ) : null}
+      {card && !gerando ? (
+        <>
+          {desatualizado ? <T variant="small" tone="warn">Este cardápio foi feito para outra meta. Gere outro.</T> : null}
+          {card.refeicoes.map((r, ri) => (
+            <Card key={`${r.nome}-${ri}`} style={{ gap: space.sm }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T variant="heading" style={{ fontSize: 18 }}>{r.nome}</T>
+                <T muted>{`${fmt(r.kcal)} kcal · ${fmt(r.proteinaG)} g P`}</T>
+              </Row>
+              {r.itens.map((it, ii) => {
+                const sel = trocando?.r === ri && trocando.i === ii;
+                return (
+                  <Pressable key={`${it.tacoId}-${ii}`} accessibilityRole="button" accessibilityHint="Trocar por equivalente" onPress={() => setTrocando(sel ? null : { r: ri, i: ii })}>
+                    <Row style={{ gap: space.sm, paddingVertical: 2 }}>
+                      <T style={{ flex: 1, color: sel ? c.accent : c.text }} numberOfLines={1}>{`${it.gramas} g · ${it.nome}`}</T>
+                      <Ionicons name="swap-horizontal" size={18} color={c.accent} />
+                    </Row>
+                  </Pressable>
+                );
+              })}
+              {trocando?.r === ri && atual ? (
+                <View style={{ backgroundColor: c.accentSoft, borderRadius: 14, padding: space.md, gap: 2 }}>
+                  <T variant="small" accent>{`Troca com as mesmas ${fmt(atual.kcal)} kcal (hoje ${fmt(atual.proteinaG)} g de proteína):`}</T>
+                  {opcoes.map((o) => (
+                    <Pressable key={o.tacoId} onPress={() => trocar(o)} style={({ pressed }) => ({ paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}>
+                      <Row>
+                        <T style={{ flex: 1 }} numberOfLines={1}>{`${o.gramas} g · ${o.nome}`}</T>
+                        <T variant="small" muted>{`${fmt(o.proteinaG)} g P`}</T>
+                      </Row>
+                    </Pressable>
+                  ))}
+                  {opcoes.length === 0 ? <T muted>Sem equivalentes na mesma categoria.</T> : null}
+                </View>
+              ) : null}
+            </Card>
+          ))}
+          <T variant="small" muted>
+            {`Total ${fmt(card.totais.kcal)} kcal e ${fmt(card.totais.proteinaG)} g de proteína. Toque num alimento para trocar por outro da mesma categoria com as mesmas calorias. Valores da TACO.`}
+          </T>
+          <Button variant="secondary" title="Gerar outro cardápio" onPress={gerar} />
+        </>
+      ) : null}
+      {erro ? <T variant="small" tone="bad">{erro}</T> : null}
+    </>
+  );
+}
+
+// ---------- tela ----------
+
+type Aba = 'hoje' | 'plano' | 'cardapio';
 
 export default function Dieta() {
   const { user, profile } = useAuth();
   const atual = useDietPlan(user?.uid);
   const [editando, setEditando] = useState(false);
+  const [aba, setAba] = useState<Aba>('hoje');
 
   const [sexo, setSexo] = useState<Sex | undefined>(profile?.sexo);
   const [idade, setIdade] = useState(profile ? String(ageFrom(profile.nascimento)) : '');
@@ -149,8 +464,6 @@ export default function Dieta() {
   const [atividade, setAtividade] = useState<ActivityLevel>('leve');
   const [refeicoes, setRefeicoes] = useState('4');
   const [restricoes, setRestricoes] = useState('');
-  const [gerando, setGerando] = useState(false);
-  const [erro, setErro] = useState('');
 
   useEffect(() => {
     if (!atual) return;
@@ -169,7 +482,6 @@ export default function Dieta() {
   const alturaOk = num(altura) >= 120 && num(altura) <= 230;
   const pesoOk = num(peso) >= 30 && num(peso) <= 300;
   const metaOk = num(meta) >= 30 && num(meta) <= 300;
-  // A meta de peso precisa ir na direção do objetivo.
   const direcaoOk =
     !objetivo || !pesoOk || !metaOk || objetivo === 'manter' || (objetivo === 'perder' ? num(meta) < num(peso) : num(meta) > num(peso));
   const pronto = !!sexo && !!objetivo && idadeOk && alturaOk && pesoOk && (objetivo === 'manter' || metaOk) && direcaoOk;
@@ -192,38 +504,40 @@ export default function Dieta() {
     [pronto, sexo, idade, altura, peso, meta, metaOk, objetivo, atividade, refeicoes, restricoes],
   );
 
-  async function gerarCardapio(plan: DietPlan) {
-    if (!user) return;
-    setErro('');
-    setGerando(true);
-    try {
-      const { cardapio } = await suggestMeals(plan);
-      await saveDietPlan(user.uid, { ...plan, cardapio });
-    } catch (e) {
-      setErro(`Não deu pra montar o cardápio agora: ${String((e as Error).message ?? e)}`);
-    } finally {
-      setGerando(false);
-    }
-  }
-
   function calcular() {
     if (!user || !previa) return;
-    const plan: DietPlan = { ...previa, atualizadoEm: Date.now() };
-    saveDietPlan(user.uid, plan).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
+    // Meta nova começa sem ajustes: o ritmo real é medido de novo a partir daqui.
+    saveDietPlan(user.uid, { ...previa, atualizadoEm: Date.now() }).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
     setEditando(false);
-    gerarCardapio(plan);
+    setAba('cardapio');
   }
 
-  if (atual && !editando) {
-    return <Plano plan={atual} onRefazer={() => setEditando(true)} onGerar={() => gerarCardapio(atual)} gerando={gerando} erro={erro} />;
+  if (atual && user && !editando) {
+    return (
+      <Screen>
+        <BackHeader title="Dieta" />
+        <Segmented
+          value={aba}
+          onChange={setAba}
+          options={[
+            { value: 'hoje', label: 'Hoje' },
+            { value: 'plano', label: 'Plano' },
+            { value: 'cardapio', label: 'Cardápio' },
+          ]}
+        />
+        {aba === 'hoje' ? <Hoje plan={atual} uid={user.uid} /> : null}
+        {aba === 'plano' ? <Plano plan={atual} uid={user.uid} onRefazer={() => setEditando(true)} /> : null}
+        {aba === 'cardapio' ? <Cardapio plan={atual} uid={user.uid} /> : null}
+      </Screen>
+    );
   }
 
   return (
     <Screen footer={<Button title="Calcular minha meta" onPress={calcular} disabled={!pronto} />}>
-      <BackHeader title="Dieta" />
+      <BackHeader title="Dieta" right={atual ? <Button variant="ghost" small title="Cancelar" onPress={() => setEditando(false)} /> : undefined} />
       <View style={{ gap: space.xs }}>
         <T variant="title" style={{ fontSize: 34 }}>Monte sua meta</T>
-        <T muted>Calorias e macros saem de fórmula. A IA só monta as refeições.</T>
+        <T muted>Calorias e macros saem de fórmula com fonte. Depois o app corrige a meta pelo seu peso real, semana a semana.</T>
       </View>
 
       <Segmented label="Sexo" value={sexo} onChange={setSexo} options={[{ value: 'masculino', label: 'Masculino' }, { value: 'feminino', label: 'Feminino' }]} />
@@ -235,10 +549,10 @@ export default function Dieta() {
         <View style={{ flex: 1 }}><Input label="Peso atual (kg)" value={peso} onChangeText={setPeso} keyboardType="decimal-pad" /></View>
         <View style={{ flex: 1 }}><Input label="Peso meta (kg)" value={meta} onChangeText={setMeta} keyboardType="decimal-pad" /></View>
       </Row>
-      {idade && !idadeOk ? (
-        <T variant="small" tone="bad">{`As fórmulas foram validadas em adultos. Abaixo de ${MIN_DIET_AGE} anos, procure um nutricionista.`}</T>
+      {idade && !idadeOk ? <T variant="small" tone="bad">{`As fórmulas foram validadas em adultos. Abaixo de ${MIN_DIET_AGE} anos, procure um nutricionista.`}</T> : null}
+      {!direcaoOk ? (
+        <T variant="small" tone="bad">{objetivo === 'perder' ? 'Para perder gordura, o peso meta precisa ser menor que o atual.' : 'Para ganhar massa, o peso meta precisa ser maior que o atual.'}</T>
       ) : null}
-      {!direcaoOk ? <T variant="small" tone="bad">{objetivo === 'perder' ? 'Para perder gordura, o peso meta precisa ser menor que o atual.' : 'Para ganhar massa, o peso meta precisa ser maior que o atual.'}</T> : null}
 
       <Segmented label="Objetivo" value={objetivo} onChange={setObjetivo} options={[{ value: 'perder', label: 'Perder gordura' }, { value: 'manter', label: 'Manter' }, { value: 'ganhar', label: 'Ganhar massa' }]} />
       <Segmented
@@ -249,13 +563,14 @@ export default function Dieta() {
       />
       <T variant="small" muted style={{ marginTop: -space.sm }}>{ACTIVITY_LABEL[atividade].split(': ')[1]}</T>
       <Segmented label="Refeições por dia" value={refeicoes} onChange={setRefeicoes} options={['3', '4', '5', '6'].map((v) => ({ value: v, label: v }))} />
+      {refeicoes === '3' ? <T variant="small" muted style={{ marginTop: -space.sm }}>Com 4 ou mais refeições fica mais fácil chegar a 0,4 g/kg de proteína em cada uma.</T> : null}
       <Input label="Restrições e alimentos que não come" value={restricoes} onChangeText={setRestricoes} placeholder="Ex.: sem lactose, não gosto de peixe" maxLength={200} />
 
       {previa ? (
         <Card highlight style={{ gap: space.xs }}>
           <T variant="field" accent>Prévia</T>
           <T variant="big">{`${fmt(previa.caloriasMeta)} kcal · ${previa.proteinaG} g de proteína`}</T>
-          <T muted variant="small">{`Gasto estimado ${fmt(previa.gastoTotalKcal)} kcal/dia (basal ${fmt(previa.basalKcal)}).`}</T>
+          <T muted variant="small">{`Gasto estimado ${fmt(previa.gastoTotalKcal)} kcal/dia · ${previa.proteinaPorRefeicaoG} g de proteína por refeição.`}</T>
         </Card>
       ) : null}
     </Screen>

@@ -20,7 +20,10 @@ Todo número que o app calcula e toda resposta da IA se apoiam nas fontes abaixo
 | Gordura | 25% das calorias | helms2014-dieta |
 | Piso de calorias | 1200 kcal (mulheres) / 1500 kcal (homens) | aha2013-minimo |
 | Calorias dos alimentos | Tabela TACO, calculadas pelo app | taco2011 |
-| Proteína por refeição no cardápio | 20–40 g | jager2017-issn-proteina |
+| Proteína por refeição | Meta do dia ÷ refeições; aviso abaixo de 0,4 g/kg ou com menos de 4 refeições | schoenfeld2018-refeicao |
+| Cardápio | Gramas ajustadas por refeição para bater calorias e proteína, com valores da TACO | taco2011, schoenfeld2018-refeicao |
+| Ritmo alvo no ajuste semanal | −0,7% do peso/semana (perder); +0,375%/semana (ganhar, meio de 0,25–0,5%) | garthe2011-perda, helms2014-dieta, iraki2019-ganho |
+| Montar meu treino | Mostra as séries válidas por semana de cada músculo, com a faixa de 10 a 20, antes de criar | schoenfeld2017-volume, pelland2026-volume |
 
 ## Regras do próprio app (sem estudo por trás)
 
@@ -30,6 +33,12 @@ Algumas regras são decisões de produto e estão marcadas no código como REGRA
 - Incremento de 2,5 kg na sugestão de progressão (menor salto comum em academias; fica dentro dos 2–10% do ACSM para cargas acima de 25 kg).
 - 7700 kcal por kg de peso perdido: modelo estático e aproximado citado em Helms 2014; por isso o app manda ajustar pelo peso real.
 - Prazo para ganhar peso: usa o ponto médio de 0,25–0,5% por semana.
+- Ajuste semanal da dieta: ritmo real por regressão linear das pesagens dos últimos 28 dias (mínimo de 3 pesagens em 14 dias). A diferença para o ritmo alvo vira calorias pelos 7700 kcal/kg. No máximo 250 kcal por semana e 750 no total; diferenças abaixo de 50 kcal são ignoradas (ruído da balança). Só muda a meta se o usuário aprovar.
+- Gasto real pelo diário: média dos dias registrados nos últimos 14 (precisa de 5 ou mais; dias com menos da metade da meta são ignorados por estarem provavelmente incompletos). Gasto = média ingerida − variação do peso × 7700/7.
+- Fonte de proteína no ajuste do cardápio: alimento com 35% ou mais das calorias vindas de proteína.
+- Modelos de divisão do Montar meu treino: a escolha dos exercícios de cada modelo. As séries são do usuário.
+- Séries padrão de exercício novo: 1 de aquecimento, 3 válidas, 10 repetições (o usuário muda em Ajustes).
+- Projeção de carga no foco do músculo: continua a linha do 1RM estimado das últimas 8 semanas por 4 semanas, só quando está subindo. Não é promessa.
 
 ## Como a IA fica presa às fontes
 
@@ -222,6 +231,16 @@ Kreider RB, Kalman DS, Antonio J, et al. (2017). Journal of the International So
 - Tipo: posicionamento
 - Achado: A suplementação de creatina aumenta a creatina muscular e melhora o desempenho em exercícios de alta intensidade; estudos de curto e longo prazo mostram que é segura e bem tolerada em pessoas saudáveis.
 - Uso no app: Único suplemento que o coach pode mencionar como opção, sempre indicando consultar um profissional para dose e uso.
+
+### schoenfeld2018-refeicao
+
+**How much protein can the body use in a single meal for muscle-building? Implications for daily protein distribution**  
+Schoenfeld BJ, Aragon AA (2018). Journal of the International Society of Sports Nutrition 15:10. https://doi.org/10.1186/s12970-018-0215-1
+
+- Tipo: revisão
+- Achado: para maximizar o anabolismo, cerca de 0,4 g/kg de proteína por refeição em pelo menos 4 refeições (mínimo de 1,6 g/kg/dia); com 2,2 g/kg/dia em 4 refeições, até 0,55 g/kg por refeição.
+- Uso no app: divide a proteína do dia entre as refeições, mostra a meta de cada uma no diário e avisa quando fica abaixo de 0,4 g/kg.
+- Limitações: baseada em estudos agudos de síntese proteica; o efeito da distribuição no ganho de massa a longo prazo é menos certo que o da quantidade total.
 
 ### taco2011
 

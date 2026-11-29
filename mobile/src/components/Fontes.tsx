@@ -4,6 +4,16 @@ import { T } from '@/components/ui';
 import { findEvidence } from '@/data/evidence';
 import { c, radius, space } from '@/theme/tokens';
 
+export const TIPO_LABEL: Record<string, string> = {
+  'meta-analise': 'meta-análise',
+  'revisao-sistematica': 'revisão sistemática',
+  revisao: 'revisão',
+  posicionamento: 'posicionamento',
+  diretriz: 'diretriz',
+  tabela: 'tabela',
+  estudo: 'estudo',
+};
+
 // Mostra de onde veio cada recomendação. Tocar abre o artigo original.
 export function Fontes({ ids, titulo = 'Fontes' }: { ids?: string[]; titulo?: string }) {
   const lista = (ids ?? []).map(findEvidence).filter((e) => e !== undefined);
@@ -24,7 +34,7 @@ export function Fontes({ ids, titulo = 'Fontes' }: { ids?: string[]; titulo?: st
           })}
         >
           <T variant="small" numberOfLines={1}>{`${e.autores.split(',')[0]} et al., ${e.ano}`}</T>
-          <T variant="small" muted numberOfLines={1} style={{ fontSize: 12 }}>{`${e.tipo.replace('-', ' ')} · ${e.fonte}`}</T>
+          <T variant="small" muted numberOfLines={1} style={{ fontSize: 12 }}>{`${TIPO_LABEL[e.tipo] ?? e.tipo} · ${e.fonte}`}</T>
         </Pressable>
       ))}
     </View>

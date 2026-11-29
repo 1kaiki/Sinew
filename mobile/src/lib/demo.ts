@@ -1,6 +1,7 @@
 import { SEED_ROUTINES } from '@/data/seed';
-import type { BodyMetric, CoachMessage, DietPlan, Profile, Routine, Session, SessionSet } from './types';
-import { computeDiet } from './diet';
+import type { BodyMetric, CoachMessage, DietPlan, FoodLogItem, Profile, Routine, Session, SessionSet } from './types';
+import { findFood } from '@/data/taco';
+import { computeDiet, foodMacros } from './diet';
 
 // Modo demonstração (EXPO_PUBLIC_DEMO=1): o app roda sem Firebase, com dados
 // de exemplo gerados aqui. Serve para ver as telas e testar a interface.
@@ -71,39 +72,38 @@ function gerarSessoes(): Session[] {
 
 export const demoSessions = gerarSessoes();
 
-export const demoMetrics: BodyMetric[] = [78.4, 78.1, 77.6, 77.8, 77.2, 76.9, 76.5].map((p, i, a) => ({
-  id: `m${i}`,
-  data: now - (a.length - 1 - i) * 7 * DIA,
-  pesoKg: p,
-})).reverse();
+// Pesagens 3 vezes por semana, caindo ~0,3 kg/semana (abaixo do alvo de 0,7%).
+export const demoMetrics: BodyMetric[] = Array.from({ length: 18 }, (_, i) => {
+  const dias = 40 - i * 2.3;
+  return { id: `m${i}`, data: now - Math.round(dias) * DIA, pesoKg: Math.round((78.3 - (40 - dias) * 0.043 + ((i * 7) % 5) * 0.08) * 10) / 10 };
+}).reverse();
 
 const dietaBase = computeDiet({ sexo: 'masculino', idade: 18, alturaCm: 178, pesoKg: 76.5, pesoMetaKg: 72, objetivo: 'perder', atividade: 'ativo', refeicoesPorDia: 4, restricoes: '' });
+const dItem = (tacoId: number, gramas: number) => {
+  const f = findFood(tacoId)!;
+  return { tacoId, nome: f.nome, gramas, ...foodMacros(f, gramas) };
+};
+const soma = (xs: ReturnType<typeof dItem>[]) => ({
+  kcal: xs.reduce((a, x) => a + x.kcal, 0),
+  proteinaG: Math.round(xs.reduce((a, x) => a + x.proteinaG, 0) * 10) / 10,
+  carboG: Math.round(xs.reduce((a, x) => a + x.carboG, 0) * 10) / 10,
+  gorduraG: Math.round(xs.reduce((a, x) => a + x.gorduraG, 0) * 10) / 10,
+});
+const refeicao = (nome: string, itens: ReturnType<typeof dItem>[]) => ({ nome, itens, ...soma(itens) });
+const refeicoesDemo = [
+  refeicao('Café da manhã', [dItem(488, 150), dItem(53, 100), dItem(182, 100)]),
+  refeicao('Almoço', [dItem(410, 160), dItem(3, 220), dItem(561, 150)]),
+  refeicao('Lanche', [dItem(448, 200), dItem(7, 50), dItem(182, 90)]),
+  refeicao('Jantar', [dItem(377, 150), dItem(88, 250), dItem(3, 120)]),
+];
 export const demoDiet: DietPlan = {
   ...dietaBase,
-  atualizadoEm: now,
+  atualizadoEm: now - 30 * DIA,
   cardapio: {
-    refeicoes: [
-      { nome: 'Café da manhã', kcal: 560, proteinaG: 30, carboG: 70, gorduraG: 17, itens: [
-        { tacoId: 1, nome: 'Ovo de galinha cozido', gramas: 150, kcal: 219, proteinaG: 20, carboG: 1, gorduraG: 14 },
-        { tacoId: 2, nome: 'Pão francês', gramas: 100, kcal: 300, proteinaG: 8, carboG: 59, gorduraG: 3 },
-      ] },
-      { nome: 'Almoço', kcal: 760, proteinaG: 55, carboG: 90, gorduraG: 18, itens: [
-        { tacoId: 3, nome: 'Frango, peito, grelhado', gramas: 150, kcal: 239, proteinaG: 48, carboG: 0, gorduraG: 4 },
-        { tacoId: 4, nome: 'Arroz tipo 1, cozido', gramas: 200, kcal: 256, proteinaG: 5, carboG: 56, gorduraG: 0 },
-        { tacoId: 5, nome: 'Feijão carioca, cozido', gramas: 150, kcal: 114, proteinaG: 7, carboG: 20, gorduraG: 1 },
-      ] },
-      { nome: 'Lanche', kcal: 470, proteinaG: 33, carboG: 60, gorduraG: 10, itens: [
-        { tacoId: 6, nome: 'Iogurte natural', gramas: 200, kcal: 102, proteinaG: 8, carboG: 4, gorduraG: 6 },
-        { tacoId: 7, nome: 'Aveia, flocos', gramas: 60, kcal: 237, proteinaG: 8, carboG: 40, gorduraG: 5 },
-      ] },
-      { nome: 'Jantar', kcal: 780, proteinaG: 50, carboG: 95, gorduraG: 22, itens: [
-        { tacoId: 8, nome: 'Carne, patinho, moído, cozido', gramas: 150, kcal: 330, proteinaG: 45, carboG: 0, gorduraG: 15 },
-        { tacoId: 9, nome: 'Batata-doce cozida', gramas: 250, kcal: 193, proteinaG: 2, carboG: 46, gorduraG: 0 },
-      ] },
-    ],
-    totais: { kcal: dietaBase.caloriasMeta, proteinaG: dietaBase.proteinaG, carboG: dietaBase.carboG, gorduraG: dietaBase.gorduraG },
+    refeicoes: refeicoesDemo,
+    totais: soma(refeicoesDemo.flatMap((r) => r.itens)),
     desvioKcalPct: 0,
-    fontes: ['taco2011'],
+    fontes: ['taco2011', 'schoenfeld2018-refeicao'],
   },
 };
 
@@ -130,3 +130,86 @@ export const demoCoach: CoachMessage[] = [
     criadoEm: now - 3500000,
   },
 ];
+
+// ---------- armazenamento em memória do modo demonstração ----------
+
+type Doc = { id: string } & Record<string, unknown>;
+
+function diaISO(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Diário de exemplo: os últimos 10 dias seguindo o cardápio, hoje só o café. */
+function diarioExemplo(): Doc[] {
+  const refeicoes = demoDiet.cardapio!.refeicoes;
+  return Array.from({ length: 10 }, (_, i) => {
+    const d = new Date(now - i * DIA);
+    const usadas = i === 0 ? refeicoes.slice(0, 1) : refeicoes;
+    return {
+      id: diaISO(d),
+      itens: usadas.flatMap((r, ri) => r.itens.map((it) => ({ ...it, refeicao: i === 0 ? 0 : ri }))),
+    };
+  });
+}
+
+const colecoes: Record<string, Doc[]> = {
+  routines: demoRoutines as unknown as Doc[],
+  sessions: demoSessions as unknown as Doc[],
+  bodyMetrics: demoMetrics as unknown as Doc[],
+  coachMessages: demoCoach as unknown as Doc[],
+  devices: [{ id: 'demo', pareadoEm: now - DIA * 20, ultimoSync: now - 300000 }],
+  stats: [],
+  exercises: [],
+  foodLog: diarioExemplo(),
+};
+let dietaAtual: DietPlan | null = demoDiet;
+let perfilAtual: Profile = demoProfile;
+const ouvintes = new Set<() => void>();
+const avisar = () => ouvintes.forEach((f) => f());
+
+export const demoStore = {
+  list(name: string, order: { field: string; dir: 'asc' | 'desc' }, max: number) {
+    const xs = [...(colecoes[name] ?? [])];
+    const campo = order.field === '__name__' ? 'id' : order.field;
+    xs.sort((a, b) => {
+      const va = a[campo] as number | string;
+      const vb = b[campo] as number | string;
+      const c = va < vb ? -1 : va > vb ? 1 : 0;
+      return order.dir === 'asc' ? c : -c;
+    });
+    return xs.slice(0, max);
+  },
+  put(name: string, d: object) {
+    const doc = d as Doc;
+    const xs = colecoes[name] ?? (colecoes[name] = []);
+    const i = xs.findIndex((x) => x.id === doc.id);
+    if (i >= 0) xs[i] = doc;
+    else xs.push(doc);
+    avisar();
+  },
+  remove(name: string, id: string) {
+    colecoes[name] = (colecoes[name] ?? []).filter((x) => x.id !== id);
+    avisar();
+  },
+  clear(name: string) {
+    colecoes[name] = [];
+    avisar();
+  },
+  diet: () => dietaAtual,
+  setDiet(p: DietPlan | null) {
+    dietaAtual = p;
+    avisar();
+  },
+  profile: () => perfilAtual,
+  setProfile(p: Profile) {
+    perfilAtual = p;
+    avisar();
+  },
+  foodLog: (dia: string) => ((colecoes.foodLog.find((x) => x.id === dia)?.itens as FoodLogItem[]) ?? []),
+  subscribe(f: () => void) {
+    ouvintes.add(f);
+    return () => {
+      ouvintes.delete(f);
+    };
+  },
+};

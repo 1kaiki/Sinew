@@ -1,6 +1,7 @@
-import { useLocalSearchParams } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { porExercicio, SetRow } from '@/components/SessionParts';
 
@@ -8,10 +9,10 @@ import { BodyPair } from '@/components/BodyMap';
 import { BackHeader, Card, Metric, Row, Screen, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
-import { useSessions } from '@/lib/db';
+import { deleteSession, useSessions } from '@/lib/db';
 import { dataCurta, formatVolume } from '@/lib/format';
 import { sessionMinutes, sessionVolume } from '@/lib/stats';
-import { body, space } from '@/theme/tokens';
+import { body, c, space } from '@/theme/tokens';
 
 // Detalhe de uma sessão salva (docs/telas/05-Sessao.png).
 
@@ -29,7 +30,29 @@ export default function SessionDetail() {
 
   return (
     <Screen>
-      <BackHeader />
+      <BackHeader
+        right={
+          <Ionicons
+            name="trash-outline"
+            size={24}
+            color={c.bad}
+            accessibilityLabel="Apagar treino do histórico"
+            onPress={() =>
+              Alert.alert('Apagar este treino?', 'Some do histórico e das contas do corpo. Não dá pra desfazer.', [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                  text: 'Apagar',
+                  style: 'destructive',
+                  onPress: () => {
+                    if (user) deleteSession(user.uid, s.id).catch(() => {});
+                    router.back();
+                  },
+                },
+              ])
+            }
+          />
+        }
+      />
       <Stage style={{ paddingVertical: space.lg }}>
         <Row>
           <BodyPair sexo={profile?.sexo} scale={0.27} gap={0} front={routineParts(s.sets, 'front', body.stage)} back={routineParts(s.sets, 'back', body.stage)} />

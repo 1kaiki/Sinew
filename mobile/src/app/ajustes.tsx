@@ -12,6 +12,7 @@ import { space } from '@/theme/tokens';
 // O descanso da série válida não desce de 75 s: o padrão fica acima de 60 s
 // (singer2024-descanso).
 const MIN_DESCANSO_VALIDA = 75;
+// Séries padrão (1 aquecimento, 3 válidas, 10 reps) só preenchem o exercício novo. REGRA DO APP.
 
 export default function Ajustes() {
   const { user, profile } = useAuth();
@@ -22,6 +23,9 @@ export default function Ajustes() {
   const [dias, setDias] = useState('5');
   const [prep, setPrep] = useState(60);
   const [valida, setValida] = useState(120);
+  const [sPrep, setSPrep] = useState(1);
+  const [sValidas, setSValidas] = useState(3);
+  const [reps, setReps] = useState(10);
 
   useEffect(() => {
     if (!profile) return;
@@ -32,6 +36,9 @@ export default function Ajustes() {
     setDias(String(profile.diasPorSemana));
     setPrep(profile.descansoPrepSeg ?? 60);
     setValida(profile.descansoValidaSeg ?? 120);
+    setSPrep(profile.seriesPrepPadrao ?? 1);
+    setSValidas(profile.seriesValidasPadrao ?? 3);
+    setReps(profile.repsPadrao ?? 10);
   }, [profile]);
 
   const alturaOk = Number(altura) >= 120 && Number(altura) <= 230;
@@ -48,6 +55,9 @@ export default function Ajustes() {
       diasPorSemana: Number(dias),
       descansoPrepSeg: prep,
       descansoValidaSeg: valida,
+      seriesPrepPadrao: sPrep,
+      seriesValidasPadrao: sValidas,
+      repsPadrao: reps,
     }).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
     Alert.alert('Salvo', 'Seus ajustes foram atualizados.');
   }
@@ -60,6 +70,25 @@ export default function Ajustes() {
       <Segmented label="Nível" value={nivel} onChange={setNivel} options={[{ value: 'iniciante', label: 'Iniciante' }, { value: 'intermediario', label: 'Intermediário' }, { value: 'avancado', label: 'Avançado' }]} />
       <Segmented label="Objetivo principal" value={objetivo} onChange={setObjetivo} options={[{ value: 'hipertrofia', label: 'Hipertrofia' }, { value: 'forca', label: 'Força' }, { value: 'emagrecimento', label: 'Emagrecer' }, { value: 'condicionamento', label: 'Condicionamento' }]} />
       <Segmented label="Treinos por semana" value={dias} onChange={setDias} options={['2', '3', '4', '5', '6'].map((d) => ({ value: d, label: d }))} />
+
+      <Card style={{ gap: space.md }}>
+        <T variant="heading">Séries padrão dos exercícios novos</T>
+        <Row style={{ alignItems: 'flex-start' }}>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <T variant="field" muted>Aquecimento</T>
+            <Stepper value={String(sPrep)} onMinus={() => setSPrep(Math.max(0, sPrep - 1))} onPlus={() => setSPrep(Math.min(5, sPrep + 1))} />
+          </View>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <T variant="field" muted>Válidas</T>
+            <Stepper value={String(sValidas)} onMinus={() => setSValidas(Math.max(1, sValidas - 1))} onPlus={() => setSValidas(Math.min(8, sValidas + 1))} />
+          </View>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <T variant="field" muted>Reps</T>
+            <Stepper value={String(reps)} onMinus={() => setReps(Math.max(1, reps - 1))} onPlus={() => setReps(Math.min(30, reps + 1))} />
+          </View>
+        </Row>
+        <T variant="small" muted>Para mudar todos os treinos de uma vez, use Montar meu treino na aba Treinos.</T>
+      </Card>
 
       <Card style={{ gap: space.md }}>
         <T variant="heading">Descanso padrão dos exercícios novos</T>

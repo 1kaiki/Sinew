@@ -8,7 +8,7 @@ import {
 import { doc, onSnapshot } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { DEMO, demoProfile } from './demo';
+import { DEMO, demoStore } from './demo';
 import { auth, db } from './firebase';
 import type { Profile } from './types';
 
@@ -34,10 +34,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 function DemoAuth({ children }: { children: ReactNode }) {
   const [logado, setLogado] = useState(true);
   const [novo, setNovo] = useState(false);
+  const [perfil, setPerfil] = useState(demoStore.profile());
+  useEffect(() => demoStore.subscribe(() => {
+    setPerfil(demoStore.profile());
+    setNovo(false);
+  }), []);
   const value: AuthState = {
     user: logado ? ({ uid: 'demo', email: 'demo@forja.app' } as User) : null,
     // "Criar conta" no modo demonstração abre o cadastro (sem salvar nada).
-    profile: logado && !novo ? demoProfile : null,
+    profile: logado && !novo ? perfil : null,
     loading: false,
     signIn: async () => {
       setNovo(false);

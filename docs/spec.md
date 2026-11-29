@@ -26,7 +26,7 @@ Princípios: minimalista, rápido entre séries, offline no relógio, várias co
 | --- | --- |
 | Conta e onboarding | E-mail e senha. Nome, sexo, nascimento, altura, peso, nível, objetivo, dias por semana. Opção de começar com a divisão modelo. |
 | Início | Treino do dia (ou o treino em andamento), semana atual, último treino, músculo mais atrasado. |
-| Treinos | Editor da divisão: exercícios, séries prep/válidas, descanso, carga e reps alvo. |
+| Treinos | Montar meu treino (modelos ou do zero, com as séries do usuário e prévia do volume no corpo), editor de cada treino (aquecimento, válidas, carga, reps, descanso e observação por exercício), exercícios criados pelo usuário, duplicar, reordenar e excluir. |
 | Treino pelo celular | Mesmo fluxo do relógio, para quem não tem Amazfit. |
 | Histórico | Sessões com cada série. |
 | Corpo | Mapa do corpo frente/costas (masculino ou feminino) pintado pelas séries válidas por semana de cada músculo, foco por músculo com curva de 1RM estimado e projeção pelo ritmo do usuário, evolução (8 semanas atrás, agora e seguindo o plano). Só números: o app nunca desenha previsão de aparência. |
@@ -55,7 +55,10 @@ Tudo por fórmula com fonte (detalhes em `docs/evidencias.md`):
 - Perder: déficit para 0,7% do peso por semana (Garthe 2011; Helms 2014). Ganhar: +10% (Iraki 2019).
 - Piso de 1500 kcal (homens) e 1200 kcal (mulheres) (diretriz AHA/ACC/TOS 2013).
 - Proteína 1,6 g/kg (Morton 2018), 2,2 g/kg no déficit (Helms 2014; ISSN 2017); gordura 25% das calorias (Helms 2014); resto carboidrato.
-- Cardápio: a IA escolhe alimentos da TACO e gramas; o backend calcula calorias e macros pela TACO e ajusta as quantidades para bater a meta.
+- Proteína por refeição: meta do dia dividida pelas refeições, com aviso abaixo de 0,4 g/kg (Schoenfeld e Aragon 2018).
+- Diário (aba Hoje): busca nos 591 alimentos da TACO com energia analisada, quanto falta de calorias e macros, proteína de cada refeição e "comi o do cardápio".
+- Ajuste semanal (aba Plano): compara o ritmo real do peso com o alvo e sugere mudar a meta (até 250 kcal por vez). Com o diário preenchido, estima o gasto real pelo balanço. Só muda se o usuário aprovar.
+- Cardápio: a IA escolhe combinações de alimentos da TACO; o backend ajusta as gramas de cada refeição para bater calorias e proteína ao mesmo tempo. Cada alimento pode ser trocado por outro da mesma categoria com as mesmas calorias.
 - O app mostra as fontes de cada número. Aviso fixo: não substitui nutricionista.
 
 ## Modelo de dados (Firestore)
@@ -66,7 +69,9 @@ Tudo por fórmula com fonte (detalhes em `docs/evidencias.md`):
 | `users/{uid}/routines/{id}` | Treinos (divisão) |
 | `users/{uid}/sessions/{id}` | Treinos feitos, com cada série |
 | `users/{uid}/bodyMetrics/{id}` | Peso e medidas |
-| `users/{uid}/diet/current` | Metas e sugestões da dieta |
+| `users/{uid}/diet/current` | Metas, ajustes semanais aprovados e cardápio |
+| `users/{uid}/foodLog/{AAAA-MM-DD}` | Diário de alimentos do dia |
+| `users/{uid}/exercises/{id}` | Exercícios criados pelo usuário |
 | `users/{uid}/coachMessages/{id}` | Conversa com o coach (escrita só pelo backend) |
 | `users/{uid}/stats/{semana}` | Séries válidas e volume por grupo, somados a cada sessão (só backend) |
 | `users/{uid}/devices/{id}` | Relógios pareados e último sync, sem o token (só backend) |

@@ -44,6 +44,35 @@ export const PROTEIN_G_PER_KG = { perder: 2.2, manter: 1.6, ganhar: 1.6 } as con
  */
 export const KCAL_PER_KG = 7700;
 
+/**
+ * Proteína por refeição: 0,4 g/kg em pelo menos 4 refeições
+ * (schoenfeld2018-refeicao). O app divide a meta do dia pelas refeições e
+ * avisa quando cada uma fica abaixo de 0,4 g/kg.
+ */
+export const PROTEIN_PER_MEAL_G_PER_KG = 0.4;
+
+/** Nomes das refeições pela quantidade do dia. REGRA DO APP. */
+export const MEAL_NAMES: Record<number, string[]> = {
+  3: ['Café da manhã', 'Almoço', 'Jantar'],
+  4: ['Café da manhã', 'Almoço', 'Lanche', 'Jantar'],
+  5: ['Café da manhã', 'Lanche da manhã', 'Almoço', 'Lanche da tarde', 'Jantar'],
+  6: ['Café da manhã', 'Lanche da manhã', 'Almoço', 'Lanche da tarde', 'Jantar', 'Ceia'],
+};
+export const mealNames = (n: number) => MEAL_NAMES[n] ?? MEAL_NAMES[4];
+
+/** Ajuste semanal: no máximo 250 kcal por vez. REGRA DO APP. */
+export const MAX_WEEKLY_ADJUST_KCAL = 250;
+/** Ajustes abaixo de 50 kcal são ignorados (ruído da balança). REGRA DO APP. */
+export const MIN_WEEKLY_ADJUST_KCAL = 50;
+/** Soma dos ajustes limitada a ±750 kcal da fórmula. REGRA DO APP. */
+export const MAX_TOTAL_ADJUST_KCAL = 750;
+/** Pesagens mínimas e período mínimo para medir o ritmo. REGRA DO APP. */
+export const MIN_WEIGH_INS = 3;
+export const MIN_TREND_DAYS = 14;
+/** Janela das pesagens usadas no ritmo. REGRA DO APP. */
+export const TREND_WINDOW_DAYS = 28;
+/** Ganho: meio da faixa de 0,25–0,5% do peso por semana (iraki2019-ganho). */
+export const GAIN_RATE_PER_WEEK = 0.00375;
 /** Mifflin-St Jeor (frankenfield2005-tmb). */
 export function basalKcal(i: Pick<DietInput, 'sexo' | 'pesoKg' | 'alturaCm' | 'idade'>) {
   const base = 10 * i.pesoKg + 6.25 * i.alturaCm - 5 * i.idade;
@@ -63,6 +92,9 @@ export function computeDiet(input: DietInput): Omit<DietPlan, 'atualizadoEm'> {
     meta = gastoTotal * (1 + SURPLUS_FRACTION);
     fontes.push('iraki2019-ganho');
   }
+  // Ajustes semanais aprovados pelo usuário (pela evolução real do peso).
+  const ajuste = Math.max(-MAX_TOTAL_ADJUST_KCAL, Math.min(MAX_TOTAL_ADJUST_KCAL, Number(input.ajusteKcal) || 0));
+  meta += ajuste;
   const piso = MIN_KCAL[input.sexo];
   if (meta < piso) fontes.push('aha2013-minimo');
   meta = Math.max(Math.round(meta / 10) * 10, piso);
@@ -76,13 +108,20 @@ export function computeDiet(input: DietInput): Omit<DietPlan, 'atualizadoEm'> {
   // Estimativa de prazo só para perda: no ganho o peso inclui músculo e água,
   // e não há uma conversão kcal→kg confiável.
   let semanasEstimadas: number | null = null;
-  if (input.objetivo === 'perder' && input.pesoMetaKg < input.pesoKg) {
+  if (input.objetivo === 'perder' && input.pesoMetaKg < input.pesoKg && !ajuste) {
     const porSemana = ((gastoTotal - meta) * 7) / KCAL_PER_KG;
     if (porSemana > 0) semanasEstimadas = Math.round((input.pesoKg - input.pesoMetaKg) / porSemana);
   } else if (input.objetivo === 'ganhar' && input.pesoMetaKg > input.pesoKg) {
     // 0,25–0,5% do peso por semana (iraki2019-ganho): usa o ponto médio.
-    semanasEstimadas = Math.round((input.pesoMetaKg - input.pesoKg) / (input.pesoKg * 0.00375));
+    semanasEstimadas = Math.round((input.pesoMetaKg - input.pesoKg) / (input.pesoKg * GAIN_RATE_PER_WEEK));
+  } else if (input.objetivo === 'perder' && input.pesoMetaKg < input.pesoKg) {
+    // Com ajuste, o ritmo alvo continua o de LOSS_RATE_PER_WEEK.
+    semanasEstimadas = Math.round((input.pesoKg - input.pesoMetaKg) / (input.pesoKg * LOSS_RATE_PER_WEEK));
   }
+
+  const refeicoes = Math.max(1, Math.round(input.refeicoesPorDia) || 1);
+  const proteinaPorRefeicaoG = Math.round(proteinaG / refeicoes);
+  fontes.push('schoenfeld2018-refeicao');
 
   return {
     ...input,
@@ -93,8 +132,85 @@ export function computeDiet(input: DietInput): Omit<DietPlan, 'atualizadoEm'> {
     gorduraG,
     carboG,
     semanasEstimadas,
+    proteinaPorRefeicaoG,
     fontes: [...new Set(fontes)],
   };
+}
+
+/** Ritmo semanal que o objetivo pede, em kg/semana (negativo = perder). */
+export function targetRateKgPerWeek(objetivo: DietInput['objetivo'], pesoKg: number) {
+  if (objetivo === 'perder') return -pesoKg * LOSS_RATE_PER_WEEK;
+  if (objetivo === 'ganhar') return pesoKg * GAIN_RATE_PER_WEEK;
+  return 0;
+}
+
+export type WeeklyAdjustment =
+  | { status: 'poucos-dados'; pesagens: number; dias: number }
+  | {
+      status: 'no-rumo' | 'ajustar';
+      /** Ritmo real (regressão linear das pesagens), kg/semana. */
+      ritmoKgSemana: number;
+      alvoKgSemana: number;
+      /** Quanto mudar na meta de calorias (já limitado). 0 quando no rumo. */
+      ajusteKcal: number;
+      /** Gasto real estimado pelo diário + peso, quando há diário suficiente. */
+      gastoRealKcal: number | null;
+    };
+
+/**
+ * Ajuste semanal pela evolução real (REGRA DO APP, sobre as fontes do ritmo):
+ * as fórmulas erram por pessoa, então o app compara o ritmo real do peso com
+ * o ritmo alvo e propõe mudar a meta. A diferença de ritmo vira calorias pela
+ * equivalência de KCAL_PER_KG. Se o usuário registrou o que comeu em 5+ dos
+ * dias, estima o gasto real pelo balanço (média ingerida − variação de peso)
+ * e calcula a meta a partir dele, que é mais preciso.
+ */
+export function weeklyAdjustment(
+  plan: Pick<DietPlan, 'objetivo' | 'pesoKg' | 'caloriasMeta' | 'sexo'>,
+  pesagens: { data: number; pesoKg: number }[],
+  consumo?: { mediaKcal: number; dias: number },
+  now = Date.now(),
+): WeeklyAdjustment {
+  const DIA = 86400000;
+  const xs = pesagens.filter((p) => p.data <= now && p.data >= now - TREND_WINDOW_DAYS * DIA).sort((a, b) => a.data - b.data);
+  const dias = xs.length ? (xs[xs.length - 1].data - xs[0].data) / DIA : 0;
+  if (xs.length < MIN_WEIGH_INS || dias < MIN_TREND_DAYS) return { status: 'poucos-dados', pesagens: xs.length, dias: Math.floor(dias) };
+
+  const t = xs.map((p) => (p.data - xs[0].data) / (7 * DIA));
+  const mt = t.reduce((a, v) => a + v, 0) / t.length;
+  const my = xs.reduce((a, p) => a + p.pesoKg, 0) / xs.length;
+  let num = 0;
+  let den = 0;
+  t.forEach((ti, i) => {
+    num += (ti - mt) * (xs[i].pesoKg - my);
+    den += (ti - mt) ** 2;
+  });
+  const ritmo = den ? num / den : 0;
+  const alvo = targetRateKgPerWeek(plan.objetivo, plan.pesoKg);
+
+  let gastoReal: number | null = null;
+  let bruto: number;
+  if (consumo && consumo.dias >= 5 && consumo.mediaKcal > 0) {
+    gastoReal = Math.round(consumo.mediaKcal - (ritmo * KCAL_PER_KG) / 7);
+    bruto = gastoReal + (alvo * KCAL_PER_KG) / 7 - plan.caloriasMeta;
+  } else {
+    bruto = -((ritmo - alvo) * KCAL_PER_KG) / 7;
+  }
+  let ajuste = Math.round(Math.max(-MAX_WEEKLY_ADJUST_KCAL, Math.min(MAX_WEEKLY_ADJUST_KCAL, bruto)) / 10) * 10;
+  // Nunca abaixo do piso de segurança (aha2013-minimo).
+  ajuste = Math.max(ajuste, MIN_KCAL[plan.sexo] - plan.caloriasMeta);
+  const r = (n: number) => Math.round(n * 100) / 100;
+  if (Math.abs(ajuste) < MIN_WEEKLY_ADJUST_KCAL) {
+    return { status: 'no-rumo', ritmoKgSemana: r(ritmo), alvoKgSemana: r(alvo), ajusteKcal: 0, gastoRealKcal: gastoReal };
+  }
+  return { status: 'ajustar', ritmoKgSemana: r(ritmo), alvoKgSemana: r(alvo), ajusteKcal: ajuste, gastoRealKcal: gastoReal };
+}
+
+/** Calorias e macros de uma quantidade de alimento (valores TACO por 100 g). */
+export function foodMacros(f: { kcal: number; proteinaG: number; carboG: number; gorduraG: number }, gramas: number) {
+  const k = gramas / 100;
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  return { kcal: Math.round(f.kcal * k), proteinaG: r1(f.proteinaG * k), carboG: r1(f.carboG * k), gorduraG: r1(f.gorduraG * k) };
 }
 
 export function ageFrom(nascimento: string, now = new Date()) {

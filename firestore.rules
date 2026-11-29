@@ -17,10 +17,13 @@ service cloud.firestore {
       match /sessions/{id} { allow read, write: if isOwner(uid); }
       match /bodyMetrics/{id} { allow read, write: if isOwner(uid); }
       match /diet/{id} { allow read, write: if isOwner(uid); }
+      match /foodLog/{dia} { allow read, write: if isOwner(uid); }
+      match /exercises/{id} { allow read, write: if isOwner(uid); }
 
       // Escritos só pelo backend; o app apenas lê.
       match /stats/{id} { allow read: if isOwner(uid); }
-      match /coachMessages/{id} { allow read: if isOwner(uid); }
+      // O dono pode apagar a conversa, mas não escrever nela.
+      match /coachMessages/{id} { allow read, delete: if isOwner(uid); }
       match /devices/{id} { allow read: if isOwner(uid); }
       match /limits/{id} { allow read: if isOwner(uid); }
     }

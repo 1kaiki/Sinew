@@ -84,6 +84,10 @@ export interface Profile {
   nivel: Level;
   objetivo: Goal;
   diasPorSemana: number;
+  /** Séries e repetições padrão dos exercícios novos (Ajustes e Montar treino). */
+  seriesPrepPadrao?: number;
+  seriesValidasPadrao?: number;
+  repsPadrao?: number;
   /** Descanso padrão dos exercícios novos (Ajustes). */
   descansoPrepSeg?: number;
   descansoValidaSeg?: number;
@@ -121,6 +125,11 @@ export interface DietInput {
   atividade: ActivityLevel;
   refeicoesPorDia: number;
   restricoes: string;
+  /**
+   * Soma dos ajustes semanais aprovados pelo usuário (kcal), aplicada em cima
+   * da fórmula. Vem da evolução real do peso (weeklyAdjustment em diet.ts).
+   */
+  ajusteKcal?: number;
 }
 
 export interface DietPlan extends DietInput {
@@ -131,10 +140,29 @@ export interface DietPlan extends DietInput {
   gorduraG: number;
   carboG: number;
   semanasEstimadas: number | null;
+  /** Proteína de cada refeição: a meta do dia dividida pelas refeições. */
+  proteinaPorRefeicaoG: number;
   /** Ids da base de evidências (data/evidence.ts) usados em cada número. */
   fontes: string[];
   cardapio?: Cardapio;
+  /** Histórico dos ajustes semanais aprovados. */
+  ajustes?: { data: number; kcal: number; ritmoKgSemana: number }[];
   atualizadoEm: number;
+}
+
+/** Um alimento registrado no diário. Valores calculados pela TACO. */
+export interface FoodLogItem extends Macros {
+  tacoId: number;
+  nome: string;
+  gramas: number;
+  /** Índice da refeição no dia (0 = primeira). */
+  refeicao: number;
+}
+
+/** Diário de um dia: users/{uid}/foodLog/{AAAA-MM-DD}. */
+export interface FoodLogDay {
+  id: string;
+  itens: FoodLogItem[];
 }
 
 export interface Macros {
