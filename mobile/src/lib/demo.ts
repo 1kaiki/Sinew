@@ -160,6 +160,7 @@ const colecoes: Record<string, Doc[]> = {
   devices: [{ id: 'demo', pareadoEm: now - DIA * 20, ultimoSync: now - 300000 }],
   stats: [],
   exercises: [],
+  divisions: [],
   foodLog: diarioExemplo(),
 };
 let dietaAtual: DietPlan | null = demoDiet;

@@ -19,6 +19,7 @@ service cloud.firestore {
       match /diet/{id} { allow read, write: if isOwner(uid); }
       match /foodLog/{dia} { allow read, write: if isOwner(uid); }
       match /exercises/{id} { allow read, write: if isOwner(uid); }
+      match /divisions/{id} { allow read, write: if isOwner(uid); }
 
       // Escritos só pelo backend; o app apenas lê.
       match /stats/{id} { allow read: if isOwner(uid); }

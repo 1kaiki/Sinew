@@ -4,7 +4,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 // Conta e privacidade (LGPD): exportar e apagar os dados do usuário.
 
-const SUBCOLECOES = ['routines', 'sessions', 'bodyMetrics', 'diet', 'foodLog', 'exercises', 'stats', 'coachMessages', 'devices', 'limits'];
+const SUBCOLECOES = ['routines', 'sessions', 'bodyMetrics', 'diet', 'foodLog', 'exercises', 'divisions', 'stats', 'coachMessages', 'devices', 'limits'];
 
 /** Devolve tudo o que está em users/{uid}, para o usuário guardar. */
 export const exportMyData = onCall(async (req) => {

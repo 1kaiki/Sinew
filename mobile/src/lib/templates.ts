@@ -17,6 +17,14 @@ export interface TemplateRoutine {
   exercicios: string[];
 }
 
+/** Divisão criada pelo usuário: users/{uid}/divisions. */
+export interface Division {
+  id: string;
+  nome: string;
+  treinos: TemplateRoutine[];
+  criadoEm: number;
+}
+
 export interface Template {
   id: string;
   nome: string;
@@ -117,6 +125,11 @@ export function buildFromTemplate(
       }));
     return { id, nome: tr.nome, descricao: tr.descricao, ordem: (opts.ordemInicial ?? 0) + i, exercicios };
   });
+}
+
+/** Transforma uma divisão do usuário em modelo selecionável. */
+export function divisionTemplate(d: Division): Template {
+  return { id: `minha-${d.id}`, nome: d.nome, resumo: `${d.treinos.length} treinos criados por você.`, dias: [], treinos: d.treinos };
 }
 
 /** Treinos vazios para quem quer montar do zero. */

@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 
 import { demoStore, DEMO } from './demo';
 import { db } from './firebase';
+import type { Division } from './templates';
 import type {
   BodyMetric,
   CoachMessage,
@@ -87,6 +88,18 @@ export async function saveCustomExercise(uid: string, ex: Exercise) {
 export async function deleteCustomExercise(uid: string, id: string) {
   if (DEMO) return demoStore.remove('exercises', id);
   await deleteDoc(doc(sub(uid, 'exercises'), id));
+}
+
+/** Divisões criadas pelo usuário para reusar no Montar meu treino. */
+export async function saveDivision(uid: string, d: Division) {
+  if (DEMO) return demoStore.put('divisions', d);
+  const { id, ...data } = d;
+  await setDoc(doc(sub(uid, 'divisions'), id), sem(data));
+}
+
+export async function deleteDivision(uid: string, id: string) {
+  if (DEMO) return demoStore.remove('divisions', id);
+  await deleteDoc(doc(sub(uid, 'divisions'), id));
 }
 
 // ---------- sessões e medidas ----------
@@ -192,6 +205,7 @@ export const useWeeklyStats = (uid?: string) =>
   useCollection<WeeklyStats & { id: string }>(uid, 'stats', { field: 'semana', dir: 'desc' }, 12);
 export const useCoachMessages = (uid?: string) =>
   useCollection<CoachMessage>(uid, 'coachMessages', { field: 'criadoEm', dir: 'asc' }, 200);
+export const useDivisions = (uid?: string) => useCollection<Division>(uid, 'divisions', { field: 'criadoEm', dir: 'desc' }, 30);
 export const useCustomExercises = (uid?: string) =>
   useCollection<Exercise>(uid, 'exercises', { field: 'nome', dir: 'asc' }, 200);
 /** Últimos dias do diário (para a média de consumo do ajuste semanal). */
