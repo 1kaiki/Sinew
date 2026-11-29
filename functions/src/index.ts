@@ -14,6 +14,7 @@ setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5 });
 export { coachChat, applyCoachProposal } from './coach';
 export { dietSuggest } from './dietAi';
 export { createPairCode, pairDevice, watchRoutines, watchSession } from './watch';
+export { deleteAccount, exportMyData } from './account';
 
 /**
  * A cada sessão salva (relógio ou celular), soma as séries válidas e o volume

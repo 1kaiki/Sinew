@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+
+import { SEED_ROUTINES } from '@/data/seed';
+import {
+  findRegion,
+  noRegiao,
+  plannedWeeklySets,
+  projectE1rm,
+  regionForSlug,
+  regionWeight,
+  routineParts,
+  statusByVolume,
+  summarizeRegions,
+  weeksSinceRecord,
+} from '@/lib/body';
+import type { Session, SessionSet } from '@/lib/types';
+import { body } from '@/theme/tokens';
+
+const DIA = 86400000;
+const NOW = new Date(2026, 10, 28, 12).getTime();
+const ombro = findRegion('ombro')!;
+
+function set(exerciseId: string, grupo: SessionSet['grupo'], cargaKg: number, reps: number, t: number): SessionSet {
+  return { exerciseId, nome: exerciseId, grupo, tipo: 'valida', cargaKg, reps, inicio: t, fim: t + 40000, descansoSeg: 120 };
+}
+
+describe('mapa do corpo', () => {
+  it('toque no desenho vira a região certa', () => {
+    expect(regionForSlug('deltoids', 'front')?.id).toBe('ombro');
+    expect(regionForSlug('deltoids', 'back')?.id).toBe('ombro-posterior');
+    expect(regionForSlug('upper-back', 'back')?.id).toBe('costas');
+    expect(regionForSlug('head', 'front')).toBeUndefined();
+  });
+
+  it('uma série conta uma vez só na região, mesmo pegando duas cabeças', () => {
+    // desenvolvimento: principal anterior, secundário lateral -> 1, não 1,5
+    expect(regionWeight({ exerciseId: 'desenvolvimento-maquina', grupo: 'ombro-anterior' }, ombro)).toBe(1);
+    // supino: ombro anterior é secundário -> 0,5
+    expect(regionWeight({ exerciseId: 'supino-reto-maquina', grupo: 'peito' }, ombro)).toBe(0.5);
+  });
+
+  it('volume planejado pelos treinos do seed (ombro = 10 séries válidas por semana)', () => {
+    // BTO: elevação 2 + desenvolvimento 2; PC: supino inclinado 2 x 0,5;
+    // Upper: supino reto 2 x 0,5 + desenvolvimento 2 + elevação 2.
+    expect(plannedWeeklySets(SEED_ROUTINES, 5, ombro)).toBe(10);
+    expect(plannedWeeklySets(SEED_ROUTINES, 0, ombro)).toBe(0);
+    expect(plannedWeeklySets([], 5, ombro)).toBe(0);
+    expect(statusByVolume(9.5)).toBe('fraco');
+    expect(statusByVolume(10)).toBe('ok');
+  });
+
+  it('resumo por região usa só as últimas N semanas', () => {
+    const antiga: Session = { id: 'a', routineId: 'bto', routineNome: 'BTO', inicio: NOW - 60 * DIA, fim: NOW - 60 * DIA + 1, origem: 'celular', sets: [set('elevacao-lateral-halter', 'ombro-lateral', 9, 11, NOW - 60 * DIA)] };
+    const r = summarizeRegions([antiga], 4, NOW).find((x) => x.region.id === 'ombro')!;
+    expect(r.status).toBe('sem-dados');
+  });
+
+  it('treino pinta principal forte e secundário claro', () => {
+    const parts = routineParts([{ exerciseId: 'supino-reto-maquina', grupo: 'peito' }], 'front', body.stage);
+    const cor = (slug: string) => parts.find((p) => p.slug === slug)?.styles?.fill;
+    expect(cor('chest')).toBe(body.stage.foco);
+    expect(cor('triceps')).toBe(body.stage.apoio);
+    expect(cor('quadriceps')).toBeUndefined();
+  });
+
+  it('frases com artigo certo', () => {
+    expect(noRegiao(findRegion('costas')!)).toBe('nas costas');
+    expect(noRegiao(findRegion('panturrilha')!)).toBe('na panturrilha');
+    expect(noRegiao(ombro)).toBe('no ombro');
+  });
+});
+
+describe('projeção pelo ritmo do usuário (regra do app)', () => {
+  const pts = (vals: number[]) => vals.map((e1rm, i) => ({ data: NOW - (vals.length - 1 - i) * 7 * DIA, e1rm }));
+
+  it('continua a linha quando a carga sobe', () => {
+    const p = projectE1rm(pts([10, 11, 12, 13]), NOW)!;
+    expect(p.porSemana).toBeCloseTo(1, 5);
+    expect(p.futuro).toBeCloseTo(17, 5);
+  });
+
+  it('não projeta com poucos pontos, carga parada ou caindo', () => {
+    expect(projectE1rm(pts([10, 11]), NOW)).toBeNull();
+    expect(projectE1rm(pts([10, 10, 10, 10]), NOW)).toBeNull();
+    expect(projectE1rm(pts([13, 12, 11, 10]), NOW)).toBeNull();
+  });
+
+  it('semanas desde o último recorde', () => {
+    const s = (d: number, carga: number): Session => ({ id: `s${d}`, routineId: 'bto', routineNome: 'BTO', inicio: NOW - d * DIA, fim: NOW - d * DIA + 1, origem: 'celular', sets: [set('elevacao-lateral-halter', 'ombro-lateral', carga, 10, NOW - d * DIA)] });
+    expect(weeksSinceRecord([s(30, 8), s(21, 10), s(7, 9)], ombro, NOW)).toBe(3);
+    expect(weeksSinceRecord([], ombro, NOW)).toBeNull();
+  });
+});

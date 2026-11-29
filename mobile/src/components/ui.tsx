@@ -1,4 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -17,37 +20,67 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { c, radius, space, type } from '@/theme/tokens';
 
-// Componentes base do design. Todas as telas usam estes blocos para manter
-// o visual consistente; para mudar o estilo do app, mexa aqui e em tokens.ts.
+// Componentes base do design Aço (docs/design.md). Todas as telas usam estes
+// blocos; para mudar o visual do app, mexa aqui e em tokens.ts.
+// "Palco" (stage) é o bloco escuro imersivo: corpo, treino em andamento e o
+// topo das telas principais. O resto do app é claro.
 
 export function Screen({
   children,
   scroll = true,
   padded = true,
+  dark = false,
+  footer,
 }: {
   children: ReactNode;
   scroll?: boolean;
   padded?: boolean;
+  dark?: boolean;
+  /** Fica fixo embaixo, fora da rolagem (botão principal da tela). */
+  footer?: ReactNode;
 }) {
-  const content = padded ? { padding: space.lg, gap: space.lg, paddingBottom: space.xxl * 2 } : undefined;
+  const content = padded ? { padding: space.lg + 4, gap: space.lg, paddingBottom: space.xxl * 2 } : undefined;
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <SafeAreaView style={[styles.screen, dark && { backgroundColor: c.stage }]} edges={['top']}>
+      <ScreenStatusBar dark={dark} />
       {scroll ? (
-        <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
       ) : (
         <View style={[{ flex: 1 }, content]}>{children}</View>
       )}
+      {footer ? <View style={{ paddingHorizontal: space.lg + 4, paddingBottom: space.lg, gap: space.sm }}>{footer}</View> : null}
     </SafeAreaView>
   );
 }
 
-type TVariant = 'display' | 'title' | 'heading' | 'body' | 'small' | 'label';
+/** Barra de status clara nas telas escuras. Só a tela em foco decide. */
+export function ScreenStatusBar({ dark }: { dark?: boolean }) {
+  const focused = useIsFocused();
+  return focused ? <StatusBar style={dark ? 'light' : 'dark'} /> : null;
+}
+
+type TVariant = Exclude<keyof typeof type, 'number'>;
+export type Tone = 'default' | 'muted' | 'faint' | 'accent' | 'stage' | 'stageMuted' | 'warn' | 'good' | 'bad' | 'onAccent';
+
+const TONE: Record<Tone, string> = {
+  default: c.text,
+  muted: c.textMuted,
+  faint: c.textFaint,
+  accent: c.accent,
+  stage: c.stageText,
+  stageMuted: c.stageMuted,
+  warn: c.warn,
+  good: c.good,
+  bad: c.bad,
+  onAccent: c.onAccent,
+};
 
 export function T({
   children,
   variant = 'body',
+  tone,
   muted,
   faint,
   accent,
@@ -57,6 +90,7 @@ export function T({
 }: {
   children: ReactNode;
   variant?: TVariant;
+  tone?: Tone;
   muted?: boolean;
   faint?: boolean;
   accent?: boolean;
@@ -64,14 +98,25 @@ export function T({
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
 }) {
-  const color = accent ? c.accent : faint ? c.textFaint : muted ? c.textMuted : c.text;
+  const t: Tone = tone ?? (accent ? 'accent' : faint ? 'faint' : muted ? 'muted' : 'default');
   return (
     <Text
       numberOfLines={numberOfLines}
-      style={[type[variant], { color }, type.number, center && { textAlign: 'center' }, style]}
+      style={[type[variant] as TextStyle, { color: TONE[t] }, type.number, center && { textAlign: 'center' }, style]}
     >
       {children}
     </Text>
+  );
+}
+
+/** Bloco escuro imersivo. */
+export function Stage({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+  const body = <View style={[styles.stage, style]}>{children}</View>;
+  if (!onPress) return body;
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+      {body}
+    </Pressable>
   );
 }
 
@@ -86,11 +131,7 @@ export function Card({
   onPress?: () => void;
   highlight?: boolean;
 }) {
-  const body = (
-    <View style={[styles.card, highlight && { borderColor: c.accent, backgroundColor: c.accentSoft }, style]}>
-      {children}
-    </View>
-  );
+  const body = <View style={[styles.card, highlight && { borderColor: c.accent }, style]}>{children}</View>;
   if (!onPress) return body;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
@@ -99,6 +140,8 @@ export function Card({
   );
 }
 
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'light' | 'stage';
+
 export function Button({
   title,
   onPress,
@@ -106,49 +149,65 @@ export function Button({
   loading,
   disabled,
   style,
+  small,
 }: {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  variant?: ButtonVariant;
   loading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  small?: boolean;
 }) {
-  const bg =
-    variant === 'primary' ? c.accent : variant === 'secondary' ? c.surfaceAlt : 'transparent';
-  const fg =
-    variant === 'primary' ? c.onAccent : variant === 'danger' ? c.bad : variant === 'ghost' ? c.textMuted : c.text;
+  const bg: Record<ButtonVariant, string> = {
+    primary: c.accent,
+    secondary: c.surface,
+    ghost: 'transparent',
+    danger: 'transparent',
+    light: '#FFFFFF',
+    stage: c.stage2,
+  };
+  const fg: Record<ButtonVariant, string> = {
+    primary: c.onAccent,
+    secondary: c.text,
+    ghost: c.textMuted,
+    danger: c.bad,
+    light: c.accent,
+    stage: c.stageText,
+  };
   return (
     <Pressable
       disabled={disabled || loading}
+      accessibilityRole="button"
       onPress={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         onPress();
       }}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
+        small && { height: 44, borderRadius: radius.md, paddingHorizontal: space.lg },
+        { backgroundColor: bg[variant], opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
         variant === 'secondary' && { borderWidth: 1, borderColor: c.border },
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={fg} />
+        <ActivityIndicator color={fg[variant]} />
       ) : (
-        <Text style={[type.heading, { color: fg }]}>{title}</Text>
+        <Text style={[type.heading, { color: fg[variant], fontSize: small ? 15 : 18 }]}>{title}</Text>
       )}
     </Pressable>
   );
 }
 
-export function Input({ label, ...props }: TextInputProps & { label?: string }) {
+export function Input({ label, dark, ...props }: TextInputProps & { label?: string; dark?: boolean }) {
   return (
-    <View style={{ gap: space.xs }}>
-      {label ? <T variant="label" muted>{label}</T> : null}
+    <View style={{ gap: space.sm }}>
+      {label ? <T variant="field" muted>{label}</T> : null}
       <TextInput
-        placeholderTextColor={c.textFaint}
+        placeholderTextColor={dark ? c.stageMuted : c.textFaint}
         {...props}
-        style={[styles.input, props.style]}
+        style={[styles.input, dark && styles.inputDark, props.style]}
       />
     </View>
   );
@@ -159,27 +218,32 @@ export function Segmented<V extends string>({
   options,
   value,
   onChange,
+  dark,
 }: {
   label?: string;
   options: { value: V; label: string }[];
   value: V | undefined;
   onChange: (v: V) => void;
+  dark?: boolean;
 }) {
   return (
-    <View style={{ gap: space.xs }}>
-      {label ? <T variant="label" muted>{label}</T> : null}
-      <View style={styles.segmented}>
+    <View style={{ gap: space.sm }}>
+      {label ? <T variant="field" muted>{label}</T> : null}
+      <View style={[styles.segmented, dark && { backgroundColor: c.stage2, borderColor: c.stage2 }]}>
         {options.map((o) => {
           const active = o.value === value;
+          const activeBg = dark ? '#FFFFFF' : c.accent;
+          const activeFg = dark ? c.text : c.onAccent;
+          const idleFg = dark ? c.stageMuted : c.textMuted;
           return (
             <Pressable
               key={o.value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               onPress={() => onChange(o.value)}
-              style={[styles.segment, active && { backgroundColor: c.accent }]}
+              style={[styles.segment, active && { backgroundColor: activeBg }]}
             >
-              <Text style={[type.small, { color: active ? c.onAccent : c.textMuted, fontWeight: '600' }]}>
-                {o.label}
-              </Text>
+              <Text style={[type.body, { color: active ? activeFg : idleFg, fontWeight: '600' }]}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -188,25 +252,114 @@ export function Segmented<V extends string>({
   );
 }
 
-export function Stat({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
+/** Número grande com a legenda do que ele é ("de academia", "levantados"). */
+export function Metric({
+  value,
+  label,
+  stage,
+  tone,
+  size = 'big',
+  style,
+}: {
+  value: string;
+  label: string;
+  stage?: boolean;
+  tone?: Tone;
+  size?: 'big' | 'title' | 'heading';
+  style?: StyleProp<ViewStyle>;
+}) {
   return (
-    <View style={{ flex: 1, gap: 2 }}>
-      <T variant="title" accent={accent}>{value}</T>
-      <T variant="small" muted>{label}</T>
+    <View style={[{ gap: 2 }, style]}>
+      <T variant={size} tone={tone ?? (stage ? 'stage' : 'default')}>{value}</T>
+      <T variant="small" tone={stage ? 'stageMuted' : 'muted'}>{label}</T>
     </View>
   );
+}
+
+/** Mantido por compatibilidade: um Metric que divide a largura da linha. */
+export function Stat({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
+  return <Metric value={value} label={label} tone={accent ? 'accent' : undefined} style={{ flex: 1 }} />;
 }
 
 export function Row({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.md }, style]}>{children}</View>;
 }
 
-export function Bar({ value, max, color = c.accent }: { value: number; max: number; color?: string }) {
-  const pct = max > 0 ? Math.min(1, value / max) : 0;
+export function Pill({ text, tone = 'accent' }: { text: string; tone?: 'accent' | 'warn' | 'muted' | 'good' }) {
+  const bg = { accent: c.accent, warn: 'rgba(245,181,74,0.18)', muted: c.surfaceAlt, good: 'rgba(18,183,106,0.14)' }[tone];
+  const fg = { accent: c.onAccent, warn: c.warn, muted: c.textMuted, good: c.good }[tone];
   return (
-    <View style={styles.barTrack}>
-      <View style={[styles.barFill, { width: `${pct * 100}%`, backgroundColor: color }]} />
+    <View style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 5, alignSelf: 'flex-start' }}>
+      <Text style={[type.small, { color: fg, fontWeight: '700' }]}>{text}</Text>
     </View>
+  );
+}
+
+/** Botão de − e + em volta de um número (editor, confirmar série). */
+export function Stepper({
+  value,
+  label,
+  onMinus,
+  onPlus,
+  dark,
+  size = 'md',
+}: {
+  value: string;
+  label?: string;
+  onMinus: () => void;
+  onPlus: () => void;
+  dark?: boolean;
+  size?: 'md' | 'lg';
+}) {
+  const lg = size === 'lg';
+  const box = lg ? 58 : 40;
+  const btn = (icon: 'remove' | 'add', fn: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={icon === 'add' ? 'Aumentar' : 'Diminuir'}
+      onPress={() => {
+        Haptics.selectionAsync().catch(() => {});
+        fn();
+      }}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        width: box,
+        height: box,
+        borderRadius: lg ? radius.lg : radius.md,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: dark ? '#26304A' : 'transparent',
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Ionicons name={icon} size={lg ? 28 : 20} color={dark ? c.stageText : c.textMuted} />
+    </Pressable>
+  );
+  return (
+    <View style={[styles.stepper, dark && { backgroundColor: c.stage2 }, lg && { padding: space.lg, borderRadius: radius.xl }]}>
+      {btn('remove', onMinus)}
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <T variant={lg ? 'display' : 'heading'} tone={dark ? 'stage' : 'default'} style={lg ? { fontSize: 44 } : undefined}>
+          {value}
+        </T>
+        {label ? <T variant="small" tone={dark ? 'stageMuted' : 'muted'}>{label}</T> : null}
+      </View>
+      {btn('add', onPlus)}
+    </View>
+  );
+}
+
+export function BackHeader({ title, right, dark }: { title?: string; right?: ReactNode; dark?: boolean }) {
+  return (
+    <Row style={{ justifyContent: 'space-between', minHeight: 44 }}>
+      <Row style={{ gap: space.lg, flex: 1 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} hitSlop={12}>
+          <Ionicons name="chevron-back" size={28} color={dark ? c.stageText : c.text} />
+        </Pressable>
+        {title ? <T variant="heading" tone={dark ? 'stage' : 'default'} style={{ fontSize: 20 }} numberOfLines={1}>{title}</T> : null}
+      </Row>
+      {right}
+    </Row>
   );
 }
 
@@ -220,16 +373,20 @@ export function Empty({ title, text, action }: { title: string; text: string; ac
   );
 }
 
-export function Header({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+export function Header({ title, subtitle, right, dark }: { title: string; subtitle?: string; right?: ReactNode; dark?: boolean }) {
   return (
     <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
       <View style={{ flex: 1, gap: 2 }}>
-        {subtitle ? <T variant="label" muted>{subtitle}</T> : null}
-        <T variant="title">{title}</T>
+        {subtitle ? <T variant="body" tone={dark ? 'stageMuted' : 'muted'}>{subtitle}</T> : null}
+        <T variant="title" tone={dark ? 'stage' : 'default'} style={{ fontSize: 32 }}>{title}</T>
       </View>
       {right}
     </Row>
   );
+}
+
+export function Divider({ dark }: { dark?: boolean }) {
+  return <View style={{ height: 1, backgroundColor: dark ? '#26304A' : c.border }} />;
 }
 
 export function Loading() {
@@ -242,37 +399,50 @@ export function Loading() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.bg },
+  stage: {
+    backgroundColor: c.stage,
+    borderRadius: radius.stage,
+    padding: space.xl - 4,
+    gap: space.md,
+    overflow: 'hidden',
+  },
   card: {
     backgroundColor: c.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     borderWidth: 1,
     borderColor: c.border,
-    padding: space.lg,
+    padding: space.lg + 2,
     gap: space.sm,
   },
   button: {
-    height: 52,
-    borderRadius: radius.md,
+    height: 54,
+    borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.lg,
   },
   input: {
     ...type.body,
+    fontSize: 17,
     color: c.text,
     backgroundColor: c.surface,
     borderWidth: 1,
     borderColor: c.border,
-    borderRadius: radius.md,
-    height: 48,
-    paddingHorizontal: space.md,
+    borderRadius: radius.lg,
+    height: 52,
+    paddingHorizontal: space.lg,
+  },
+  inputDark: {
+    backgroundColor: c.stage2,
+    borderColor: c.stage2,
+    color: c.stageText,
   },
   segmented: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space.xs,
     backgroundColor: c.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: c.border,
     padding: space.xs,
@@ -280,10 +450,16 @@ const styles = StyleSheet.create({
   segment: {
     flexGrow: 1,
     alignItems: 'center',
-    paddingVertical: space.sm,
+    paddingVertical: space.sm + 2,
     paddingHorizontal: space.md,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
   },
-  barTrack: { height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt, overflow: 'hidden', flex: 1 },
-  barFill: { height: 6, borderRadius: 3 },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: c.surfaceAlt,
+    borderRadius: radius.lg,
+    paddingVertical: space.xs,
+    paddingHorizontal: space.xs,
+  },
 });

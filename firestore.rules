@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Cada usuário só acessa os próprios dados em users/{uid}.
-// pairCodes e devices são acessados apenas pelas Cloud Functions (Admin SDK),
+// pairCodes, pairAttempts e devices (na raiz) são acessados apenas pelas Cloud Functions (Admin SDK),
 // que ignoram estas regras.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -21,6 +21,8 @@ service cloud.firestore {
       // Escritos só pelo backend; o app apenas lê.
       match /stats/{id} { allow read: if isOwner(uid); }
       match /coachMessages/{id} { allow read: if isOwner(uid); }
+      match /devices/{id} { allow read: if isOwner(uid); }
+      match /limits/{id} { allow read: if isOwner(uid); }
     }
   }
 }

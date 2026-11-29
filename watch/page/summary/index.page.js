@@ -36,7 +36,7 @@ Page(
       }
       stat(PAD, 108, duration(r.duracaoSeg), 'tempo total')
       stat(200, 108, String(r.series), 'séries')
-      stat(PAD, 184, volume(r.volume), 'volume')
+      stat(PAD, 184, volume(r.volume), 'levantados')
       stat(200, 184, r.fcMedia ? r.fcMedia + ' bpm' : '—', 'FC média')
 
       const recordes = r.recordes && r.recordes.length ? 'Recorde: ' + r.recordes.join(', ') : 'Em série: ' + duration(r.ativoSeg)

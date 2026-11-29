@@ -21,6 +21,12 @@ export const ACTIVITY_LABEL: Record<ActivityLevel, string> = {
   'muito-ativo': 'Muito ativo: trabalho físico pesado',
 };
 
+/**
+ * Idade mínima para o cálculo: as equações de metabolismo foram validadas em
+ * adultos (frankenfield2005-tmb). Abaixo disso o app não calcula.
+ */
+export const MIN_DIET_AGE = 18;
+
 /** Piso de segurança (aha2013-minimo). */
 export const MIN_KCAL = { masculino: 1500, feminino: 1200 } as const;
 

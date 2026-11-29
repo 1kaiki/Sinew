@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Loading, T } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { DEMO } from '@/lib/demo';
 import { isFirebaseConfigured } from '@/lib/firebase';
 import { c, space, theme } from '@/theme/tokens';
 
@@ -43,11 +44,10 @@ function Gate() {
       <Stack.Screen name="onboarding" />
       <Stack.Screen name="treino/[id]" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="treinar/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
-      <Stack.Screen name="sessao/[id]" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="dieta" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="medidas" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="relogio" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="evidencias" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="conta" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="ajustes" options={{ animation: 'slide_from_right' }} />
     </Stack>
   );
 }
@@ -68,7 +68,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      {isFirebaseConfigured ? (
+      {isFirebaseConfigured || DEMO ? (
         <AuthProvider>
           <Gate />
         </AuthProvider>

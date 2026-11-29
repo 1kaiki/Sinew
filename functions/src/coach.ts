@@ -1,6 +1,7 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
+import { consumirLimite } from './limits';
 import { ANTHROPIC_API_KEY, structured } from './ai';
 import { EVIDENCE, EVIDENCE_IDS } from './data/evidence';
 import { EXERCISES, MUSCLE_LABEL } from './data/exercises';
@@ -166,13 +167,7 @@ export const coachChat = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 
   const user = db.collection('users').doc(uid);
   const msgs = user.collection('coachMessages');
 
-  // Limite diário de perguntas por conta, para controlar o custo da API.
-  const inicioDoDia = new Date();
-  inicioDoDia.setHours(0, 0, 0, 0);
-  const hoje = await msgs.where('papel', '==', 'usuario').where('criadoEm', '>=', inicioDoDia.getTime()).count().get();
-  if (hoje.data().count >= LIMITE_DIARIO) {
-    throw new HttpsError('resource-exhausted', `Limite de ${LIMITE_DIARIO} perguntas por dia atingido.`);
-  }
+  await consumirLimite(uid, 'coach', LIMITE_DIARIO);
 
   const desde = Date.now() - 8 * 7 * 86400000;
   const [profileSnap, routinesSnap, sessionsSnap, historicoSnap] = await Promise.all([
@@ -227,6 +222,9 @@ export const applyCoachProposal = onCall(async (req) => {
   const uid = req.auth?.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Faça login.');
   const messageId = String(req.data?.messageId ?? '');
+  // "recusar" só marca a proposta; nada no treino muda.
+  const acao = req.data?.acao === 'recusar' ? 'recusar' : 'aplicar';
+  if (!messageId) throw new HttpsError('invalid-argument', 'Mensagem não informada.');
   const db = getFirestore();
   const user = db.collection('users').doc(uid);
   const msgRef = user.collection('coachMessages').doc(messageId);
@@ -234,7 +232,11 @@ export const applyCoachProposal = onCall(async (req) => {
   await db.runTransaction(async (tx) => {
     const msg = (await tx.get(msgRef)).data() as CoachMessage | undefined;
     if (!msg?.proposta) throw new HttpsError('not-found', 'Proposta não encontrada.');
-    if (msg.propostaStatus === 'aplicada') return;
+    if (msg.propostaStatus === 'aplicada' || msg.propostaStatus === 'recusada') return;
+    if (acao === 'recusar') {
+      tx.update(msgRef, { propostaStatus: 'recusada' });
+      return;
+    }
     const p = msg.proposta;
     const routineRef = user.collection('routines').doc(p.routineId);
     const routine = (await tx.get(routineRef)).data() as Omit<Routine, 'id'> | undefined;

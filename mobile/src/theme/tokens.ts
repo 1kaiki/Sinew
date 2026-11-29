@@ -109,14 +109,26 @@ export const theme = THEMES[ACTIVE_THEME];
 export const c = theme.colors;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 } as const;
+export const radius = { sm: 8, md: 12, lg: 16, card: 20, xl: 24, stage: 28, pill: 999 } as const;
+
+/**
+ * Cores do mapa do corpo (docs/design.md). No palco escuro o corpo base é
+ * azul-acinzentado; nas telas claras, cinza.
+ */
+export const body = {
+  stage: { base: '#26304A', none: '#26304A', abaixo: '#F5B54A', ideal: '#8FA6FF', evoluindo: '#5B7CFF', foco: '#5B7CFF', apoio: '#8FA6FF' },
+  light: { base: '#D9DCE3', none: '#D9DCE3', abaixo: '#F5B54A', ideal: '#8FA6FF', evoluindo: '#2F5BFF', foco: '#2F5BFF', apoio: '#8FA6FF' },
+} as const;
 
 export const type = {
-  display: { fontSize: 40, fontWeight: '700' as const, letterSpacing: -1 },
-  title: { fontSize: 24, fontWeight: '700' as const, letterSpacing: -0.4 },
-  heading: { fontSize: 17, fontWeight: '600' as const },
+  hero: { fontSize: 64, fontWeight: '800' as const, letterSpacing: -2 },
+  display: { fontSize: 40, fontWeight: '800' as const, letterSpacing: -1 },
+  title: { fontSize: 28, fontWeight: '800' as const, letterSpacing: -0.6 },
+  big: { fontSize: 22, fontWeight: '800' as const, letterSpacing: -0.4 },
+  heading: { fontSize: 17, fontWeight: '700' as const },
   body: { fontSize: 15, fontWeight: '400' as const },
   small: { fontSize: 13, fontWeight: '400' as const },
-  label: { fontSize: 11, fontWeight: '600' as const, letterSpacing: 0.8, textTransform: 'uppercase' as const },
+  label: { fontSize: 12, fontWeight: '600' as const, letterSpacing: 0.8, textTransform: 'uppercase' as const },
+  field: { fontSize: 13, fontWeight: '600' as const },
   number: { fontVariant: ['tabular-nums' as const] },
 };

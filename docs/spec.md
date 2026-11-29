@@ -25,14 +25,14 @@ Princípios: minimalista, rápido entre séries, offline no relógio, várias co
 | Área | O que faz |
 | --- | --- |
 | Conta e onboarding | E-mail e senha. Nome, sexo, nascimento, altura, peso, nível, objetivo, dias por semana. Opção de começar com a divisão modelo. |
-| Início | Treino do dia, semana atual, alerta do coach, último treino. |
+| Início | Treino do dia (ou o treino em andamento), semana atual, último treino, músculo mais atrasado. |
 | Treinos | Editor da divisão: exercícios, séries prep/válidas, descanso, carga e reps alvo. |
 | Treino pelo celular | Mesmo fluxo do relógio, para quem não tem Amazfit. |
 | Histórico | Sessões com cada série. |
-| Progresso | Mapa do corpo (séries válidas/semana por grupo, status forte/ok/fraco), 1RM estimado por exercício, peso corporal. |
+| Corpo | Mapa do corpo frente/costas (masculino ou feminino) pintado pelas séries válidas por semana de cada músculo, foco por músculo com curva de 1RM estimado e projeção pelo ritmo do usuário, evolução (8 semanas atrás, agora e seguindo o plano). Só números: o app nunca desenha previsão de aparência. |
 | Coach (IA) | Chat com diagnóstico e proposta de mudança aplicável com um toque. |
 | Dieta | Sexo, idade, altura, peso, meta, objetivo, atividade, refeições, restrições → calorias e macros por fórmula + refeições sugeridas pela IA. |
-| Perfil | Dados, dieta, pareamento do relógio, medidas, sair. |
+| Perfil | Dados, dieta, pareamento do relógio, medidas, ajustes, fontes, conta e privacidade (trocar senha, exportar e apagar dados), sair. |
 
 ## Coach de treino
 
@@ -69,7 +69,10 @@ Tudo por fórmula com fonte (detalhes em `docs/evidencias.md`):
 | `users/{uid}/diet/current` | Metas e sugestões da dieta |
 | `users/{uid}/coachMessages/{id}` | Conversa com o coach (escrita só pelo backend) |
 | `users/{uid}/stats/{semana}` | Séries válidas e volume por grupo, somados a cada sessão (só backend) |
+| `users/{uid}/devices/{id}` | Relógios pareados e último sync, sem o token (só backend) |
+| `users/{uid}/limits/{dia}` | Contador diário de uso da IA (só backend) |
 | `pairCodes/{codigo}` | Código de pareamento temporário (só backend) |
+| `pairAttempts/{ip}` | Erros de código por IP, contra tentativa e erro (só backend) |
 | `devices/{token}` | Relógio pareado → uid (só backend) |
 
 ## Cloud Functions
@@ -77,8 +80,10 @@ Tudo por fórmula com fonte (detalhes em `docs/evidencias.md`):
 | Função | Tipo | Uso |
 | --- | --- | --- |
 | `coachChat` | callable | Pergunta ao coach |
-| `applyCoachProposal` | callable | Aplica proposta aprovada |
-| `dietSuggest` | callable | Sugestões de refeições |
+| `applyCoachProposal` | callable | Aplica ou recusa uma proposta |
+| `dietSuggest` | callable | Cardápio de exemplo (10 por dia por conta) |
+| `exportMyData` | callable | Exporta todos os dados do usuário |
+| `deleteAccount` | callable | Apaga a conta e todos os dados |
 | `createPairCode` | callable | Código de 6 dígitos (10 min) |
 | `pairDevice` | HTTP POST | Side Service troca código por token |
 | `watchRoutines` | HTTP GET | Relógio busca os treinos |
@@ -90,7 +95,7 @@ Tudo por fórmula com fonte (detalhes em `docs/evidencias.md`):
 1. Fundação: repositório, documento, design, estrutura. ✅
 2. Relógio sozinho com os 5 treinos. ✅ (validar no simulador e no Bip 6)
 3. Sincronização: Firebase, login, pareamento, Side Service. Código pronto, falta configurar o projeto.
-4. App no celular: onboarding, editor, histórico, progresso. Código pronto.
+4. App no celular: onboarding, editor, histórico, corpo, visual novo (telas 01 a 19). Código pronto, testado no modo demonstração.
 5. Coach de treino. Código pronto, falta a chave da API.
 6. Dieta. Código pronto.
 7. Abrir para outras pessoas: login Google/Apple, APK, TestFlight, loja Zepp, limites de IA por plano.

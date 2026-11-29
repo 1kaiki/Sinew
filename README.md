@@ -69,6 +69,20 @@ npx expo start
 
 Abra com o Expo Go ou um development build.
 
+Para ver o app sem Firebase, com dados de exemplo (nada é salvo):
+
+```bash
+EXPO_PUBLIC_DEMO=1 npx expo start
+```
+
+### Testes
+
+```bash
+cd mobile && npm test        # contas: dieta, volume, 1RM, mapa do corpo, cópias app x backend
+cd mobile && npx tsc --noEmit
+cd functions && npm run build
+```
+
 ### 4. Parear o relógio
 
 App Forja → Perfil → Parear relógio → gerar código → app Zepp → Forja → Configurações → digitar o código.

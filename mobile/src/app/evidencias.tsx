@@ -1,8 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 
-import { Card, Screen, T } from '@/components/ui';
+import { BackHeader, Card, Screen, T } from '@/components/ui';
 import { EVIDENCE } from '@/data/evidence';
 import { c, space } from '@/theme/tokens';
 
@@ -11,7 +9,7 @@ import { c, space } from '@/theme/tokens';
 export default function Evidencias() {
   return (
     <Screen>
-      <Ionicons name="chevron-back" size={26} color={c.text} onPress={() => router.back()} />
+      <BackHeader />
       <View style={{ gap: space.xs }}>
         <T variant="title">Como o Forja decide</T>
         <T muted>

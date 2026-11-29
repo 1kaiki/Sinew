@@ -8,6 +8,7 @@ import {
 import { doc, onSnapshot } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { DEMO, demoProfile } from './demo';
 import { auth, db } from './firebase';
 import type { Profile } from './types';
 
@@ -25,6 +26,33 @@ const AuthContext = createContext<AuthState | null>(null);
 // Mantém o usuário logado e o perfil dele sempre atualizados para todas as
 // telas. O roteamento (login, onboarding ou app) decide com base nisso.
 export function AuthProvider({ children }: { children: ReactNode }) {
+  if (DEMO) return <DemoAuth>{children}</DemoAuth>;
+  return <FirebaseAuthProvider>{children}</FirebaseAuthProvider>;
+}
+
+/** Modo demonstração: usuário fixo, sem login (lib/demo.ts). */
+function DemoAuth({ children }: { children: ReactNode }) {
+  const [logado, setLogado] = useState(true);
+  const [novo, setNovo] = useState(false);
+  const value: AuthState = {
+    user: logado ? ({ uid: 'demo', email: 'demo@forja.app' } as User) : null,
+    // "Criar conta" no modo demonstração abre o cadastro (sem salvar nada).
+    profile: logado && !novo ? demoProfile : null,
+    loading: false,
+    signIn: async () => {
+      setNovo(false);
+      setLogado(true);
+    },
+    signUp: async () => {
+      setNovo(true);
+      setLogado(true);
+    },
+    logout: async () => setLogado(false),
+  };
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);

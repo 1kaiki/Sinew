@@ -84,6 +84,9 @@ export interface Profile {
   nivel: Level;
   objetivo: Goal;
   diasPorSemana: number;
+  /** Descanso padrão dos exercícios novos (Ajustes). */
+  descansoPrepSeg?: number;
+  descansoValidaSeg?: number;
   onboardingCompleto: boolean;
   criadoEm: number;
 }

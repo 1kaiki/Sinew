@@ -1,7 +1,8 @@
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { ANTHROPIC_API_KEY, structured } from './ai';
-import { computeDiet } from './diet';
+import { computeDiet, MIN_DIET_AGE } from './diet';
+import { consumirLimite } from './limits';
 import { FOODS, findFood } from './data/taco';
 import type { Cardapio, CardapioItem, DietPlan, Macros, Refeicao } from './types';
 
@@ -17,6 +18,9 @@ Regras:
 - Distribua a proteína entre as refeições: cerca de 20–40 g por refeição principal (jager2017-issn-proteina).
 - Respeite as restrições do usuário. Se uma restrição eliminar todos os alimentos de um grupo, use outro grupo.
 - Não escreva texto sobre saúde, benefícios ou promessas. Só os nomes das refeições e os itens.`;
+
+/** Cardápios por dia por conta (custo da API). REGRA DO APP. */
+const LIMITE_DIARIO_DIETA = 10;
 
 const ALL_IDS = FOODS.map((f) => f.tacoId);
 const LISTA = FOODS.map((f) => `${f.tacoId} | ${f.nome} | por 100 g: ${f.kcal} kcal, P ${f.proteinaG} g, C ${f.carboG} g, G ${f.gorduraG} g`).join('\n');
@@ -90,9 +94,28 @@ function build(raw: Raw, fator = 1): Refeicao[] {
 }
 
 export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120 }, async (req) => {
-  if (!req.auth?.uid) throw new HttpsError('unauthenticated', 'Faça login.');
+  const uid = req.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Faça login.');
   const p = req.data?.plan as DietPlan | undefined;
   if (!p) throw new HttpsError('invalid-argument', 'Plano ausente.');
+  // Valida tudo o que entra na fórmula: valor fora da lista viraria NaN.
+  const n = (v: unknown, min: number, max: number) => {
+    const x = Number(v);
+    return Number.isFinite(x) && x >= min && x <= max;
+  };
+  if (
+    !['masculino', 'feminino'].includes(p.sexo) ||
+    !['perder', 'manter', 'ganhar'].includes(p.objetivo) ||
+    !['leve', 'ativo', 'muito-ativo'].includes(p.atividade) ||
+    !n(p.idade, MIN_DIET_AGE, 100) ||
+    !n(p.alturaCm, 120, 230) ||
+    !n(p.pesoKg, 30, 300) ||
+    !n(p.pesoMetaKg, 30, 300) ||
+    !n(p.refeicoesPorDia, 3, 6)
+  ) {
+    throw new HttpsError('invalid-argument', 'Dados da dieta fora do esperado.');
+  }
+  await consumirLimite(uid, 'dieta', LIMITE_DIARIO_DIETA);
 
   // As metas são recalculadas aqui; o cliente não decide as calorias.
   const plan = computeDiet({

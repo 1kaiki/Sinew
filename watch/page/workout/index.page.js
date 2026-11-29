@@ -335,15 +335,16 @@ Page(
       if (!st || !ex) return
 
       this.set(ui.exercise, ex.nome)
+      const confirmando = s.phase === 'confirmar'
+      // Telas 21 a 23: "Série 4/5 · VÁLIDA" em azul; na confirmação, a pergunta.
       this.set(
         ui.info,
-        'Ex. ' + (st.exIndex + 1) + '/' + s.routine.exercicios.length + ' · Série ' + (st.setIndex + 1) + '/' + st.total + ' · ' + (st.tipo === 'valida' ? 'VÁLIDA' : 'prep.'),
+        confirmando ? 'Como foi a série?' : 'Série ' + (st.setIndex + 1) + '/' + st.total + ' · ' + (st.tipo === 'valida' ? 'VÁLIDA' : 'AQUEC.'),
       )
       try {
-        ui.info.setProperty(prop.MORE, { color: st.tipo === 'valida' ? COLOR.accent : COLOR.muted })
+        ui.info.setProperty(prop.MORE, { color: !confirmando && st.tipo === 'valida' ? COLOR.accent : COLOR.muted })
       } catch (e) {}
 
-      const confirmando = s.phase === 'confirmar'
       const descansando = s.phase === 'descanso'
       ;[ui.carga, ui.reps].forEach((g) => {
         this.show(g.minus, confirmando)
@@ -363,10 +364,10 @@ Page(
         this.set(ui.big, ex.cargaAlvoKg ? String(s.carga).replace('.', ',') + '×' + s.reps : s.reps + ' reps')
         this.set(ui.sub, ex.nota ? ex.nota : 'meta da série')
       } else if (s.phase === 'serie') {
-        this.set(ui.sub, 'em série')
+        this.set(ui.sub, 'em série · meta ' + String(s.carga).replace('.', ',') + '×' + s.reps)
         this.set(ui.big, '0:00')
       } else if (descansando) {
-        this.set(ui.sub, 'descanso · próxima: ' + String(s.carga).replace('.', ',') + '×' + s.reps)
+        this.set(ui.sub, 'descanso · próxima ' + String(s.carga).replace('.', ',') + '×' + s.reps)
       }
       try {
         ui.big.setProperty(prop.MORE, { color: descansando ? COLOR.accent : COLOR.text })
