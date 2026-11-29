@@ -2,7 +2,7 @@
   "configVersion": "v3",
   "app": {
     "appId": 1099001,
-    "appName": "Forja",
+    "appName": "Sinew",
     "appType": "app",
     "version": { "code": 1, "name": "0.1.0" },
     "icon": "icon.png",
@@ -33,8 +33,8 @@
     }
   },
   "i18n": {
-    "pt-BR": { "appName": "Forja" },
-    "en-US": { "appName": "Forja" }
+    "pt-BR": { "appName": "Sinew" },
+    "en-US": { "appName": "Sinew" }
   },
   "defaultLanguage": "pt-BR"
 }

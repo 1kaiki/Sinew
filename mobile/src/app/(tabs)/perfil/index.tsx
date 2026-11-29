@@ -91,7 +91,7 @@ export default function Perfil() {
         onPress={() => router.push('/perfil/medidas')}
       />
       <Item icon="options-outline" titulo="Ajustes" sub="Descanso padrão dos exercícios novos" onPress={() => router.push('/ajustes')} />
-      <Item icon="school-outline" titulo="Como o Forja decide" sub="As fontes científicas de cada número" onPress={() => router.push('/evidencias')} />
+      <Item icon="school-outline" titulo="Como o Sinew decide" sub="As fontes científicas de cada número" onPress={() => router.push('/evidencias')} />
       <Item icon="lock-closed-outline" titulo="Conta e privacidade" sub="E-mail, senha, exportar ou apagar dados" onPress={() => router.push('/conta')} />
 
       <Pressable accessibilityRole="button" onPress={logout} style={{ alignItems: 'center', paddingVertical: space.md }}>

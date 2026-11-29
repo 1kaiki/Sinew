@@ -1,4 +1,4 @@
-# Forja: especificação
+# Sinew: especificação
 
 Fonte completa e editável: documento "Forja — Documento do Projeto" no Claude (link no README do autor). Este arquivo é o resumo que fica junto do código.
 

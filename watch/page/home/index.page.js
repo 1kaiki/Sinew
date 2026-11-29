@@ -48,7 +48,7 @@ Page(
 
       this.add(widget.TEXT, {
         x: px(PAD), y: px(18), w: px(200), h: px(30),
-        text: 'FORJA', text_size: px(20), color: COLOR.accent,
+        text: 'SINEW', text_size: px(20), color: COLOR.accent,
       })
       this.state.status = this.add(widget.TEXT, {
         x: px(190), y: px(20), w: px(180), h: px(28),

@@ -3,11 +3,11 @@ import { SEED_ROUTINES } from './routines'
 
 // Tudo que o relógio precisa guardar entre aberturas do app.
 const KEY = {
-  routines: 'forja.routines',
-  lastRoutine: 'forja.lastRoutine',
-  current: 'forja.current', // treino em andamento (para retomar se o app fechar)
-  queue: 'forja.queue', // sessões ainda não enviadas ao celular
-  best: 'forja.best', // melhor 1RM estimado por exercício (para mostrar recordes)
+  routines: 'sinew.routines',
+  lastRoutine: 'sinew.lastRoutine',
+  current: 'sinew.current', // treino em andamento (para retomar se o app fechar)
+  queue: 'sinew.queue', // sessões ainda não enviadas ao celular
+  best: 'sinew.best', // melhor 1RM estimado por exercício (para mostrar recordes)
 }
 
 function read(key, fallback) {

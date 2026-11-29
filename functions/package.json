@@ -1,5 +1,5 @@
 {
-  "name": "forja-functions",
+  "name": "sinew-functions",
   "private": true,
   "main": "lib/index.js",
   "engines": {

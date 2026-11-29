@@ -1,8 +1,8 @@
 {
-  "name": "forja-watch",
+  "name": "sinew-watch",
   "version": "0.1.0",
   "private": true,
-  "description": "Forja para Amazfit Bip 6 (Zepp OS Mini Program)",
+  "description": "Sinew para Amazfit Bip 6 (Zepp OS Mini Program)",
   "scripts": {
     "dev": "zeus dev",
     "preview": "zeus preview",

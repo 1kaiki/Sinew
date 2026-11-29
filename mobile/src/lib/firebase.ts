@@ -22,7 +22,7 @@ export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseCon
 // o SDK iniciar; nenhuma chamada real é feita nesse caso.
 const app = getApps().length
   ? getApp()
-  : initializeApp(isFirebaseConfigured ? firebaseConfig : { apiKey: 'demo-key', projectId: 'demo-forja', appId: 'demo' });
+  : initializeApp(isFirebaseConfigured ? firebaseConfig : { apiKey: 'demo-key', projectId: 'demo-sinew', appId: 'demo' });
 
 // No celular o login precisa ficar salvo entre aberturas do app. O Firebase
 // só exporta getReactNativePersistence no build de React Native, por isso o

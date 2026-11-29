@@ -28,7 +28,7 @@ export default function Conta() {
     setExportando(true);
     try {
       const dados = await exportMyData();
-      await Share.share({ title: 'Meus dados do Forja', message: JSON.stringify(dados, null, 2) });
+      await Share.share({ title: 'Meus dados do Sinew', message: JSON.stringify(dados, null, 2) });
     } catch (e) {
       Alert.alert('Não deu pra exportar', String((e as Error).message ?? e));
     } finally {
@@ -69,7 +69,7 @@ export default function Conta() {
       </Card>
       <Button variant="secondary" title="Trocar senha" onPress={trocarSenha} />
       <Button variant="secondary" title="Exportar meus dados" onPress={exportar} loading={exportando} />
-      <T variant="small" muted>Gera um arquivo com tudo o que o Forja guarda sobre você.</T>
+      <T variant="small" muted>Gera um arquivo com tudo o que o Sinew guarda sobre você.</T>
       <Button variant="danger" title="Apagar minha conta" onPress={apagar} loading={apagando} style={{ marginTop: space.xl }} />
     </Screen>
   );

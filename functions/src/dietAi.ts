@@ -11,7 +11,7 @@ import type { Cardapio, CardapioItem, DietPlan, Macros, Refeicao } from './types
 // estimados pelo modelo. Depois as quantidades são ajustadas em proporção
 // para o total bater com a meta calculada por fórmula.
 
-const SYSTEM = `Você monta cardápios de exemplo para o app Forja, em português do Brasil.
+const SYSTEM = `Você monta cardápios de exemplo para o app Sinew, em português do Brasil.
 Regras:
 - Use SOMENTE alimentos da lista (pelo tacoId). Não invente alimentos.
 - Monte exatamente as refeições pedidas, com os nomes pedidos, na ordem.

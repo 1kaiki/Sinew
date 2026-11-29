@@ -85,7 +85,7 @@ export default function Login() {
           </View>
 
           <View style={{ gap: space.xs }}>
-            <T variant="hero" tone="stage">Forja</T>
+            <T variant="hero" tone="stage">Sinew</T>
             <T tone="stageMuted" style={{ fontSize: 17 }}>Treino no pulso. Evolução que você enxerga.</T>
           </View>
 

@@ -9,15 +9,15 @@ import { tempoDesde } from '@/lib/format';
 import { c, radius, space } from '@/theme/tokens';
 
 // Pareamento (docs/telas/16-Relogio.png): o app gera um código de 6 dígitos
-// (vale 10 minutos). O usuário digita esse código nas configurações do Forja
+// (vale 10 minutos). O usuário digita esse código nas configurações do Sinew
 // dentro do app Zepp. O Side Service troca o código por um token do
 // dispositivo, e a partir daí o relógio envia os treinos para esta conta.
 
 const PASSOS = [
-  'Instale o Forja no Amazfit pelo app Zepp.',
+  'Instale o Sinew no Amazfit pelo app Zepp.',
   'Toque em Gerar código.',
-  'No Zepp: Perfil → teu relógio → Forja → Configurações. Digite o código.',
-  'Abra o Forja no relógio. Os treinos chegam sozinhos.',
+  'No Zepp: Perfil → teu relógio → Sinew → Configurações. Digite o código.',
+  'Abra o Sinew no relógio. Os treinos chegam sozinhos.',
 ];
 
 function Relogio() {
@@ -27,7 +27,7 @@ function Relogio() {
       <Row style={{ gap: 0 }}>
         <View style={{ width: 132, height: 160, borderRadius: 34, backgroundColor: '#26304A', padding: 10 }}>
           <View style={{ flex: 1, backgroundColor: '#000', borderRadius: 26, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-            <T variant="heading" style={{ color: '#8FA6FF', letterSpacing: 0.5 }}>FORJA</T>
+            <T variant="heading" style={{ color: '#8FA6FF', letterSpacing: 0.5 }}>SINEW</T>
             <View style={{ width: 86, height: 36, borderRadius: 18, backgroundColor: c.accent }} />
           </View>
         </View>

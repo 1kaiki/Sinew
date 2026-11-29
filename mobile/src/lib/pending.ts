@@ -6,7 +6,7 @@ import type { SessionSet } from './types';
 // meio do treino (bateria, sistema matou o app, sem sinal na academia), as
 // séries feitas não se perdem: ao abrir o mesmo treino, ele continua.
 
-const KEY = 'forja:treino-em-andamento';
+const KEY = 'sinew:treino-em-andamento';
 /** Depois disso o treino abandonado é descartado. REGRA DO APP. */
 export const PENDING_MAX_AGE_MS = 6 * 3600 * 1000;
 

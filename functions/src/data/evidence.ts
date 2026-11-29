@@ -1,4 +1,4 @@
-// Base de evidências do Forja. TODO número que o app calcula e toda
+// Base de evidências do Sinew. TODO número que o app calcula e toda
 // recomendação da IA precisa apontar para um item daqui (pelo id).
 // Cópia em mobile/src/data/evidence.ts — mantenha as duas iguais.
 // Documentação para humanos: docs/evidencias.md.

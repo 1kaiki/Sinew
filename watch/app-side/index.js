@@ -71,7 +71,7 @@ AppSideService(
         .then((r) => {
           if (r.status === 200 && r.data.token) {
             this.settings.setItem(TOKEN, r.data.token)
-            this.settings.setItem(STATUS, 'Pareado. Abra o Forja no relógio.')
+            this.settings.setItem(STATUS, 'Pareado. Abra o Sinew no relógio.')
           } else {
             this.settings.setItem(STATUS, (r.data && r.data.erro) || 'Código inválido.')
           }

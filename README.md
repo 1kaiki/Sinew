@@ -1,9 +1,9 @@
-# Forja
+# Sinew
 
 App de musculação em duas partes: o **relógio** (Amazfit Bip 6) conduz o treino na academia, e o **celular** planeja, guarda o histórico e traz um **coach com IA** que analisa a evolução e sugere ajustes de treino e dieta.
 
 ```
-forja/
+sinew/
 ├── watch/       Mini app Zepp OS para o Amazfit Bip 6 (JavaScript)
 ├── mobile/      App do celular (Expo + React Native + TypeScript)
 ├── functions/   Backend (Firebase Cloud Functions + API do Claude)
@@ -16,7 +16,7 @@ forja/
 ```
 Relógio (Device App) ──Bluetooth──> Side Service (dentro do app Zepp) ──HTTPS──> Cloud Functions ──> Firestore
                                                                                       │
-App Forja (Expo) ─────────────────── Firebase SDK ────────────────────────────────────┘
+App Sinew (Expo) ─────────────────── Firebase SDK ────────────────────────────────────┘
                                                                                       └──> API do Claude
 ```
 
@@ -85,7 +85,7 @@ cd functions && npm run build
 
 ### 4. Parear o relógio
 
-App Forja → Perfil → Parear relógio → gerar código → app Zepp → Forja → Configurações → digitar o código.
+App Sinew → Perfil → Parear relógio → gerar código → app Zepp → Sinew → Configurações → digitar o código.
 
 ## Documentação
 

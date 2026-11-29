@@ -12,7 +12,7 @@ export default function Evidencias() {
     <Screen>
       <BackHeader />
       <View style={{ gap: space.xs }}>
-        <T variant="title">Como o Forja decide</T>
+        <T variant="title">Como o Sinew decide</T>
         <T muted>
           Todo número do app e toda resposta do coach se apoiam nestas fontes. Estudos trazem médias de grupos: o seu
           resultado pode variar, por isso o app ajusta pelo que você registra.

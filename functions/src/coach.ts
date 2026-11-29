@@ -21,7 +21,7 @@ const BASE = EVIDENCE.map(
   (e) => `[${e.id}] ${e.autores} (${e.ano}), ${e.tipo}. Achado: ${e.achado} Uso no app: ${e.usoNoApp}${e.limitacoes ? ` Limitações: ${e.limitacoes}` : ''}`,
 ).join('\n');
 
-const SYSTEM = `Você é o coach de musculação do app Forja. Fala português do Brasil, direto e informal.
+const SYSTEM = `Você é o coach de musculação do app Sinew. Fala português do Brasil, direto e informal.
 
 REGRA PRINCIPAL: tudo o que você afirmar ou recomendar precisa estar apoiado na BASE DE EVIDÊNCIAS abaixo ou nos DADOS DO USUÁRIO. Você não usa conhecimento próprio, não cita estudos fora da base e não inventa números.
 - Coloque em "fontes" os ids da base que sustentam a resposta. Sem id, sem recomendação.

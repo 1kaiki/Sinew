@@ -40,7 +40,7 @@ function DemoAuth({ children }: { children: ReactNode }) {
     setNovo(false);
   }), []);
   const value: AuthState = {
-    user: logado ? ({ uid: 'demo', email: 'demo@forja.app' } as User) : null,
+    user: logado ? ({ uid: 'demo', email: 'demo@sinew.app' } as User) : null,
     // "Criar conta" no modo demonstração abre o cadastro (sem salvar nada).
     profile: logado && !novo ? perfil : null,
     loading: false,

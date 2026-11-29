@@ -66,7 +66,7 @@ function TreinoDeHoje({ routine, sessions, sexo, emAndamento }: { routine: Routi
         />
       </Row>
       <Button variant="light" title={emAndamento ? 'Continuar treino' : 'Começar treino'} onPress={() => router.push(`/treinar/${routine.id}`)} />
-      <T tone="stageMuted" center>{emAndamento ? `${emAndamento} ${emAndamento === 1 ? 'série feita' : 'séries feitas'} até agora` : 'ou abra o Forja no relógio'}</T>
+      <T tone="stageMuted" center>{emAndamento ? `${emAndamento} ${emAndamento === 1 ? 'série feita' : 'séries feitas'} até agora` : 'ou abra o Sinew no relógio'}</T>
     </Stage>
   );
 }

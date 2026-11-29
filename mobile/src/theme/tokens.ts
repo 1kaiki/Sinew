@@ -1,4 +1,4 @@
-// Tokens de design do Forja. Existem três direções visuais; troque
+// Tokens de design do Sinew. Existem três direções visuais; troque
 // ACTIVE_THEME para mudar o app inteiro. O relógio usa a mesma paleta
 // em watch/utils/theme.js.
 

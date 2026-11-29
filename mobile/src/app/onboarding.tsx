@@ -107,7 +107,7 @@ export default function Onboarding() {
     }
   }
 
-  const titulo = ['Sobre você', 'Como o Forja funciona', 'Seu treino'][step];
+  const titulo = ['Sobre você', 'Como o Sinew funciona', 'Seu treino'][step];
 
   return (
     <Screen
@@ -145,7 +145,7 @@ export default function Onboarding() {
           </View>
           <Input label="Data de nascimento" value={nascimento} onChangeText={(t) => setNascimento(mascaraData(t))} placeholder="DD/MM/AAAA" keyboardType="number-pad" maxLength={10} />
           {nascimento.length === 10 && !idadeOk ? (
-            <T variant="small" tone="bad">{iso ? `O Forja é para quem tem ${IDADE_MINIMA} anos ou mais.` : 'Essa data não existe.'}</T>
+            <T variant="small" tone="bad">{iso ? `O Sinew é para quem tem ${IDADE_MINIMA} anos ou mais.` : 'Essa data não existe.'}</T>
           ) : null}
           <Row style={{ alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}><Input label="Altura (cm)" value={altura} onChangeText={setAltura} keyboardType="number-pad" placeholder="178" /></View>

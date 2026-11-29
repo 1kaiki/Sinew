@@ -80,7 +80,7 @@ export const TEMPLATES: Template[] = [
     ],
   },
   {
-    id: 'forja-5',
+    id: 'sinew-5',
     nome: 'Divisão em 5 dias',
     resumo: 'BTO, PC, Lower 1, Upper e Lower 2. Parte de cima 3x, pernas 2x.',
     dias: [5],

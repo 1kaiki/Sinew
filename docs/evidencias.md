@@ -1,6 +1,6 @@
-# Forja: base de evidências
+# Sinew: base de evidências
 
-Todo número que o app calcula e toda resposta da IA se apoiam nas fontes abaixo. A fonte de verdade é `functions/src/data/evidence.ts` (cópia em `mobile/src/data/evidence.ts`); este arquivo é o resumo para leitura. No app, a tela **Perfil → Como o Forja decide** mostra a mesma lista.
+Todo número que o app calcula e toda resposta da IA se apoiam nas fontes abaixo. A fonte de verdade é `functions/src/data/evidence.ts` (cópia em `mobile/src/data/evidence.ts`); este arquivo é o resumo para leitura. No app, a tela **Perfil → Como o Sinew decide** mostra a mesma lista.
 
 ## O que o app calcula e de onde vem
 
