@@ -18,10 +18,14 @@ export default function TabsLayout() {
   // fica escura também. A tela de foco de um músculo (07) é clara.
   const segments = useSegments() as string[];
   const dark = segments[1] === 'corpo' && segments[2] !== '[regiao]';
-  // Altura = área do ícone e do nome + a faixa da barrinha de início do iPhone.
-  // Altura fixa cortava o nome das abas quando essa faixa era grande.
+  // Cada aba da biblioteca ocupa 56: margem 5 + ícone 28 + 2 + nome 16 + margem 5.
+  // Embaixo, a faixa da barrinha de início do iPhone (34) é maior que o
+  // necessário: o nome pode ficar 12 mais perto dela sem encostar.
   const insets = useSafeAreaInsets();
-  const altura = 60 + insets.bottom;
+  const ITEM = 56;
+  const TOPO = 6;
+  const baixo = insets.bottom > 0 ? insets.bottom - 12 : 6;
+  const altura = TOPO + ITEM + baixo;
 
   return (
     <Tabs
@@ -30,7 +34,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: dark ? c.stageText : c.accent,
         tabBarInactiveTintColor: dark ? c.stageMuted : c.textMuted,
-        tabBarStyle: { backgroundColor: dark ? c.stage : c.surface, borderTopColor: dark ? '#1E2740' : c.border, height: altura, paddingTop: 8, paddingBottom: insets.bottom + 4 },
+        tabBarStyle: { backgroundColor: dark ? c.stage : c.surface, borderTopColor: dark ? '#1E2740' : c.border, height: altura, paddingTop: TOPO, paddingBottom: baixo },
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600', marginTop: 2 },
       }}
     >

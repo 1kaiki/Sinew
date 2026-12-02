@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <!-- viewport-fit=cover: ocupa a tela toda no iPhone (a SafeArea do app cuida do entalhe). -->
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>%WEB_TITLE%</title>
 
     <!-- "Adicionar à Tela de Início" no iPhone: abre em tela cheia, como app. -->
@@ -20,18 +20,27 @@
       html,
       body {
         height: 100%;
+        width: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
         background-color: #f4f5f7;
       }
       body {
-        overflow: hidden;
-        /* Sem o "puxa e estica" da página nem zoom com toque duplo. */
-        overscroll-behavior: none;
+        /* Página travada, como um app: no iPhone, sem isto a página inteira
+           arrasta para os lados e "quica". Só as listas do app rolam. */
+        position: fixed;
+        inset: 0;
+        margin: 0;
+        /* Sem zoom com toque duplo e sem o flash cinza ao tocar. */
         touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
       }
       #root {
         display: flex;
         height: 100%;
         flex: 1;
+        overflow: hidden;
       }
       /* Aberto pela tela de início do iPhone: com a barra de status
          "black-translucent", height: 100% fica mais curto que a tela (falta a
