@@ -75,6 +75,25 @@ export const pairDevice = onRequest(async (req, res) => {
   res.json({ token });
 });
 
+/**
+ * App do celular → desliga um relógio pareado. O token dele deixa de valer
+ * na hora: o relógio volta a funcionar sozinho até ser pareado de novo.
+ */
+export const unpairDevice = onCall(async (req) => {
+  const uid = req.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Faça login.');
+  const id = String(req.data?.deviceId ?? '');
+  if (!/^[0-9a-f]{16}$/.test(id)) throw new HttpsError('invalid-argument', 'Relógio inválido.');
+  const db = getFirestore();
+  // O app só conhece o id público (hash do token); acha o token pelo dono.
+  const tokens = await db.collection('devices').where('uid', '==', uid).get();
+  const batch = db.batch();
+  for (const d of tokens.docs) if (deviceId(d.id) === id) batch.delete(d.ref);
+  batch.delete(db.collection('users').doc(uid).collection('devices').doc(id));
+  await batch.commit();
+  return { ok: true };
+});
+
 async function uidFromToken(req: Request): Promise<string | null> {
   const auth = req.get('authorization') ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
@@ -164,8 +183,8 @@ export const watchSession = onRequest(async (req, res) => {
   const col = getFirestore().collection('users').doc(uid).collection('sessions');
   const ref = id ? col.doc(id) : col.doc();
   await ref.set({
-    routineId: String(s.routineId).slice(0, 80),
-    routineNome: String(s.routineNome).slice(0, 40),
+    routineId: String(s.routineId ?? '').slice(0, 80),
+    routineNome: String(s.routineNome ?? 'Treino').slice(0, 40),
     inicio: Number(s.inicio),
     fim: Number(s.fim),
     origem: 'relogio',

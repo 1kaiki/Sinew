@@ -34,7 +34,12 @@ export const deleteAccount = onCall(async (req) => {
   const batch = db.batch();
   for (const d of [...tokens.docs, ...codigos.docs]) batch.delete(d.ref);
   await batch.commit();
-  await db.recursiveDelete(db.collection('users').doc(uid));
+  // O documento do perfil sai primeiro: assim a function das estatísticas
+  // (onSessionWritten) vê a conta sumida e não recria nada enquanto as
+  // sessões são apagadas.
+  const user = db.collection('users').doc(uid);
+  await user.delete();
+  await db.recursiveDelete(user);
   await getAuth().deleteUser(uid);
   return { ok: true };
 });

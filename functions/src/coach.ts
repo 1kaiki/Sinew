@@ -1,12 +1,13 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
-import { consumirLimite } from './limits';
+import { consumirLimite, devolverLimite } from './limits';
 import { ANTHROPIC_API_KEY, structured } from './ai';
 import { EVIDENCE, EVIDENCE_IDS } from './data/evidence';
 import { EXERCISES, MUSCLE_LABEL } from './data/exercises';
+import { normalizeProposal, type RawProposal } from './proposal';
 import { exerciseProgress, MAX_REPS_FOR_1RM, summarizeGroups, WEEKLY_SETS_REF } from './stats';
-import type { CoachMessage, CoachProposal, Profile, Routine, RoutineExercise, Session } from './types';
+import type { CoachMessage, Profile, Routine, Session } from './types';
 
 const LIMITE_DIARIO = 30;
 
@@ -79,8 +80,12 @@ BIBLIOTECA DE EXERCÍCIOS (id | nome | grupo)
 ${biblioteca}`;
 }
 
+// Formato da resposta (saída estruturada). A API exige additionalProperties
+// false em todo objeto e não aceita minItems/minimum: esses limites são
+// conferidos em normalizeProposal e no filtro de fontes.
 const SCHEMA = {
-  type: 'object' as const,
+  type: 'object',
+  additionalProperties: false,
   properties: {
     texto: { type: 'string', description: 'Resposta ao usuário, até 5 frases.' },
     diagnostico: { type: 'string', description: 'Situação atual do que o usuário perguntou, com números dos dados dele. Opcional.' },
@@ -92,6 +97,7 @@ const SCHEMA = {
     semEvidencia: { type: 'boolean', description: 'true quando a base não cobre a pergunta.' },
     proposta: {
       type: 'object',
+      additionalProperties: false,
       description: 'Mudança concreta num treino existente. Só quando fizer sentido.',
       properties: {
         routineId: { type: 'string' },
@@ -99,6 +105,7 @@ const SCHEMA = {
           type: 'array',
           items: {
             type: 'object',
+            additionalProperties: false,
             properties: {
               exerciseId: { type: 'string' },
               seriesPrep: { type: 'integer' },
@@ -111,7 +118,7 @@ const SCHEMA = {
         },
         removerExerciseIds: { type: 'array', items: { type: 'string' } },
         motivo: { type: 'string' },
-        fontes: { type: 'array', minItems: 1, items: { type: 'string', enum: [...EVIDENCE_IDS] } },
+        fontes: { type: 'array', description: 'Pelo menos um id.', items: { type: 'string', enum: [...EVIDENCE_IDS] } },
       },
       required: ['routineId', 'adicionar', 'removerExerciseIds', 'motivo', 'fontes'],
     },
@@ -119,45 +126,7 @@ const SCHEMA = {
   required: ['texto', 'fontes', 'semEvidencia'],
 };
 
-type RawProposal = {
-  routineId: string;
-  adicionar: { exerciseId: string; seriesPrep: number; seriesValidas: number; repsAlvo: number; cargaAlvoKg?: number }[];
-  removerExerciseIds: string[];
-  motivo: string;
-  fontes?: string[];
-};
-
-/** Confere ids e completa a proposta com nomes e descansos padrão. */
-function normalizeProposal(raw: RawProposal | undefined, routines: Routine[]): CoachProposal | undefined {
-  if (!raw) return undefined;
-  const routine = routines.find((r) => r.id === raw.routineId);
-  if (!routine) return undefined;
-  const adicionar: RoutineExercise[] = [];
-  for (const a of raw.adicionar ?? []) {
-    const ex = EXERCISES.find((e) => e.id === a.exerciseId);
-    if (!ex) continue;
-    adicionar.push({
-      exerciseId: ex.id,
-      nome: ex.nome,
-      grupo: ex.grupo,
-      seriesPrep: Math.max(0, Math.min(4, a.seriesPrep)),
-      seriesValidas: Math.max(1, Math.min(4, a.seriesValidas)),
-      descansoPrepSeg: 60,
-      descansoValidaSeg: 120,
-      cargaAlvoKg: a.cargaAlvoKg ?? 0,
-      repsAlvo: a.repsAlvo,
-    });
-  }
-  const ids = new Set(routine.exercicios.map((e) => e.exerciseId));
-  const remover = (raw.removerExerciseIds ?? []).filter((id) => ids.has(id));
-  if (adicionar.length === 0 && remover.length === 0) return undefined;
-  // Proposta sem fonte válida é descartada: o app não aplica mudança sem evidência.
-  const fontes = (raw.fontes ?? []).filter((id) => EVIDENCE_IDS.has(id));
-  if (fontes.length === 0) return undefined;
-  return { routineId: routine.id, routineNome: routine.nome, adicionar, removerExerciseIds: remover, motivo: raw.motivo, fontes };
-}
-
-export const coachChat = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120 }, async (req) => {
+export const coachChat = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 300 }, async (req) => {
   const uid = req.auth?.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Faça login.');
   const mensagem = String(req.data?.mensagem ?? '').trim().slice(0, 1000);
@@ -167,39 +136,48 @@ export const coachChat = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 
   const user = db.collection('users').doc(uid);
   const msgs = user.collection('coachMessages');
 
-  await consumirLimite(uid, 'coach', LIMITE_DIARIO);
+  const limiteRef = await consumirLimite(uid, 'coach', LIMITE_DIARIO);
+  const perguntadoEm = Date.now();
 
-  const desde = Date.now() - 8 * 7 * 86400000;
-  const [profileSnap, routinesSnap, sessionsSnap, historicoSnap] = await Promise.all([
-    user.get(),
-    user.collection('routines').orderBy('ordem').get(),
-    user.collection('sessions').where('inicio', '>=', desde).get(),
-    msgs.orderBy('criadoEm', 'desc').limit(10).get(),
-  ]);
-  const profile = profileSnap.data() as Profile | undefined;
-  const routines = routinesSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Routine);
-  const sessions = sessionsSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Session);
-  const historico = historicoSnap.docs.map((d) => d.data() as CoachMessage).reverse();
+  let out: CoachOutput & { proposta?: RawProposal };
+  let profile: Profile | undefined;
+  let routines: Routine[];
+  try {
+    const desde = Date.now() - 8 * 7 * 86400000;
+    const [profileSnap, routinesSnap, sessionsSnap, historicoSnap] = await Promise.all([
+      user.get(),
+      user.collection('routines').orderBy('ordem').get(),
+      user.collection('sessions').where('inicio', '>=', desde).get(),
+      msgs.orderBy('criadoEm', 'desc').limit(10).get(),
+    ]);
+    profile = profileSnap.data() as Profile | undefined;
+    routines = routinesSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Routine);
+    const sessions = sessionsSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Session);
+    const historico = historicoSnap.docs.map((d) => d.data() as CoachMessage).reverse();
 
-  await msgs.add({ papel: 'usuario', texto: mensagem, criadoEm: Date.now() });
+    out = await structured<CoachOutput & { proposta?: RawProposal }>({
+      system: SYSTEM,
+      schema: SCHEMA,
+      messages: [
+        { role: 'user', content: `CONTEXTO DO USUÁRIO\n${contexto(profile, routines, sessions)}` },
+        { role: 'assistant', content: 'Entendido. Vou usar esses dados.' },
+        ...historico.map((m) => ({
+          role: m.papel === 'usuario' ? ('user' as const) : ('assistant' as const),
+          content: m.texto || '...',
+        })),
+        { role: 'user', content: mensagem },
+      ],
+    });
+    if (typeof out?.texto !== 'string' || !out.texto.trim()) {
+      throw new HttpsError('internal', 'A IA respondeu vazio. Tente de novo.');
+    }
+  } catch (e) {
+    // Falhou: a pergunta não conta no limite do dia e não fica sem resposta na conversa.
+    await devolverLimite(limiteRef, 'coach');
+    throw e instanceof HttpsError ? e : new HttpsError('internal', 'O coach não conseguiu responder. Tente de novo.');
+  }
 
-  const out = await structured<CoachOutput & { proposta?: RawProposal }>({
-    system: SYSTEM,
-    name: 'responder_coach',
-    description: 'Responde ao usuário com texto, diagnóstico opcional e proposta opcional de mudança no treino.',
-    schema: SCHEMA,
-    messages: [
-      { role: 'user', content: `CONTEXTO DO USUÁRIO\n${contexto(profile, routines, sessions)}` },
-      { role: 'assistant', content: 'Entendido. Vou usar esses dados.' },
-      ...historico.map((m) => ({
-        role: m.papel === 'usuario' ? ('user' as const) : ('assistant' as const),
-        content: m.texto || '...',
-      })),
-      { role: 'user', content: mensagem },
-    ],
-  });
-
-  const proposta = normalizeProposal(out.proposta as RawProposal | undefined, routines);
+  const proposta = normalizeProposal(out.proposta, routines, profile);
   // Só ids que existem na base. Sem fonte válida, a resposta é marcada como
   // "sem evidência" para o app avisar o usuário.
   const fontes = (out.fontes ?? []).filter((id) => EVIDENCE_IDS.has(id));
@@ -211,9 +189,13 @@ export const coachChat = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 
     semEvidencia,
     ...(out.diagnostico ? { diagnostico: out.diagnostico } : {}),
     ...(proposta ? { proposta, propostaStatus: 'pendente' as const } : {}),
-    criadoEm: Date.now(),
+    criadoEm: Math.max(Date.now(), perguntadoEm + 1),
   };
-  await msgs.add(reply);
+  // Pergunta e resposta entram juntas, só quando a resposta deu certo.
+  const batch = db.batch();
+  batch.set(msgs.doc(), { papel: 'usuario', texto: mensagem, criadoEm: perguntadoEm });
+  batch.set(msgs.doc(), reply);
+  await batch.commit();
   return { texto: reply.texto, diagnostico: reply.diagnostico, fontes, semEvidencia, proposta: reply.proposta };
 });
 
@@ -242,7 +224,10 @@ export const applyCoachProposal = onCall(async (req) => {
     const routine = (await tx.get(routineRef)).data() as Omit<Routine, 'id'> | undefined;
     if (!routine) throw new HttpsError('not-found', 'Treino não encontrado.');
     const remover = new Set(p.removerExerciseIds);
-    const exercicios = [...routine.exercicios.filter((e) => !remover.has(e.exerciseId)), ...p.adicionar];
+    const ficam = routine.exercicios.filter((e) => !remover.has(e.exerciseId));
+    // O treino pode ter mudado depois da proposta: não duplica o que já está nele.
+    const jaTem = new Set(ficam.map((e) => e.exerciseId));
+    const exercicios = [...ficam, ...p.adicionar.filter((e) => !jaTem.has(e.exerciseId))];
     tx.update(routineRef, { exercicios, atualizadoEm: Date.now() });
     tx.update(msgRef, { propostaStatus: 'aplicada' });
   });

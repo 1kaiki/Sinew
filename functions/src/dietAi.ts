@@ -2,7 +2,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { ANTHROPIC_API_KEY, structured } from './ai';
 import { computeDiet, mealNames, MIN_DIET_AGE } from './diet';
-import { consumirLimite } from './limits';
+import { consumirLimite, devolverLimite } from './limits';
 import { FOODS, findFood } from './data/taco';
 import type { Cardapio, CardapioItem, DietPlan, Macros, Refeicao } from './types';
 
@@ -30,23 +30,27 @@ const OPCOES = FOODS.filter((f) => f.cardapio);
 const ALL_IDS = OPCOES.map((f) => f.tacoId);
 const LISTA = OPCOES.map((f) => `${f.tacoId} | ${f.nome} | por 100 g: ${f.kcal} kcal, P ${f.proteinaG} g, C ${f.carboG} g, G ${f.gorduraG} g`).join('\n');
 
+// Formato da resposta (saída estruturada). A API não aceita minItems nem
+// minimum/maximum: as gramas são limitadas em limpar() e refeição vazia sai em build().
 const SCHEMA = {
-  type: 'object' as const,
+  type: 'object',
+  additionalProperties: false,
   properties: {
     refeicoes: {
       type: 'array',
       items: {
         type: 'object',
+        additionalProperties: false,
         properties: {
           nome: { type: 'string' },
           itens: {
             type: 'array',
-            minItems: 1,
             items: {
               type: 'object',
+              additionalProperties: false,
               properties: {
                 tacoId: { type: 'integer', enum: ALL_IDS },
-                gramas: { type: 'integer', minimum: 5, maximum: 600 },
+                gramas: { type: 'integer', description: 'Entre 5 e 600.' },
               },
               required: ['tacoId', 'gramas'],
             },
@@ -58,6 +62,25 @@ const SCHEMA = {
   },
   required: ['refeicoes'],
 };
+
+/** System + lista da TACO: igual em toda chamada, então fica em cache na API. */
+const SYSTEM_COMPLETO = `${SYSTEM}
+
+ALIMENTOS (tacoId | nome | valores por 100 g)
+${LISTA}`;
+
+/** Só alimentos da lista e gramas entre 5 e 600, seja o que for que a IA mandar. */
+function limpar(raw: Raw): Raw {
+  const ids = new Set(ALL_IDS);
+  return {
+    refeicoes: (Array.isArray(raw?.refeicoes) ? raw.refeicoes : []).map((r) => ({
+      nome: String(r?.nome ?? ''),
+      itens: (Array.isArray(r?.itens) ? r.itens : [])
+        .filter((i) => ids.has(Number(i?.tacoId)))
+        .map((i) => ({ tacoId: Number(i.tacoId), gramas: Math.max(5, Math.min(600, Math.round(Number(i.gramas) || 100))) })),
+    })),
+  };
+}
 
 type Raw = { refeicoes: { nome: string; itens: { tacoId: number; gramas: number }[] }[] };
 
@@ -142,7 +165,7 @@ function build(raw: Raw, plan: { caloriasMeta: number; proteinaPorRefeicaoG: num
     .filter((r) => r.itens.length > 0);
 }
 
-export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120 }, async (req) => {
+export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 300 }, async (req) => {
   const uid = req.auth?.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Faça login.');
   const p = req.data?.plan as DietPlan | undefined;
@@ -165,7 +188,7 @@ export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds
   ) {
     throw new HttpsError('invalid-argument', 'Dados da dieta fora do esperado.');
   }
-  await consumirLimite(uid, 'dieta', LIMITE_DIARIO_DIETA);
+  const limiteRef = await consumirLimite(uid, 'dieta', LIMITE_DIARIO_DIETA);
 
   // As metas são recalculadas aqui; o cliente não decide as calorias.
   const plan = computeDiet({
@@ -182,28 +205,29 @@ export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds
   });
   const nomes = mealNames(plan.refeicoesPorDia);
 
-  const raw = await structured<Raw>({
-    system: SYSTEM,
-    name: 'montar_cardapio',
-    description: 'Monta um dia de refeições usando só alimentos da lista TACO.',
-    schema: SCHEMA,
-    maxTokens: 2500,
-    messages: [
-      {
-        role: 'user',
-        content: `Meta do dia: ${plan.caloriasMeta} kcal, ${plan.proteinaG} g de proteína, ${plan.carboG} g de carboidrato, ${plan.gorduraG} g de gordura.
+  let refeicoes: Refeicao[];
+  try {
+    const raw = await structured<Raw>({
+      system: SYSTEM_COMPLETO,
+      schema: SCHEMA,
+      messages: [
+        {
+          role: 'user',
+          content: `Meta do dia: ${plan.caloriasMeta} kcal, ${plan.proteinaG} g de proteína, ${plan.carboG} g de carboidrato, ${plan.gorduraG} g de gordura.
 Refeições (nesta ordem): ${nomes.join(', ')}.
 Proteína por refeição: cerca de ${plan.proteinaPorRefeicaoG} g.
-Restrições: ${plan.restricoes || 'nenhuma'}.
-
-ALIMENTOS (tacoId | nome | valores por 100 g)
-${LISTA}`,
-      },
-    ],
-  });
-
-  // Gramas ajustadas refeição por refeição para bater calorias e proteína.
-  const refeicoes = build(raw, plan);
+Restrições: ${plan.restricoes || 'nenhuma'}.`,
+        },
+      ],
+    });
+    // Gramas ajustadas refeição por refeição para bater calorias e proteína.
+    refeicoes = build(limpar(raw), plan);
+    if (refeicoes.length === 0) throw new HttpsError('internal', 'A IA não montou nenhuma refeição. Tente de novo.');
+  } catch (e) {
+    // Falhou: o cardápio não conta no limite do dia.
+    await devolverLimite(limiteRef, 'dieta');
+    throw e instanceof HttpsError ? e : new HttpsError('internal', 'Não deu pra montar o cardápio. Tente de novo.');
+  }
   const totais = sum(refeicoes);
   const cardapio: Cardapio = {
     refeicoes,

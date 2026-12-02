@@ -1,4 +1,4 @@
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore, type DocumentReference } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 // Limite diário de chamadas à IA por conta, para controlar o custo da API.
@@ -20,4 +20,17 @@ export async function consumirLimite(uid: string, tipo: 'coach' | 'dieta', limit
     }
     tx.set(ref, { [tipo]: atual + 1 }, { merge: true });
   });
+  return ref;
+}
+
+/**
+ * Devolve o uso quando a IA falhou: o usuário não perde uma pergunta do dia
+ * por erro do servidor. Recebe a ref do dia em que o uso foi contado.
+ */
+export async function devolverLimite(ref: DocumentReference, tipo: 'coach' | 'dieta') {
+  try {
+    await ref.set({ [tipo]: FieldValue.increment(-1) }, { merge: true });
+  } catch (e) {
+    console.error('Não deu pra devolver o limite', e);
+  }
 }
