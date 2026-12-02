@@ -81,7 +81,7 @@ export default function Perfil() {
         icon="watch-outline"
         destaque
         titulo="Relógio"
-        sub={relogio ? `Pareado · ${relogio.ultimoSync ? `sincronizado ${tempoDesde(relogio.ultimoSync)}` : 'ainda sem sincronizar'}` : 'Parear o Amazfit'}
+        sub={relogio ? `Pareado · ${relogio.ultimoSync ? `sincronizado ${tempoDesde(relogio.ultimoSync)}` : 'ainda sem sincronizar'}` : 'Parear seu smartwatch'}
         onPress={() => router.push('/relogio')}
       />
       <Item

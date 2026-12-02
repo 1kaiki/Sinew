@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 
 import { Button, Input, Row, Segmented, T } from '@/components/ui';
 import { EXERCISES, MUSCLE_LABEL } from '@/data/exercises';

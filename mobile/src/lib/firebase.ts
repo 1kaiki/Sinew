@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import * as FirebaseAuth from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 import { getFunctions } from 'firebase/functions';
 import { Platform } from 'react-native';
 
@@ -42,6 +42,22 @@ function createAuth() {
   }
 }
 
+/**
+ * Na web (versão "Adicionar à Tela de Início"), o Firestore guarda tudo no
+ * IndexedDB do navegador: abre sem sinal e as escritas feitas offline não se
+ * perdem se a aba fechar. No celular nativo o SDK web não tem esse armazenamento
+ * e fica na memória (a cópia de lib/offline.ts cobre a abertura sem sinal).
+ */
+function createDb() {
+  if (Platform.OS !== 'web' || !isFirebaseConfigured) return getFirestore(app);
+  try {
+    return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+  } catch {
+    // Já iniciado (fast refresh) ou navegador sem IndexedDB.
+    return getFirestore(app);
+  }
+}
+
 export const auth = createAuth();
-export const db = getFirestore(app);
+export const db = createDb();
 export const functions = getFunctions(app, process.env.EXPO_PUBLIC_FUNCTIONS_REGION ?? 'southamerica-east1');

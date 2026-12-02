@@ -5,6 +5,8 @@ build/
 functions/lib/
 watch/dist/
 mobile/.expo/
+.expo/
+.firebase/
 mobile/web-build/
 mobile/ios/
 mobile/android/

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 
 import { BodyPair, Legend } from '@/components/BodyMap';
 import { ExercisePicker } from '@/components/ExercisePicker';

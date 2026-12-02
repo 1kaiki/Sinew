@@ -14,7 +14,7 @@
     "android": {
       "package": "com.kaiki.sinew",
       "adaptiveIcon": {
-        "backgroundColor": "#F5F5F3",
+        "backgroundColor": "#2F5BFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -22,9 +22,24 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Sinew",
+      "shortName": "Sinew",
+      "themeColor": "#0E1424",
+      "backgroundColor": "#2F5BFF"
     },
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 140,
+          "resizeMode": "contain",
+          "backgroundColor": "#2F5BFF"
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": false
     }

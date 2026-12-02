@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import Body, { type ExtendedBodyPart } from 'react-native-body-highlighter';
 
 import { withBase } from '@/components/BodyMap';
@@ -159,7 +160,7 @@ export default function Onboarding() {
         <View style={{ gap: space.xl, marginTop: space.md }}>
           <Ponto icon="accessibility-outline" titulo="O corpo ganha cor com o treino" texto={`Cada músculo é pintado pelas séries válidas da semana. A faixa ideal é de ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max}, segundo meta-análises.`} />
           <Ponto icon="sparkles-outline" titulo="O coach só fala com fonte" texto="As respostas da IA se apoiam em estudos e nos seus treinos, e mostram de onde veio cada recomendação. Nada muda no treino sem você aprovar." />
-          <Ponto icon="watch-outline" titulo="Relógio é opcional" texto="Dá pra treinar pelo celular. Com o Amazfit pareado, os treinos vão pro pulso e voltam sozinhos." />
+          <Ponto icon="watch-outline" titulo="Relógio é opcional" texto="Dá pra treinar pelo celular. Com o smartwatch pareado, os treinos vão pro pulso e voltam sozinhos." />
         </View>
       )}
 

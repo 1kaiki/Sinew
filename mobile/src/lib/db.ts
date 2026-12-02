@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 
 import { demoStore, DEMO } from './demo';
 import { db } from './firebase';
+import { gravarCache, lerCache } from './offline';
 import type { Division } from './templates';
 import type {
   BodyMetric,
@@ -185,11 +186,51 @@ function useCollection<T>(
   useEffect(() => {
     if (!uid) return;
     if (DEMO) return demoStore.subscribe(() => setItems(demoStore.list(name, order, max) as T[]));
-    const q = query(sub(uid, name), orderBy(order.field, order.dir), limit(max));
-    return onSnapshot(q, (snap) => {
-      setItems(snap.docs.map((d) => ({ id: d.id, ...(d.data() as DocumentData) }) as T));
+    // Sem sinal, o Firestore do celular começa vazio (só guarda em memória).
+    // Até chegar a primeira resposta do servidor, a lista é a cópia salva no
+    // aparelho (lib/offline.ts) com as mudanças feitas agora por cima.
+    const nomeCache = `${name}:${order.field}:${order.dir}:${max}`;
+    let vivo = true;
+    let doServidor = false;
+    let base = new Map<string, T>();
+    let ultimoLocal: T[] | null = null;
+    const ordenar = (lista: T[]) => {
+      const campo = (x: T) => (order.field === '__name__' ? (x as { id: string }).id : (x as Record<string, unknown>)[order.field]) as string | number;
+      const sinal = order.dir === 'asc' ? 1 : -1;
+      return [...lista].sort((a, b) => (campo(a) > campo(b) ? sinal : campo(a) < campo(b) ? -sinal : 0)).slice(0, max);
+    };
+    const mostrarComBase = (local: T[]) => {
+      const m = new Map(base);
+      for (const x of local) m.set((x as { id: string }).id, x);
+      setItems(ordenar([...m.values()]));
+    };
+    lerCache<T[]>(uid, nomeCache).then((cache) => {
+      if (!vivo || doServidor || !cache) return;
+      base = new Map(cache.map((x) => [(x as { id: string }).id, x]));
+      mostrarComBase(ultimoLocal ?? []);
       setLoading(false);
     });
+    const q = query(sub(uid, name), orderBy(order.field, order.dir), limit(max));
+    const parar = onSnapshot(q, (snap) => {
+      const lista = snap.docs.map((d) => ({ id: d.id, ...(d.data() as DocumentData) }) as T);
+      if (!snap.metadata.fromCache) {
+        doServidor = true;
+        setItems(lista);
+        void gravarCache(uid, nomeCache, lista);
+      } else if (doServidor) {
+        setItems(lista);
+      } else {
+        // Ainda sem servidor: o que foi apagado agora sai da cópia também.
+        for (const ch of snap.docChanges()) if (ch.type === 'removed') base.delete(ch.doc.id);
+        ultimoLocal = lista;
+        mostrarComBase(lista);
+      }
+      setLoading(false);
+    });
+    return () => {
+      vivo = false;
+      parar();
+    };
     // `order` é sempre um literal estável por chamada; dependemos dos campos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, name, order.field, order.dir, max]);
@@ -220,26 +261,62 @@ export interface Device {
 }
 export const useDevices = (uid?: string) => useCollection<Device>(uid, 'devices', { field: 'pareadoEm', dir: 'desc' }, 5);
 
-export function useDietPlan(uid?: string) {
-  const [plan, setPlan] = useState<DietPlan | null>(DEMO ? demoStore.diet() : null);
+/**
+ * Escuta um documento em tempo real. Sem sinal e sem resposta do servidor
+ * ainda, usa a cópia salva no aparelho (lib/offline.ts).
+ */
+function useDocComCache<T>(uid: string | undefined, nomeCache: string, caminho: () => ReturnType<typeof doc>, ler: (d: DocumentData) => T) {
+  const [valor, setValor] = useState<T | null>(null);
   useEffect(() => {
     if (!uid) return;
-    if (DEMO) return demoStore.subscribe(() => setPlan(demoStore.diet()));
-    return onSnapshot(doc(db, 'users', uid, 'diet', 'current'), (s) => setPlan(s.exists() ? (s.data() as DietPlan) : null));
-  }, [uid]);
-  return plan;
+    // Trocou o documento (ex.: outro dia do diário): não mostra o anterior.
+    setValor(null);
+    let vivo = true;
+    let recebeu = false;
+    lerCache<T>(uid, nomeCache).then((c) => {
+      if (vivo && !recebeu && c) setValor(c);
+    });
+    const parar = onSnapshot(caminho(), (s) => {
+      // Vazio vindo só da memória (sem sinal) não apaga a cópia conhecida.
+      if (s.metadata.fromCache && !s.exists() && !recebeu) return;
+      recebeu = true;
+      const v = s.exists() ? ler(s.data()) : null;
+      setValor(v);
+      if (!s.metadata.fromCache) void gravarCache(uid, nomeCache, v);
+    });
+    return () => {
+      vivo = false;
+      parar();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, nomeCache]);
+  return valor;
+}
+
+export function useDietPlan(uid?: string) {
+  const [demo, setDemo] = useState<DietPlan | null>(DEMO ? demoStore.diet() : null);
+  useEffect(() => {
+    if (DEMO) return demoStore.subscribe(() => setDemo(demoStore.diet()));
+  }, []);
+  const real = useDocComCache<DietPlan>(DEMO ? undefined : uid, 'diet', () => doc(db, 'users', uid!, 'diet', 'current'), (d) => d as DietPlan);
+  return DEMO ? demo : real;
 }
 
 /** Diário de um dia, em tempo real. */
 export function useFoodLog(uid: string | undefined, dia: string) {
-  const [itens, setItens] = useState<FoodLogItem[]>(DEMO ? demoStore.foodLog(dia) : []);
+  const [demo, setDemo] = useState<FoodLogItem[]>(DEMO ? demoStore.foodLog(dia) : []);
   useEffect(() => {
-    if (!uid) return;
-    if (DEMO) {
-      setItens(demoStore.foodLog(dia));
-      return demoStore.subscribe(() => setItens(demoStore.foodLog(dia)));
-    }
-    return onSnapshot(doc(sub(uid, 'foodLog'), dia), (s) => setItens(s.exists() ? ((s.data().itens as FoodLogItem[]) ?? []) : []));
-  }, [uid, dia]);
-  return itens;
+    if (!DEMO) return;
+    setDemo(demoStore.foodLog(dia));
+    return demoStore.subscribe(() => setDemo(demoStore.foodLog(dia)));
+  }, [dia]);
+  // Com a cópia local, anotar um alimento sem sinal não apaga o que já estava
+  // anotado no dia (saveFoodLog grava a lista inteira).
+  const real = useDocComCache<FoodLogItem[]>(
+    DEMO ? undefined : uid,
+    `foodLog:${dia}`,
+    () => doc(sub(uid!, 'foodLog'), dia),
+    (d) => (d.itens as FoodLogItem[]) ?? [],
+  );
+  return DEMO ? demo : (real ?? []);
 }

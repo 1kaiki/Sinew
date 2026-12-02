@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!-- viewport-fit=cover: ocupa a tela toda no iPhone (a SafeArea do app cuida do entalhe). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+
+    <!-- "Adicionar à Tela de Início" no iPhone: abre em tela cheia, como app. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Sinew" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- Estilo recomendado pelo react-native-web: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background-color: #f4f5f7;
+      }
+      body {
+        overflow: hidden;
+        /* Sem o "puxa e estica" da página nem zoom com toque duplo. */
+        overscroll-behavior: none;
+        touch-action: manipulation;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* Aberto pela tela de início do iPhone: com a barra de status
+         "black-translucent", height: 100% fica mais curto que a tela (falta a
+         altura da barra de status) e sobra uma faixa embaixo. Sem barras do
+         Safari, 100vh é a tela inteira. */
+      @media all and (display-mode: standalone) {
+        html,
+        body,
+        #root {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>O Sinew precisa de JavaScript ligado.</noscript>
+    <div id="root"></div>
+    <script>
+      // Atualização na hora: quando o app volta para a frente (ou a cada 5 min
+      // aberto), compara a versão publicada com a que está rodando. Se mudou,
+      // recarrega. O treino em andamento fica salvo a cada série (lib/pending.ts),
+      // então recarregar não perde nada.
+      (function () {
+        if (location.hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)) return;
+        var versao = function (html) {
+          var m = html.match(/entry-([a-f0-9]+)\.js/);
+          return m ? m[1] : null;
+        };
+        var atual = null; // lida na primeira conferência: as tags do app vêm depois deste script
+        var conferindo = false;
+        function conferir() {
+          if (!atual) {
+            var tag = document.querySelector('script[src*="/entry-"]');
+            atual = tag ? versao(tag.getAttribute('src')) : null;
+          }
+          if (!atual || conferindo || document.visibilityState !== 'visible') return;
+          conferindo = true;
+          fetch('/index.html', { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.text() : ''; })
+            .then(function (html) {
+              var nova = versao(html);
+              if (nova && nova !== atual) location.reload();
+            })
+            .catch(function () {})
+            .then(function () { conferindo = false; });
+        }
+        document.addEventListener('visibilitychange', conferir);
+        window.addEventListener('pageshow', conferir);
+        setInterval(conferir, 5 * 60 * 1000);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { useState } from 'react';
-import { Alert, Share } from 'react-native';
+import { Share } from 'react-native';
+import { Alert } from '@/lib/alert';
 
 import { BackHeader, Button, Card, Screen, T } from '@/components/ui';
 import { deleteAccount, exportMyData } from '@/lib/api';

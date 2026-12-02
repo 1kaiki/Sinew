@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BodyPair } from '@/components/BodyMap';
@@ -123,6 +124,8 @@ export default function Coach() {
   const resumo = useMemo(() => summarizeRegions(sessions), [sessions]);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
+  // A pergunta só é gravada junto com a resposta (coachChat); até lá aparece daqui.
+  const [pendente, setPendente] = useState('');
   const [erro, setErro] = useState('');
   const scroll = useRef<ScrollViewInstance>(null);
 
@@ -137,15 +140,17 @@ export default function Coach() {
     setTexto('');
     setErro('');
     setEnviando(true);
+    setPendente(msg);
     try {
-      // A função salva a pergunta e a resposta em coachMessages; a lista
-      // atualiza sozinha pelo listener do Firestore.
+      // A função salva a pergunta e a resposta juntas em coachMessages; a
+      // lista atualiza sozinha pelo listener do Firestore.
       await askCoach(msg);
     } catch (e) {
       setErro(String((e as Error).message ?? e));
       setTexto(msg);
     } finally {
       setEnviando(false);
+      setPendente('');
     }
   }
 
@@ -209,6 +214,11 @@ export default function Coach() {
               </View>
             );
           })}
+          {pendente ? (
+            <View style={{ alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: c.accent, borderRadius: radius.lg, borderBottomRightRadius: 6, paddingHorizontal: space.lg, paddingVertical: space.md, opacity: 0.7 }}>
+              <T tone="onAccent" style={{ fontSize: 17 }}>{pendente}</T>
+            </View>
+          ) : null}
           {enviando ? <T muted>Lendo seus treinos…</T> : null}
           {erro ? <T variant="small" tone="bad">{erro}</T> : null}
         </ScrollView>

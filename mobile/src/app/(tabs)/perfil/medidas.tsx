@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
+import { Alert } from '@/lib/alert';
 
 import { LineChart } from '@/components/LineChart';
 import { BackHeader, Button, Card, Divider, Input, Row, Screen, Stage, T } from '@/components/ui';

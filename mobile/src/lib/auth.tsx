@@ -10,6 +10,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { DEMO, demoStore } from './demo';
 import { auth, db } from './firebase';
+import { gravarCache, lerCache, limparCache } from './offline';
 import type { Profile } from './types';
 
 interface AuthState {
@@ -73,14 +74,41 @@ function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) return;
     setLoading(true);
-    return onSnapshot(
+    let vivo = true;
+    let doServidor = false;
+    // Sem sinal, o Firestore do celular não tem o perfil na memória e diria
+    // "não existe", mandando a pessoa para o cadastro. A cópia salva no
+    // aparelho (lib/offline.ts) segura até o servidor responder.
+    lerCache<Profile>(user.uid, 'perfil').then((p) => {
+      if (!vivo || doServidor || !p) return;
+      setProfile(p);
+      setLoading(false);
+    });
+    const parar = onSnapshot(
       doc(db, 'users', user.uid),
       (snap) => {
-        setProfile(snap.exists() ? (snap.data() as Profile) : null);
+        if (snap.metadata.fromCache && !snap.exists() && !doServidor) {
+          // Offline e sem nada na memória: espera a cópia local ou o servidor.
+          lerCache<Profile>(user.uid, 'perfil').then((p) => {
+            if (vivo && !doServidor) {
+              setProfile(p);
+              setLoading(false);
+            }
+          });
+          return;
+        }
+        if (!snap.metadata.fromCache) doServidor = true;
+        const p = snap.exists() ? (snap.data() as Profile) : null;
+        setProfile(p);
         setLoading(false);
+        if (!snap.metadata.fromCache) void gravarCache(user.uid, 'perfil', p);
       },
       () => setLoading(false),
     );
+    return () => {
+      vivo = false;
+      parar();
+    };
   }, [user]);
 
   const value: AuthState = {
@@ -93,7 +121,10 @@ function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     signUp: async (email, senha) => {
       await createUserWithEmailAndPassword(auth, email.trim(), senha);
     },
-    logout: () => signOut(auth),
+    logout: async () => {
+      await limparCache();
+      await signOut(auth);
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

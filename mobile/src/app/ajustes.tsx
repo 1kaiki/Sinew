@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
+import { Alert } from '@/lib/alert';
 
 import { BackHeader, Button, Card, Input, Row, Screen, Segmented, Stepper, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';

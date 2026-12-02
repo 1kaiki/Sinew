@@ -5,6 +5,7 @@ import Body, { type ExtendedBodyPart } from 'react-native-body-highlighter';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { withBase } from '@/components/BodyMap';
+import { Logo } from '@/components/Logo';
 import { Button, Input, ScreenStatusBar, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { auth } from '@/lib/firebase';
@@ -85,7 +86,7 @@ export default function Login() {
           </View>
 
           <View style={{ gap: space.xs }}>
-            <T variant="hero" tone="stage">Sinew</T>
+            <Logo altura={44} clara />
             <T tone="stageMuted" style={{ fontSize: 17 }}>Treino no pulso. Evolução que você enxerga.</T>
           </View>
 
