@@ -15,6 +15,20 @@ export function ai() {
   return client;
 }
 
+/**
+ * Erros em que a API não respondeu (conexão, chave, limite, pedido recusado
+ * antes de gerar). Só nesses casos nada foi cobrado, então só neles o uso do
+ * limite diário volta. Se a IA respondeu (mesmo recusando, cortando ou com
+ * formato errado), a chamada foi paga e conta no limite: senão daria para
+ * repetir sem gastar o limite.
+ */
+const SEM_COBRANCA = new WeakSet<object>();
+
+/** true se o erro aconteceu antes de a API gerar qualquer coisa (nada cobrado). */
+export function semCobranca(e: unknown): boolean {
+  return typeof e === 'object' && e !== null && SEM_COBRANCA.has(e);
+}
+
 /** Schema JSON aceito pela saída estruturada da API. */
 export type JsonSchema = Record<string, unknown>;
 
@@ -51,7 +65,9 @@ export async function structured<T>(opts: {
       fallbacks: 'default',
     });
   } catch (e) {
-    throw traduzErro(e);
+    const erro = traduzErro(e);
+    SEM_COBRANCA.add(erro);
+    throw erro;
   }
   if (res.stop_reason === 'refusal') {
     throw new HttpsError('failed-precondition', 'A IA não quis responder essa. Tente perguntar de outro jeito.');

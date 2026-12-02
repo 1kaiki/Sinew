@@ -2,7 +2,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { consumirLimite, devolverLimite } from './limits';
-import { ANTHROPIC_API_KEY, structured } from './ai';
+import { ANTHROPIC_API_KEY, semCobranca, structured } from './ai';
 import { EVIDENCE, EVIDENCE_IDS } from './data/evidence';
 import { EXERCISES, MUSCLE_LABEL } from './data/exercises';
 import { normalizeProposal, type RawProposal } from './proposal';
@@ -172,8 +172,9 @@ export const coachChat = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 
       throw new HttpsError('internal', 'A IA respondeu vazio. Tente de novo.');
     }
   } catch (e) {
-    // Falhou: a pergunta não conta no limite do dia e não fica sem resposta na conversa.
-    await devolverLimite(limiteRef, 'coach');
+    // Falhou: a pergunta não fica sem resposta na conversa. O limite do dia só
+    // volta se a API não chegou a responder (nada foi cobrado).
+    if (semCobranca(e)) await devolverLimite(limiteRef, 'coach');
     throw e instanceof HttpsError ? e : new HttpsError('internal', 'O coach não conseguiu responder. Tente de novo.');
   }
 

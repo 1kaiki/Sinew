@@ -5,12 +5,14 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { clearIndexedDbPersistence, doc, onSnapshot, terminate, waitForPendingWrites } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 import { DEMO, demoStore } from './demo';
 import { auth, db } from './firebase';
 import { gravarCache, lerCache, limparCache } from './offline';
+import { clearPending } from './pending';
 import type { Profile } from './types';
 
 interface AuthState {
@@ -121,13 +123,33 @@ function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     signUp: async (email, senha) => {
       await createUserWithEmailAndPassword(auth, email.trim(), senha);
     },
-    logout: async () => {
-      await limparCache();
-      await signOut(auth);
-    },
+    logout: sair,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/**
+ * Sair da conta sem deixar dados no aparelho (o próximo a usar não vê nada):
+ * apaga as cópias locais e o treino em andamento e, na web, o banco que o
+ * Firestore guarda no navegador (IndexedDB). Antes, espera até 3 s para subir
+ * o que foi anotado sem sinal.
+ */
+async function sair() {
+  await Promise.race([waitForPendingWrites(db).catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))]);
+  await limparCache();
+  await clearPending();
+  await signOut(auth);
+  if (Platform.OS === 'web') {
+    try {
+      await terminate(db);
+      await clearIndexedDbPersistence(db);
+    } catch {
+      // Navegador sem IndexedDB: não havia nada guardado.
+    }
+    // O Firestore encerrado não volta; recarregar cria um novo, já vazio.
+    window.location.reload();
+  }
 }
 
 export function useAuth() {

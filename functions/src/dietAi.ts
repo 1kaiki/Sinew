@@ -1,6 +1,6 @@
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
-import { ANTHROPIC_API_KEY, structured } from './ai';
+import { ANTHROPIC_API_KEY, semCobranca, structured } from './ai';
 import { computeDiet, mealNames, MIN_DIET_AGE } from './diet';
 import { consumirLimite, devolverLimite } from './limits';
 import { FOODS, findFood } from './data/taco';
@@ -224,8 +224,8 @@ Restrições: ${plan.restricoes || 'nenhuma'}.`,
     refeicoes = build(limpar(raw), plan);
     if (refeicoes.length === 0) throw new HttpsError('internal', 'A IA não montou nenhuma refeição. Tente de novo.');
   } catch (e) {
-    // Falhou: o cardápio não conta no limite do dia.
-    await devolverLimite(limiteRef, 'dieta');
+    // Falhou: o limite do dia só volta se a API não chegou a responder (nada foi cobrado).
+    if (semCobranca(e)) await devolverLimite(limiteRef, 'dieta');
     throw e instanceof HttpsError ? e : new HttpsError('internal', 'Não deu pra montar o cardápio. Tente de novo.');
   }
   const totais = sum(refeicoes);
