@@ -26,6 +26,8 @@ App Sinew (Expo) ─────────────────── Fireb
 
 ## Rodando
 
+Para colocar no ar e usar no dia a dia (Firebase, iPhone, relógio), siga o passo a passo em `docs/publicar.md`. As seções abaixo são para desenvolver.
+
 ### 1. Relógio (dá pra usar antes de tudo)
 
 ```bash
@@ -67,18 +69,26 @@ npm install
 npx expo start
 ```
 
-Abra com o Expo Go ou um development build.
+No iPhone, o Expo Go da App Store não abre o projeto (ele para no SDK 54 e o Sinew usa o SDK 58). Para desenvolver, use o navegador (tecla `w` no `expo start`) ou um development build (`npx eas-cli@latest build --profile development`, precisa da conta Apple Developer).
 
 Para ver o app sem Firebase, com dados de exemplo (nada é salvo):
 
 ```bash
-EXPO_PUBLIC_DEMO=1 npx expo start
+cd mobile && npm run demo     # funciona no PowerShell; no celular, abra http://IP-DO-PC:8081 na mesma rede Wi-Fi
 ```
+
+Versão web (é a que roda no iPhone pela tela de início; o `firebase deploy` já gera e publica):
+
+```bash
+cd mobile && npm run build:web    # sai em mobile/dist
+```
+
+A logo em vetor fica em `mobile/assets/marca/` (SVG e `logo.json`). Ícones do app, da web e do relógio e a tela de abertura saem de `mobile/scripts/gerar-icones.js` (`npm run icones`).
 
 ### Testes
 
 ```bash
-cd mobile && npm test        # contas: dieta, volume, 1RM, mapa do corpo, cópias app x backend
+cd mobile && npm test        # contas: dieta, volume, 1RM, mapa do corpo, cópias app x backend, regras do backend
 cd mobile && npx tsc --noEmit
 cd functions && npm run build
 ```
@@ -89,5 +99,6 @@ App Sinew → Perfil → Parear relógio → gerar código → app Zepp → Sine
 
 ## Documentação
 
+- `docs/publicar.md`: passo a passo para colocar no ar (Firebase, iPhone, relógio)
 - `docs/spec.md`: funcionalidades, IA, modelo de dados e roadmap
 - `docs/design.md`: direções visuais e tokens

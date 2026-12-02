@@ -90,20 +90,29 @@ Tudo por fórmula com fonte (detalhes em `docs/evidencias.md`):
 | `exportMyData` | callable | Exporta todos os dados do usuário |
 | `deleteAccount` | callable | Apaga a conta e todos os dados |
 | `createPairCode` | callable | Código de 6 dígitos (10 min) |
+| `unpairDevice` | callable | Desliga um relógio pareado (o token para de valer) |
 | `pairDevice` | HTTP POST | Side Service troca código por token |
 | `watchRoutines` | HTTP GET | Relógio busca os treinos |
 | `watchSession` | HTTP POST | Relógio envia sessão (idempotente por `localId`) |
-| `onSessionCreated` | trigger | Atualiza `stats` semanais |
+| `onSessionWritten` | trigger | Atualiza `stats` semanais: soma ao criar, desconta ao apagar, troca ao editar |
+
+As functions de IA (`coachChat`, `dietSuggest`) pedem a resposta em JSON pela saída estruturada da API (os modelos atuais recusam tool_choice forçado), guardam em cache o system (base de evidências e lista da TACO) e devolvem o uso do limite diário quando a IA falha. A pergunta ao coach só é gravada junto com a resposta.
+
+## Uso offline
+
+- Relógio: sessões em fila no aparelho até o celular estar perto.
+- Celular: o treino em andamento fica salvo a cada série (`lib/pending.ts`); perfil, listas, dieta e diário têm cópia local (`lib/offline.ts`), então o app abre sem sinal com os últimos dados. Na web, o Firestore também guarda tudo no IndexedDB.
 
 ## Roadmap
 
 1. Fundação: repositório, documento, design, estrutura. ✅
-2. Relógio sozinho com os 5 treinos. ✅ (validar no simulador e no Bip 6)
-3. Sincronização: Firebase, login, pareamento, Side Service. Código pronto, falta configurar o projeto.
-4. App no celular: onboarding, editor, histórico, corpo, visual novo (telas 01 a 19). Código pronto, testado no modo demonstração.
+2. Relógio sozinho com os 5 treinos. ✅ (`zeus build` passa; validar no simulador e no Bip 6)
+3. Sincronização: Firebase, login, pareamento (e desparear), Side Service. Código pronto, falta configurar o projeto (`docs/publicar.md`).
+4. App no celular: onboarding, editor, histórico, corpo, visual novo (telas 01 a 19), ícone e tela de abertura. Código pronto, testado no modo demonstração, inclusive a versão web.
 5. Coach de treino. Código pronto, falta a chave da API.
 6. Dieta. Código pronto.
-7. Abrir para outras pessoas: login Google/Apple, APK, TestFlight, loja Zepp, limites de IA por plano.
+7. Uso pessoal: versão web no iPhone (Firebase Hosting) + relógio por `zeus preview`. Passo a passo em `docs/publicar.md`.
+8. Abrir para outras pessoas: login Google/Apple, App Check, validação de dados nas regras, política de privacidade, App Store/Play Store, loja Zepp, limites de IA por plano.
 
 ## Em aberto
 
