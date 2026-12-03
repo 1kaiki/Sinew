@@ -19,6 +19,7 @@ import { clearPending, loadPending, savePending } from '@/lib/pending';
 import { estimate1RM, MAX_REPS_FOR_1RM } from '@/lib/stats';
 import type { Session, SessionSet } from '@/lib/types';
 import { plan } from '@/lib/workout';
+import { ultimaVez } from '@/lib/routines';
 import { body, c, radius, space } from '@/theme/tokens';
 
 // Treino pelo celular (telas 02, 03 e 04): o mesmo fluxo do relógio.
@@ -242,11 +243,15 @@ export default function Treinar() {
   useEffect(() => {
     if (!passo) return;
     const ja = feitas[i];
-    setCarga(ja?.cargaKg ?? passo.ex.cargaAlvoKg);
-    setReps(ja?.reps ?? passo.ex.repsAlvo);
-    // Só depende do passo: ao trocar de série, carrega a meta (ou o que já foi feito).
+    // Sem série feita agora: repete a última vez desse exercício (em qualquer
+    // treino, na mesma posição); se nunca fez, usa a meta do treino.
+    const posicao = passo.tipo === 'prep' ? passo.setIndex : passo.setIndex - passo.ex.seriesPrep;
+    const antes = ultimaVez(anteriores, passo.ex.exerciseId, passo.tipo, posicao);
+    setCarga(ja?.cargaKg ?? antes?.cargaKg ?? passo.ex.cargaAlvoKg);
+    setReps(ja?.reps ?? antes?.reps ?? passo.ex.repsAlvo);
+    // Depende do passo (ao trocar de série) e de quando o histórico chega do servidor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [passo, i]);
+  }, [passo, i, anteriores.length]);
 
   // Avisa 10 s antes e no fim do descanso, depois volta para "pronto".
   useEffect(() => {

@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
 import { deleteCustomExercise, deleteRoutine, saveCustomExercise, saveRoutine, useCustomExercises, useRoutines } from '@/lib/db';
 import { formatDuration, formatKg, slug } from '@/lib/format';
-import { copiaDeTreino } from '@/lib/routines';
+import { aplicarPadrao, copiaDeTreino, mesmoPadrao, padraoEmOutroTreino } from '@/lib/routines';
 import type { Exercise, MuscleGroup, Routine, RoutineExercise } from '@/lib/types';
 import { body, c, radius, space, type } from '@/theme/tokens';
 
@@ -36,6 +36,23 @@ function Campo({ label, children }: { label: string; children: ReactNode }) {
 
 const menos = (v: number, step: number, min = 0) => Math.max(min, +(v - step).toFixed(2));
 const mais = (v: number, step: number) => +(v + step).toFixed(2);
+
+/** Aviso no cartão aberto quando o mesmo exercício está em outro treino. */
+function PadraoOutroTreino({ ex, outro, onUsar }: { ex: RoutineExercise; outro?: { treino: Routine; ex: RoutineExercise }; onUsar: (m: RoutineExercise) => void }) {
+  if (!outro) return null;
+  const igual = mesmoPadrao(ex, outro.ex);
+  const m = outro.ex;
+  return (
+    <Row style={{ backgroundColor: c.accentSoft, borderRadius: radius.lg, paddingVertical: space.sm, paddingHorizontal: space.md, gap: space.sm }}>
+      <Ionicons name={igual ? 'link' : 'git-compare-outline'} size={18} color={c.accent} />
+      <View style={{ flex: 1 }}>
+        <T variant="small" style={{ fontWeight: '600' }}>{igual ? `Mesmo padrão do ${outro.treino.nome}` : `No ${outro.treino.nome}`}</T>
+        {igual ? null : <T variant="small" muted>{`${m.seriesPrep}+${m.seriesValidas} séries · ${formatKg(m.cargaAlvoKg)} × ${m.repsAlvo}`}</T>}
+      </View>
+      {igual ? null : <Button small title="Usar o mesmo" onPress={() => onUsar(m)} />}
+    </Row>
+  );
+}
 
 export default function EditRoutine() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -165,6 +182,7 @@ export default function EditRoutine() {
                 />
               </Row>
             </Row>
+            <PadraoOutroTreino ex={e} outro={padraoEmOutroTreino(routines, routine.id, e.exerciseId)} onUsar={(m) => update(i, aplicarPadrao(e, m))} />
             <Row style={{ alignItems: 'flex-start' }}>
               <Campo label="Aquecimento">
                 <Stepper value={String(e.seriesPrep)} onMinus={() => update(i, { seriesPrep: menos(e.seriesPrep, 1) })} onPlus={() => update(i, { seriesPrep: mais(e.seriesPrep, 1) })} />
@@ -250,9 +268,7 @@ export default function EditRoutine() {
         onClose={() => setPicker(false)}
         onPick={(ex) => {
           setPicker(false);
-          const exercicios = [
-            ...routine.exercicios,
-            {
+          const base: RoutineExercise = {
               exerciseId: ex.id,
               nome: ex.nome,
               grupo: ex.grupo,
@@ -262,8 +278,10 @@ export default function EditRoutine() {
               descansoValidaSeg: profile?.descansoValidaSeg ?? DESCANSO_VALIDA_PADRAO,
               cargaAlvoKg: 0,
               repsAlvo: profile?.repsPadrao ?? 10,
-            },
-          ];
+          };
+          // Já está em outro treino: começa com as mesmas séries, carga e reps de lá.
+          const outro = padraoEmOutroTreino(routines, routine.id, ex.id);
+          const exercicios = [...routine.exercicios, outro ? aplicarPadrao(base, outro.ex) : base];
           setRoutine({ ...routine, exercicios });
           setAberto(exercicios.length - 1);
         }}
