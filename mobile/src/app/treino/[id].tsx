@@ -246,6 +246,7 @@ export default function EditRoutine() {
       <ExercisePicker
         visible={picker}
         proprios={proprios}
+        jaNoTreino={routine.exercicios.map((x) => x.exerciseId)}
         onCriar={(ex) => user && saveCustomExercise(user.uid, ex).catch(() => {})}
         onApagar={(id) => user && deleteCustomExercise(user.uid, id).catch(() => {})}
         onClose={() => setPicker(false)}

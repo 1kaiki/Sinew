@@ -341,6 +341,7 @@ export default function Montar() {
           <ExercisePicker
             visible={pickerDia !== null}
             proprios={proprios}
+            jaNoTreino={pickerDia !== null ? meusDias[pickerDia]?.exercicios ?? [] : []}
             onCriar={(ex) => user && saveCustomExercise(user.uid, ex).catch(() => {})}
             onApagar={(id) => user && deleteCustomExercise(user.uid, id).catch(() => {})}
             onClose={() => setPickerDia(null)}
