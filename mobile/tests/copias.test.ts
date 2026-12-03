@@ -36,7 +36,7 @@ describe('cópias app x backend', () => {
 
   it('toda fonte citada nos comentários existe na base', () => {
     const ids = new Set([...ler('mobile/src/data/evidence.ts').matchAll(/id: '([a-z0-9-]+)'/g)].map((m) => m[1]));
-    const citados = ['mobile/src/lib/stats.ts', 'mobile/src/lib/diet.ts', 'mobile/src/lib/body.ts', 'mobile/src/lib/templates.ts', 'mobile/src/app/treino/[id].tsx', 'mobile/src/app/ajustes.tsx', 'mobile/src/app/montar.tsx', 'mobile/src/app/(tabs)/perfil/dieta.tsx']
+    const citados = ['mobile/src/lib/stats.ts', 'mobile/src/lib/diet.ts', 'mobile/src/lib/body.ts', 'mobile/src/lib/templates.ts', 'mobile/src/app/treino/[id].tsx', 'mobile/src/lib/routines.ts', 'mobile/src/app/ajustes.tsx', 'mobile/src/app/montar.tsx', 'mobile/src/app/(tabs)/perfil/dieta.tsx']
       .flatMap((f) => [...ler(f).matchAll(/\(([a-z]+\d{4}-[a-z0-9-]+)\)/g)].map((m) => m[1]));
     expect(citados.length).toBeGreaterThan(5);
     for (const id of citados) expect(ids.has(id), id).toBe(true);

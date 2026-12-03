@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BodyPair, Legend } from '@/components/BodyMap';
+import { MelhoreTreino } from '@/components/MelhoreTreino';
 import { Header, Metric, Row, Screen, Segmented, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import {
@@ -179,6 +180,8 @@ export default function Corpo() {
           <T variant="heading" style={{ color: '#8FA6FF' }}>Ver detalhes e montar plano →</T>
         </Pressable>
       </View>
+
+      {m === 'plano' ? <MelhoreTreino uid={user?.uid} profile={profile} routines={routines} max={2} /> : null}
 
       <T tone="stageMuted" center>
         {semTreinoFeito ? 'Depois do primeiro treino o corpo começa a ganhar cor.' : 'Toque em qualquer músculo pra ver os números dele'}

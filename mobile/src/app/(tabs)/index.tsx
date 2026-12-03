@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BodyPair } from '@/components/BodyMap';
+import { MelhoreTreino } from '@/components/MelhoreTreino';
 import { Button, Card, Metric, Row, Screen, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { routineParts, summarizeRegions } from '@/lib/body';
@@ -161,6 +162,8 @@ export default function Home() {
           ))}
         </Row>
       </Card>
+
+      <MelhoreTreino uid={user?.uid} profile={profile} routines={routines} />
 
       {ultima ? (
         <Card onPress={() => router.push(`/treinos/sessao/${ultima.id}`)} style={{ gap: space.md }}>

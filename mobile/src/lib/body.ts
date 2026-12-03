@@ -12,7 +12,7 @@ import {
   type ExerciseProgress,
   type GroupStatus,
 } from './stats';
-import type { MuscleGroup, Routine, RoutineExercise, Session, SessionSet } from './types';
+import type { Exercise, MuscleGroup, Routine, RoutineExercise, Session, SessionSet } from './types';
 
 // Mapa do corpo: junta os grupos musculares do app nas regiões que a
 // biblioteca react-native-body-highlighter desenha (docs/design.md).
@@ -296,4 +296,58 @@ export function plannedLoad(routines: Routine[], region: Region) {
     cargaTotal({ cargaKg: x.ex.cargaAlvoKg, porLado: x.ex.cargaPorLado }) > cargaTotal({ cargaKg: a.ex.cargaAlvoKg, porLado: a.ex.cargaPorLado }) ? x : a,
   );
   return { cargaKg: top.ex.cargaAlvoKg, porLado: !!top.ex.cargaPorLado, reps: top.ex.repsAlvo, nome: top.ex.nome };
+}
+
+// ---------- "Melhore seu treino" (sugestões pelo treino salvo, sem IA) ----------
+
+export interface Sugestao {
+  region: Region;
+  seriesPorSemana: number;
+  /** falta: 0 séries; abaixo: menos de 10; acima: mais de 20. */
+  tipo: 'falta' | 'abaixo' | 'acima';
+  /** Ids da base que sustentam o aviso. */
+  fontes: string[];
+  /** Exercícios da biblioteca para esse músculo que ainda não estão no treino. */
+  exercicios: Exercise[];
+  /** Treino onde colocar (REGRA DO APP, veja treinoParaAdicionar). */
+  treino?: Routine;
+}
+
+/**
+ * REGRA DO APP: onde adicionar um exercício para a região. Se algum treino já
+ * trabalha a região, vai nele (mantém o músculo no mesmo dia); senão, no treino
+ * com menos séries válidas.
+ */
+export function treinoParaAdicionar(routines: Routine[], region: Region): Routine | undefined {
+  const ja = routines.find((r) => r.exercicios.some((e) => region.grupos.includes(e.grupo)));
+  if (ja) return ja;
+  const series = (r: Routine) => r.exercicios.reduce((a, e) => a + e.seriesValidas, 0);
+  return [...routines].sort((a, b) => series(a) - series(b))[0];
+}
+
+/**
+ * Músculos fora da faixa de 10 a 20 séries válidas por semana no treino salvo
+ * (schoenfeld2017-volume, bazvalle2022-volume; acima de 20 o ganho extra tende
+ * a ser menor, pelland2026-volume). Ordem: os sem nenhuma série, depois os mais
+ * abaixo, depois os acima.
+ */
+export function sugestoesDoTreino(routines: Routine[], diasPorSemana: number, biblioteca: Exercise[]): Sugestao[] {
+  if (!routines.length) return [];
+  const noTreino = new Set(routines.flatMap((r) => r.exercicios.map((e) => e.exerciseId)));
+  const out: Sugestao[] = [];
+  for (const p of plannedSummaries(routines, diasPorSemana)) {
+    const s = p.seriesPorSemana;
+    const tipo = s === 0 ? 'falta' : s < WEEKLY_SETS_REF.min ? 'abaixo' : s > WEEKLY_SETS_REF.max ? 'acima' : null;
+    if (!tipo) continue;
+    out.push({
+      region: p.region,
+      seriesPorSemana: s,
+      tipo,
+      fontes: tipo === 'acima' ? ['bazvalle2022-volume', 'pelland2026-volume'] : ['schoenfeld2017-volume', 'bazvalle2022-volume'],
+      exercicios: tipo === 'acima' ? [] : biblioteca.filter((e) => p.region.grupos.includes(e.grupo) && !noTreino.has(e.id)).slice(0, 3),
+      treino: tipo === 'acima' ? undefined : treinoParaAdicionar(routines, p.region),
+    });
+  }
+  const ordem = { falta: 0, abaixo: 1, acima: 2 };
+  return out.sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || a.seriesPorSemana - b.seriesPorSemana);
 }

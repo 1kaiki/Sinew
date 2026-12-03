@@ -1,5 +1,5 @@
 import { slug } from './format';
-import type { Routine, RoutineExercise, Session, SetType } from './types';
+import type { Exercise, Profile, Routine, RoutineExercise, Session, SetType } from './types';
 
 /** O nome do treino aparece no relógio: cabe no máximo isso. */
 export const NOME_TREINO_MAX = 12;
@@ -71,4 +71,32 @@ export function ultimaVez(sessoes: Session[], exerciseId: string, tipo: SetType,
     return { cargaKg: x.cargaKg, reps: x.reps };
   }
   return undefined;
+}
+
+// ---------- exercício novo num treino ----------
+
+/** Descanso padrão da série válida: acima de 60 s (singer2024-descanso). */
+export const DESCANSO_VALIDA_PADRAO = 120;
+/** Descanso padrão do aquecimento. REGRA DO APP (o estudo trata de séries válidas). */
+export const DESCANSO_PREP_PADRAO = 60;
+
+/**
+ * Exercício pronto para entrar num treino: com as séries e o descanso que o
+ * usuário escolheu em Ajustes; se o mesmo exercício já está em outro treino,
+ * começa igual a ele.
+ */
+export function exercicioNovo(ex: Exercise, profile: Profile | null | undefined, todos: Routine[], routineId: string): RoutineExercise {
+  const base: RoutineExercise = {
+    exerciseId: ex.id,
+    nome: ex.nome,
+    grupo: ex.grupo,
+    seriesPrep: profile?.seriesPrepPadrao ?? 1,
+    seriesValidas: profile?.seriesValidasPadrao ?? 3,
+    descansoPrepSeg: profile?.descansoPrepSeg ?? DESCANSO_PREP_PADRAO,
+    descansoValidaSeg: profile?.descansoValidaSeg ?? DESCANSO_VALIDA_PADRAO,
+    cargaAlvoKg: 0,
+    repsAlvo: profile?.repsPadrao ?? 10,
+  };
+  const outro = padraoEmOutroTreino(todos, routineId, ex.id);
+  return outro ? aplicarPadrao(base, outro.ex) : base;
 }

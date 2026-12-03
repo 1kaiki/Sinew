@@ -117,3 +117,33 @@ describe('treino planejado no corpo', () => {
     expect(plannedLoad(rotinas, findRegion('quadriceps')!)).toMatchObject({ cargaKg: 40, porLado: true });
   });
 });
+
+import { EXERCISES as BIBLIOTECA } from '@/data/exercises';
+import { sugestoesDoTreino } from '@/lib/body';
+
+describe('Melhore seu treino', () => {
+  const ex = (exerciseId: string, grupo: string, seriesValidas: number) =>
+    ({ exerciseId, nome: exerciseId, grupo, seriesPrep: 0, seriesValidas, descansoPrepSeg: 60, descansoValidaSeg: 120, cargaAlvoKg: 0, repsAlvo: 10 }) as never;
+  const rotinas = [
+    { id: 'a', nome: 'A', ordem: 0, exercicios: [ex('supino-reto-barra', 'peito', 22), ex('cadeira-extensora', 'quadriceps', 3)] },
+    { id: 'b', nome: 'B', ordem: 1, exercicios: [ex('remada-curvada', 'costas', 6)] },
+  ] as unknown as Rotina[];
+  const s = sugestoesDoTreino(rotinas, 2, BIBLIOTECA);
+
+  it('aponta músculo sem série, abaixo e acima da faixa, nessa ordem', () => {
+    const tipos = s.map((x) => x.tipo);
+    expect(tipos.indexOf('falta')).toBeLessThan(tipos.indexOf('abaixo'));
+    expect(tipos.indexOf('abaixo')).toBeLessThan(tipos.indexOf('acima'));
+    expect(s.find((x) => x.region.id === 'peito')?.tipo).toBe('acima');
+    expect(s.find((x) => x.region.id === 'quadriceps')?.tipo).toBe('abaixo');
+    expect(s.find((x) => x.region.id === 'posterior-coxa')?.tipo).toBe('falta');
+  });
+
+  it('sugere exercícios fora do treino e o treino certo, sempre com fonte', () => {
+    const quad = s.find((x) => x.region.id === 'quadriceps')!;
+    expect(quad.treino?.id).toBe('a');
+    expect(quad.exercicios.length).toBeGreaterThan(0);
+    expect(quad.exercicios.some((e) => e.id === 'cadeira-extensora')).toBe(false);
+    expect(s.every((x) => x.fontes.length > 0)).toBe(true);
+  });
+});

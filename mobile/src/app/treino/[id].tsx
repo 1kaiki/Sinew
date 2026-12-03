@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
 import { deleteCustomExercise, deleteRoutine, saveCustomExercise, saveRoutine, useCustomExercises, useRoutines } from '@/lib/db';
 import { formatCarga, formatDuration, formatKg, slug } from '@/lib/format';
-import { aplicarPadrao, copiaDeTreino, mesmoPadrao, padraoEmOutroTreino } from '@/lib/routines';
+import { aplicarPadrao, copiaDeTreino, exercicioNovo, mesmoPadrao, padraoEmOutroTreino } from '@/lib/routines';
 import type { Exercise, MuscleGroup, Routine, RoutineExercise } from '@/lib/types';
 import { body, c, radius, space, type } from '@/theme/tokens';
 
@@ -20,10 +20,6 @@ import { body, c, radius, space, type } from '@/theme/tokens';
 // treino em branco. O corpo no topo mostra o que o treino trabalha e muda
 // conforme os exercícios.
 
-/** Descanso padrão da série válida: acima de 60 s (singer2024-descanso). */
-const DESCANSO_VALIDA_PADRAO = 120;
-/** Descanso padrão do aquecimento. REGRA DO APP (o estudo trata de séries válidas). */
-const DESCANSO_PREP_PADRAO = 60;
 
 function Campo({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -280,20 +276,8 @@ export default function EditRoutine() {
         onClose={() => setPicker(false)}
         onPick={(ex) => {
           setPicker(false);
-          const base: RoutineExercise = {
-              exerciseId: ex.id,
-              nome: ex.nome,
-              grupo: ex.grupo,
-              seriesPrep: profile?.seriesPrepPadrao ?? 1,
-              seriesValidas: profile?.seriesValidasPadrao ?? 3,
-              descansoPrepSeg: profile?.descansoPrepSeg ?? DESCANSO_PREP_PADRAO,
-              descansoValidaSeg: profile?.descansoValidaSeg ?? DESCANSO_VALIDA_PADRAO,
-              cargaAlvoKg: 0,
-              repsAlvo: profile?.repsPadrao ?? 10,
-          };
-          // Já está em outro treino: começa com as mesmas séries, carga e reps de lá.
-          const outro = padraoEmOutroTreino(routines, routine.id, ex.id);
-          const exercicios = [...routine.exercicios, outro ? aplicarPadrao(base, outro.ex) : base];
+          // Padrões do usuário; se já está em outro treino, começa igual a lá.
+          const exercicios = [...routine.exercicios, exercicioNovo(ex, profile, routines, routine.id)];
           setRoutine({ ...routine, exercicios });
           setAberto(exercicios.length - 1);
         }}
