@@ -38,7 +38,12 @@ REGRA PRINCIPAL: tudo o que você afirmar ou recomendar precisa estar apoiado na
 - Respostas curtas: "texto" com no máximo 5 frases.
 
 BASE DE EVIDÊNCIAS
-${BASE}`;
+${BASE}
+
+BIBLIOTECA DE EXERCÍCIOS (id | nome | grupo)
+${EXERCISES.map((e) => `${e.id} | ${e.nome} | ${e.grupo}`).join('\n')}`;
+// A biblioteca fica no system (igual em toda chamada, entra no cache) e não no
+// contexto do usuário: são mais de 200 exercícios.
 
 function contexto(profile: Profile | undefined, routines: Routine[], sessions: Session[]) {
   const grupos = summarizeGroups(sessions, 8)
@@ -62,7 +67,6 @@ function contexto(profile: Profile | undefined, routines: Routine[], sessions: S
           .join('; '),
     )
     .join('\n');
-  const biblioteca = EXERCISES.map((e) => `${e.id} | ${e.nome} | ${e.grupo}`).join('\n');
 
   return `PERFIL
 ${profile ? `${profile.sexo}, ${profile.alturaCm} cm, ${profile.pesoKg} kg, nível ${profile.nivel}, objetivo ${profile.objetivo}, ${profile.diasPorSemana} dias/semana` : 'sem perfil'}
@@ -74,10 +78,7 @@ ${treinos || 'nenhum'}
 ${grupos}
 
 EVOLUÇÃO DE CARGA (melhor série válida por sessão)
-${progresso || 'sem dados'}
-
-BIBLIOTECA DE EXERCÍCIOS (id | nome | grupo)
-${biblioteca}`;
+${progresso || 'sem dados'}`;
 }
 
 // Formato da resposta (saída estruturada). A API exige additionalProperties

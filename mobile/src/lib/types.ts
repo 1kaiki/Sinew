@@ -23,12 +23,14 @@ export type Level = 'iniciante' | 'intermediario' | 'avancado';
 export type Goal = 'hipertrofia' | 'forca' | 'emagrecimento' | 'condicionamento';
 export type SetType = 'prep' | 'valida';
 
+export type Equipamento = 'maquina' | 'barra' | 'halter' | 'polia' | 'smith' | 'peso-corporal' | 'anilha' | 'kettlebell' | 'elastico';
+
 export interface Exercise {
   id: string;
   nome: string;
   grupo: MuscleGroup;
   secundarios?: MuscleGroup[];
-  equipamento: 'maquina' | 'halter' | 'barra' | 'polia' | 'peso-corporal';
+  equipamento: Equipamento;
 }
 
 /** Um exercício dentro de um treino, com as metas de séries e descanso. */
