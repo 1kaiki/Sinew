@@ -3,9 +3,9 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Alert } from '@/lib/alert';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import { BodyPair } from '@/components/BodyMap';
@@ -18,8 +18,9 @@ import { formatCarga, formatDuration, formatKg, formatVolume } from '@/lib/forma
 import { clearPending, loadPending, savePending } from '@/lib/pending';
 import { cargaTotal, estimate1RM, MAX_REPS_FOR_1RM } from '@/lib/stats';
 import type { Session, SessionSet } from '@/lib/types';
-import { plan } from '@/lib/workout';
+import { plan, type Planned } from '@/lib/workout';
 import { ultimaVez } from '@/lib/routines';
+import { MUSCLE_LABEL } from '@/data/exercises';
 import { body, c, radius, space } from '@/theme/tokens';
 
 // Treino pelo celular (telas 02, 03 e 04): o mesmo fluxo do relógio.
@@ -83,6 +84,101 @@ function melhor(sets: SessionSet[]) {
     .reduce<SessionSet | undefined>((a, x) => (!a || estimate1RM(cargaTotal(x), x.reps) > estimate1RM(cargaTotal(a), a.reps) ? x : a), undefined);
 }
 
+/** Séries de cada exercício que ainda faltam, na ordem do treino. */
+function pendentes(passos: Planned[], feitas: Record<number, SessionSet>) {
+  const porEx = new Map<number, { ex: Planned['ex']; total: number; faltam: number[] }>();
+  passos.forEach((p, j) => {
+    const g = porEx.get(p.exIndex) ?? { ex: p.ex, total: p.total, faltam: [] };
+    if (!feitas[j]) g.faltam.push(j);
+    porEx.set(p.exIndex, g);
+  });
+  return [...porEx.entries()].map(([exIndex, g]) => ({ exIndex, ...g }));
+}
+
+/**
+ * Próxima série depois de confirmar: a seguinte do mesmo exercício; se ele
+ * acabou, o primeiro exercício (na ordem do treino) que ainda tem série.
+ */
+function proximaSerie(passos: Planned[], feitas: Record<number, SessionSet>, exIndex: number) {
+  const lista = pendentes(passos, feitas);
+  const mesmo = lista.find((g) => g.exIndex === exIndex && g.faltam.length);
+  return (mesmo ?? lista.find((g) => g.faltam.length))?.faltam[0];
+}
+
+/** Lista para escolher o próximo exercício (máquina ocupada, por exemplo). */
+function EscolherExercicio({
+  visible,
+  passos,
+  feitas,
+  atual,
+  onEscolher,
+  onClose,
+}: {
+  visible: boolean;
+  passos: Planned[];
+  feitas: Record<number, SessionSet>;
+  atual: number;
+  onEscolher: (j: number) => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const lista = pendentes(passos, feitas);
+  const faltando = lista.filter((g) => g.faltam.length);
+  const feitos = lista.length - faltando.length;
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable accessibilityLabel="Fechar" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(5,8,18,0.6)' }} />
+      <View style={{ backgroundColor: c.stage2, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: space.lg, paddingBottom: insets.bottom + space.md, maxHeight: '80%' }}>
+        <View style={{ paddingHorizontal: space.xl, gap: 2, marginBottom: space.md }}>
+          <T variant="title" tone="stage" style={{ fontSize: 24 }}>Escolher exercício</T>
+          <T tone="stageMuted">{feitos ? `Faltam ${faltando.length}. ${feitos} já ${feitos === 1 ? 'foi feito' : 'foram feitos'}.` : 'Faça na ordem que a academia deixar.'}</T>
+        </View>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm }}>
+          {faltando.map((g) => {
+            const agora = g.exIndex === atual;
+            const comecado = g.faltam.length < g.total;
+            return (
+              <Pressable
+                key={g.exIndex}
+                accessibilityRole="button"
+                onPress={() => onEscolher(g.faltam[0])}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.md,
+                  minHeight: 64,
+                  paddingHorizontal: space.lg,
+                  paddingVertical: space.md,
+                  borderRadius: radius.lg,
+                  backgroundColor: agora ? '#22305A' : '#232C44',
+                  borderWidth: agora ? 1.5 : 0,
+                  borderColor: c.accent,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T variant="heading" tone="stage" numberOfLines={2}>{g.ex.nome}</T>
+                  <T variant="small" tone="stageMuted">
+                    {comecado ? `Faltam ${g.faltam.length} de ${g.total} séries` : `${g.total} séries, ${MUSCLE_LABEL[g.ex.grupo].toLowerCase()}`}
+                  </T>
+                </View>
+                {agora ? (
+                  <T variant="small" style={{ color: '#8FA6FF', fontWeight: '700' }}>Agora</T>
+                ) : (
+                  <Ionicons name="chevron-forward" size={20} color={c.stageMuted} />
+                )}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.md }}>
+          <Button variant="stage" title="Continuar neste" onPress={onClose} />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 function Resumo({
   routineNome,
   sets,
@@ -92,7 +188,9 @@ function Resumo({
   sexo,
   onSalvar,
   salvando,
+  faltaram,
 }: {
+  faltaram: string[];
   routineNome: string;
   sets: SessionSet[];
   inicio: number;
@@ -162,6 +260,13 @@ function Resumo({
         </Row>
       </Stage>
 
+      {faltaram.length ? (
+        <Card style={{ gap: space.xs }}>
+          <T variant="heading">{faltaram.length === 1 ? 'Ficou um exercício de fora' : `Ficaram ${faltaram.length} exercícios de fora`}</T>
+          <T muted>{faltaram.join(', ')}</T>
+        </Card>
+      ) : null}
+
       {recordes[0] ? (
         <View style={{ backgroundColor: '#E7F7EE', borderRadius: radius.card, padding: space.lg }}>
           <Row>
@@ -222,6 +327,7 @@ export default function Treinar() {
   const [feitas, setFeitas] = useState<Record<number, SessionSet>>({});
   const [salvando, setSalvando] = useState(false);
   const [restaurado, setRestaurado] = useState(false);
+  const [escolher, setEscolher] = useState(false);
   const avisou = useRef(false);
   const now = useNow(phase !== 'fim');
 
@@ -314,9 +420,9 @@ export default function Treinar() {
     };
     const proximas = { ...feitas, [i]: novo };
     setFeitas(proximas);
-    const proximo = i + 1;
-    savePending({ routineId: routine.id, inicio, passo: proximo, feitas: proximas });
-    if (proximo >= passos.length) {
+    const proximo = proximaSerie(passos, proximas, passo.exIndex);
+    savePending({ routineId: routine.id, inicio, passo: proximo ?? i, feitas: proximas });
+    if (proximo === undefined) {
       encerrar();
       return;
     }
@@ -356,6 +462,7 @@ export default function Treinar() {
         sexo={profile?.sexo}
         onSalvar={salvar}
         salvando={salvando}
+        faltaram={pendentes(passos, feitas).filter((g) => g.faltam.length === g.total).map((g) => g.ex.nome)}
       />
     );
   }
@@ -371,9 +478,17 @@ export default function Treinar() {
   }
 
   const doExercicio = passos.map((p, j) => ({ p, j })).filter(({ p }) => p.exIndex === passo.exIndex);
+  const grupos = pendentes(passos, feitas);
+  const exerciciosFeitos = grupos.filter((g) => g.faltam.length === 0 && g.exIndex !== passo.exIndex).length;
+  const outrosPendentes = grupos.filter((g) => g.faltam.length && g.exIndex !== passo.exIndex).length;
+  // Anterior: a última série confirmada (pra corrigir), em qualquer exercício.
+  const anterior = Object.entries(feitas)
+    .filter(([k]) => Number(k) !== i)
+    .sort(([, a], [, b]) => b.fim - a.fim)[0]?.[0];
   const ultimaFeita = [...doExercicio].reverse().map(({ j }) => feitas[j]).find((x) => x && x !== feitas[i]);
   // No descanso, a série que vem; antes e durante a série, a seguinte a ela.
-  const prox = phase === 'descanso' ? passo : passos[i + 1];
+  const seguinte = proximaSerie(passos, { ...feitas, [i]: feitas[i] ?? ({} as SessionSet) }, passo.exIndex);
+  const prox = phase === 'descanso' ? passo : seguinte === undefined ? undefined : passos[seguinte];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.stage }}>
@@ -407,7 +522,7 @@ export default function Treinar() {
         </Row>
 
         <View style={{ gap: space.sm }}>
-          <T tone="stageMuted" style={{ fontSize: 16 }}>{`Exercício ${passo.exIndex + 1} de ${routine.exercicios.length} · Série ${passo.setIndex + 1} de ${passo.total}`}</T>
+          <T tone="stageMuted" style={{ fontSize: 16 }}>{`Exercício ${exerciciosFeitos + 1} de ${grupos.length} · Série ${passo.setIndex + 1} de ${passo.total}`}</T>
           <T variant="title" tone="stage" style={{ fontSize: 36 }}>{passo.ex.nome}</T>
           {phase !== 'confirmar' ? (
             <View style={{ alignSelf: 'flex-start', backgroundColor: passo.tipo === 'valida' ? c.accent : c.stage2, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 5 }}>
@@ -503,35 +618,47 @@ export default function Treinar() {
             <Row style={{ justifyContent: 'space-between' }}>
               <Pressable
                 accessibilityRole="button"
-                disabled={i === 0}
+                accessibilityLabel="Voltar para a última série feita"
+                disabled={anterior === undefined || phase === 'serie'}
                 onPress={() => {
-                  setI(Math.max(0, i - 1));
+                  if (anterior === undefined) return;
+                  setI(Number(anterior));
                   setPhase('pronto');
                 }}
-                style={{ opacity: i === 0 ? 0.3 : 1, paddingVertical: space.sm }}
+                style={{ opacity: anterior === undefined || phase === 'serie' ? 0.3 : 1, minHeight: 44, justifyContent: 'center' }}
               >
                 <T tone="stageMuted" style={{ fontSize: 17 }}>← Anterior</T>
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  const j = passos.findIndex((p, k) => k > i && p.exIndex !== passo.exIndex);
-                  if (j === -1) encerrar();
-                  else {
-                    setI(j);
-                    setPhase('pronto');
-                  }
-                }}
-                style={{ paddingVertical: space.sm }}
-              >
-                <T tone="stageMuted" style={{ fontSize: 17 }}>Pular exercício →</T>
-              </Pressable>
+              {outrosPendentes > 0 && phase !== 'serie' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setEscolher(true)}
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.stage2, opacity: pressed ? 0.7 : 1 })}
+                >
+                  <Ionicons name="swap-horizontal" size={18} color={c.stageText} />
+                  <T tone="stage" style={{ fontSize: 16, fontWeight: '600' }}>Trocar exercício</T>
+                </Pressable>
+              ) : null}
             </Row>
           ) : (
             <Button variant="ghost" title="Voltar à série" onPress={() => setPhase('serie')} />
           )}
         </View>
       </View>
+      <EscolherExercicio
+        visible={escolher}
+        passos={passos}
+        feitas={feitas}
+        atual={passo.exIndex}
+        onClose={() => setEscolher(false)}
+        onEscolher={(j) => {
+          setEscolher(false);
+          setI(j);
+          // Trocar no descanso mantém o cronômetro; fora dele, fica pronto pra começar.
+          if (phase !== 'descanso') setPhase('pronto');
+          if (routine) savePending({ routineId: routine.id, inicio, passo: j, feitas });
+        }}
+      />
     </SafeAreaView>
   );
 }
