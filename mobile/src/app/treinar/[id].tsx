@@ -232,7 +232,7 @@ export default function Treinar() {
     const posicao = passo.tipo === 'prep' ? passo.setIndex : passo.setIndex - passo.ex.seriesPrep;
     return ultimaVez(anteriores, passo.ex.exerciseId, passo.tipo, posicao);
   }, [passo, anteriores]);
-  const difereDaMeta = !!antesAgora && passo && (antesAgora.cargaKg !== passo.ex.cargaAlvoKg || antesAgora.reps !== passo.ex.repsAlvo);
+  const difereDaMeta = !!antesAgora && passo && (antesAgora.cargaKg !== passo.meta.cargaKg || antesAgora.reps !== passo.meta.reps);
   const sets = useMemo(() => Object.keys(feitas).map(Number).sort((a, b) => a - b).map((k) => feitas[k]), [feitas]);
 
   // Retoma um treino que ficou pela metade neste aparelho.
@@ -254,8 +254,8 @@ export default function Treinar() {
     // treino, na mesma posição); se nunca fez, usa a meta do treino.
     const posicao = passo.tipo === 'prep' ? passo.setIndex : passo.setIndex - passo.ex.seriesPrep;
     const antes = ultimaVez(anteriores, passo.ex.exerciseId, passo.tipo, posicao);
-    setCarga(ja?.cargaKg ?? antes?.cargaKg ?? passo.ex.cargaAlvoKg);
-    setReps(ja?.reps ?? antes?.reps ?? passo.ex.repsAlvo);
+    setCarga(ja?.cargaKg ?? antes?.cargaKg ?? passo.meta.cargaKg);
+    setReps(ja?.reps ?? antes?.reps ?? passo.meta.reps);
     // Depende do passo (ao trocar de série) e de quando o histórico chega do servidor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passo, i, anteriores.length]);
@@ -372,7 +372,8 @@ export default function Treinar() {
 
   const doExercicio = passos.map((p, j) => ({ p, j })).filter(({ p }) => p.exIndex === passo.exIndex);
   const ultimaFeita = [...doExercicio].reverse().map(({ j }) => feitas[j]).find((x) => x && x !== feitas[i]);
-  const prox = phase === 'descanso' || phase === 'pronto' ? passo : passos[i + 1];
+  // No descanso, a série que vem; antes e durante a série, a seguinte a ela.
+  const prox = phase === 'descanso' ? passo : passos[i + 1];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.stage }}>
@@ -440,7 +441,7 @@ export default function Treinar() {
             <Ring pct={1}>
               <T tone="stageMuted" style={{ fontSize: 17 }}>Em série</T>
               <T variant="hero" tone="stage" style={{ fontSize: 64 }}>{formatDuration((now - serieInicio) / 1000)}</T>
-              <T tone="stageMuted" style={{ fontSize: 17 }}>{`meta ${formatCarga(passo.ex.cargaAlvoKg, passo.ex.cargaPorLado)} × ${passo.ex.repsAlvo}`}</T>
+              <T tone="stageMuted" style={{ fontSize: 17 }}>{`meta ${formatCarga(passo.meta.cargaKg, passo.ex.cargaPorLado)} × ${passo.meta.reps}`}</T>
             </Ring>
           ) : phase === 'confirmar' ? (
             <View style={{ alignSelf: 'stretch', gap: space.md }}>
@@ -450,7 +451,7 @@ export default function Treinar() {
                   {feitas[i]
                     ? 'Mude se quiser corrigir.'
                     : difereDaMeta
-                      ? `Veio igual à última vez. Meta do treino: ${formatCarga(passo.ex.cargaAlvoKg, passo.ex.cargaPorLado)} × ${passo.ex.repsAlvo}.`
+                      ? `Veio igual à última vez. Meta desta série: ${formatCarga(passo.meta.cargaKg, passo.ex.cargaPorLado)} × ${passo.meta.reps}.`
                       : 'Já veio com a meta. Mude só se foi diferente.'}
                 </T>
               </View>
@@ -461,9 +462,9 @@ export default function Treinar() {
           ) : (
             <Ring pct={0}>
               <T tone="stageMuted" style={{ fontSize: 17 }}>Meta</T>
-              <T variant="display" tone="stage">{`${formatKg(passo.ex.cargaAlvoKg)}`}</T>
+              <T variant="display" tone="stage">{formatKg(passo.meta.cargaKg)}</T>
               {passo.ex.cargaPorLado ? <T tone="stageMuted" style={{ fontSize: 15 }}>de cada lado</T> : null}
-              <T tone="stageMuted" style={{ fontSize: 17 }}>{`× ${passo.ex.repsAlvo} repetições`}</T>
+              <T tone="stageMuted" style={{ fontSize: 17 }}>{`× ${passo.meta.reps} repetições`}</T>
               {difereDaMeta && antesAgora ? (
                 <T tone="stageMuted" style={{ fontSize: 14 }}>{`última vez: ${formatCarga(antesAgora.cargaKg, passo.ex.cargaPorLado)} × ${antesAgora.reps}`}</T>
               ) : null}
@@ -477,8 +478,8 @@ export default function Treinar() {
             <Metric
               stage
               size="heading"
-              value={prox ? `${formatCarga(prox.ex.cargaAlvoKg, prox.ex.cargaPorLado)} × ${prox.ex.repsAlvo}` : '—'}
-              label={phase === 'serie' ? 'Depois desta' : 'Próxima série'}
+              value={prox ? `${formatCarga(prox.meta.cargaKg, prox.ex.cargaPorLado)} × ${prox.meta.reps}` : '—'}
+              label={phase === 'descanso' ? 'Próxima série' : 'Depois desta'}
               style={{ flexDirection: 'column-reverse' }}
             />
             {ultimaFeita ? (

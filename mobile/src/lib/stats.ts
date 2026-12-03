@@ -1,5 +1,5 @@
 import { ALL_GROUPS, findExercise } from '@/data/exercises';
-import type { MuscleGroup, RoutineExercise, Session, SessionSet } from './types';
+import type { MuscleGroup, RoutineExercise, SerieAlvo, Session, SessionSet, SetType } from './types';
 
 // Cálculos de progresso feitos no próprio app. O backend repete a mesma
 // lógica (functions/src/stats.ts) para montar o contexto da IA.
@@ -44,6 +44,23 @@ export function setWeightFor(set: Pick<SessionSet, 'exerciseId' | 'grupo'>, grup
 /** Carga total da série: se foi anotada por lado, vale o dobro. */
 export function cargaTotal(s: { cargaKg: number; porLado?: boolean }) {
   return s.porLado ? s.cargaKg * 2 : s.cargaKg;
+}
+
+/**
+ * Meta de cada série do exercício, já no número certo de séries: primeiro os
+ * aquecimentos, depois as válidas. Série sem meta própria repete a anterior
+ * do mesmo tipo; sem nenhuma, vale cargaAlvoKg × repsAlvo.
+ */
+export function seriesAlvo(
+  ex: Pick<RoutineExercise, 'seriesPrep' | 'seriesValidas' | 'cargaAlvoKg' | 'repsAlvo' | 'metasPrep' | 'metasValidas'>,
+): { tipo: SetType; cargaKg: number; reps: number }[] {
+  const base = { cargaKg: ex.cargaAlvoKg, reps: ex.repsAlvo };
+  const completa = (tipo: SetType, n: number, metas: SerieAlvo[] = []) =>
+    Array.from({ length: Math.max(0, n) }, (_, k) => {
+      const m = metas[Math.min(k, metas.length - 1)] ?? base;
+      return { tipo, cargaKg: m.cargaKg, reps: m.reps };
+    });
+  return [...completa('prep', ex.seriesPrep, ex.metasPrep), ...completa('valida', ex.seriesValidas, ex.metasValidas)];
 }
 
 export function setVolume(s: SessionSet) {
@@ -174,7 +191,10 @@ export function suggestLoadIncrease(ex: RoutineExercise, sessions: Session[]) {
     .find((s) => s.sets.some((x) => x.exerciseId === ex.exerciseId && x.tipo === 'valida'));
   if (!ultima) return null;
   const validas = ultima.sets.filter((x) => x.exerciseId === ex.exerciseId && x.tipo === 'valida');
-  if (validas.length === 0 || !validas.every((x) => x.reps >= ex.repsAlvo + 2)) return null;
+  // Cada série comparada com a meta dela (2ª válida com a meta da 2ª válida).
+  const metas = seriesAlvo(ex).filter((m) => m.tipo === 'valida');
+  const meta = (k: number) => metas[Math.min(k, metas.length - 1)]?.reps ?? ex.repsAlvo;
+  if (validas.length === 0 || !validas.every((x, k) => x.reps >= meta(k) + 2)) return null;
   const carga = Math.max(...validas.map((x) => x.cargaKg));
   return { de: carga, para: carga + 2.5, fonte: 'acsm2009-progressao' };
 }

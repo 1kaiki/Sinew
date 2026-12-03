@@ -30,21 +30,41 @@ export function estimate1RM(carga, reps) {
   return reps === 1 ? carga : carga * (1 + reps / 30)
 }
 
+/**
+ * Meta de cada série (aquecimentos e depois válidas), igual a seriesAlvo em
+ * mobile/src/lib/stats.ts: série sem meta própria repete a anterior do mesmo
+ * tipo; sem nenhuma, vale cargaAlvoKg x repsAlvo.
+ */
+export function seriesAlvo(ex) {
+  const base = { cargaKg: ex.cargaAlvoKg || 0, reps: ex.repsAlvo || 0 }
+  const completa = (tipo, n, metas) => {
+    const lista = metas || []
+    const out = []
+    for (let k = 0; k < n; k++) {
+      const m = lista[Math.min(k, lista.length - 1)] || base
+      out.push({ tipo, cargaKg: m.cargaKg, reps: m.reps })
+    }
+    return out
+  }
+  return completa('prep', ex.seriesPrep, ex.metasPrep).concat(completa('valida', ex.seriesValidas, ex.metasValidas))
+}
+
 /** Lista plana de séries a partir dos exercícios do treino. */
 export function buildPlan(routine) {
   const steps = []
   routine.exercicios.forEach((ex, exIndex) => {
-    const total = ex.seriesPrep + ex.seriesValidas
-    for (let i = 0; i < total; i++) {
-      const tipo = i < ex.seriesPrep ? 'prep' : 'valida'
+    const metas = seriesAlvo(ex)
+    metas.forEach((m, i) => {
       steps.push({
         exIndex,
         setIndex: i,
-        total,
-        tipo,
-        descansoSeg: tipo === 'prep' ? ex.descansoPrepSeg : ex.descansoValidaSeg,
+        total: metas.length,
+        tipo: m.tipo,
+        descansoSeg: m.tipo === 'prep' ? ex.descansoPrepSeg : ex.descansoValidaSeg,
+        cargaKg: m.cargaKg,
+        reps: m.reps,
       })
-    }
+    })
   })
   return steps
 }

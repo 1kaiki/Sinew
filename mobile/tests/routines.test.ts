@@ -60,3 +60,61 @@ describe('ultimaVez', () => {
     expect(ultimaVez(sessoes, 'remada-curvada', 'valida', 0)).toBeUndefined();
   });
 });
+
+import { mudarMeta, mudarSeries, resumoMetas } from '@/lib/routines';
+import { seriesAlvo, suggestLoadIncrease } from '@/lib/stats';
+import { plan } from '@/lib/workout';
+
+describe('carga e reps de cada série', () => {
+  it('treino antigo: todas as séries com a carga única', () => {
+    const m = seriesAlvo(ex('x', 20, 8));
+    expect(m).toHaveLength(4);
+    expect(m[0]).toEqual({ tipo: 'prep', cargaKg: 20, reps: 8 });
+    expect(m.every((s) => s.cargaKg === 20)).toBe(true);
+  });
+
+  it('cada série guarda a sua e a referência vira a válida mais pesada', () => {
+    let e = ex('x', 10, 8);
+    e = mudarMeta(e, 0, { cargaKg: 4, reps: 12 });
+    e = mudarMeta(e, 3, { cargaKg: 14, reps: 6 });
+    expect(seriesAlvo(e).map((s) => s.cargaKg)).toEqual([4, 10, 10, 14]);
+    expect(e.cargaAlvoKg).toBe(14);
+    expect(e.repsAlvo).toBe(6);
+    expect(resumoMetas(e)).toBe('10 a 14 kg × 6 a 8');
+  });
+
+  it('mudar a quantidade mantém as metas e a nova repete a última do tipo', () => {
+    let e = mudarMeta(ex('x', 10, 8), 0, { cargaKg: 4 });
+    e = mudarMeta(e, 3, { cargaKg: 14 });
+    e = mudarSeries(e, 2, 4);
+    expect(seriesAlvo(e).map((s) => `${s.tipo}:${s.cargaKg}`)).toEqual(['prep:4', 'prep:4', 'valida:10', 'valida:10', 'valida:14', 'valida:14']);
+    e = mudarSeries(e, 1, 2);
+    expect(seriesAlvo(e).map((s) => s.cargaKg)).toEqual([4, 10, 10]);
+  });
+
+  it('o plano do treino leva a meta de cada série', () => {
+    const e = mudarMeta(ex('x', 10, 8), 0, { cargaKg: 4, reps: 12 });
+    expect(plan([e]).map((p) => p.meta)).toEqual([
+      { cargaKg: 4, reps: 12 },
+      { cargaKg: 10, reps: 8 },
+      { cargaKg: 10, reps: 8 },
+      { cargaKg: 10, reps: 8 },
+    ]);
+  });
+
+  it('padrões com metas diferentes não são iguais, e aplicar copia as metas', () => {
+    const a = mudarMeta(ex('x', 10, 8), 2, { cargaKg: 12 });
+    const b = ex('x', 12, 8);
+    expect(mesmoPadrao(a, b)).toBe(false);
+    expect(mesmoPadrao(aplicarPadrao(b, a), a)).toBe(true);
+  });
+
+  it('progressão compara cada válida com a meta dela', () => {
+    const e = mudarMeta(mudarMeta(ex('x', 10, 12), 3, { reps: 6 }), 2, { reps: 8 });
+    const s = (reps: number[]): Session[] => [
+      { id: 's', routineId: 'r', routineNome: 'R', inicio: 1, fim: 2, origem: 'celular', sets: reps.map((r) => ({ exerciseId: 'x', nome: 'x', grupo: 'peito', tipo: 'valida', cargaKg: 10, reps: r, inicio: 1, fim: 2, descansoSeg: 0 })) },
+    ] as Session[];
+    expect(suggestLoadIncrease(e, s([14, 10, 8]))).not.toBeNull();
+    expect(suggestLoadIncrease(e, s([14, 9, 8]))).toBeNull();
+  });
+});

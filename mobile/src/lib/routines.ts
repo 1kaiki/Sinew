@@ -1,5 +1,6 @@
-import { slug } from './format';
-import type { Exercise, Profile, Routine, RoutineExercise, Session, SetType } from './types';
+import { formatCarga, slug } from './format';
+import { seriesAlvo } from './stats';
+import type { Exercise, Profile, Routine, RoutineExercise, SerieAlvo, Session, SetType } from './types';
 
 /** O nome do treino aparece no relógio: cabe no máximo isso. */
 export const NOME_TREINO_MAX = 12;
@@ -44,18 +45,74 @@ export function padraoEmOutroTreino(
 
 const CAMPOS_PADRAO = ['seriesPrep', 'seriesValidas', 'descansoPrepSeg', 'descansoValidaSeg', 'cargaAlvoKg', 'repsAlvo'] as const;
 
-/** Séries, descanso, carga (e se é por lado) e reps iguais. */
+/** Séries, descanso, carga e reps de cada série (e se a carga é por lado) iguais. */
 export function mesmoPadrao(a: RoutineExercise, b: RoutineExercise) {
-  return CAMPOS_PADRAO.every((k) => a[k] === b[k]) && !!a.cargaPorLado === !!b.cargaPorLado;
+  return (
+    CAMPOS_PADRAO.every((k) => a[k] === b[k]) &&
+    !!a.cargaPorLado === !!b.cargaPorLado &&
+    JSON.stringify(seriesAlvo(a)) === JSON.stringify(seriesAlvo(b))
+  );
 }
 
-/** Copia séries, descanso, carga e reps de `modelo` (mantém nome, ordem e observação). */
+/** Copia séries, descanso, carga e reps de cada série de `modelo` (mantém nome, ordem e observação). */
 export function aplicarPadrao(ex: RoutineExercise, modelo: RoutineExercise): RoutineExercise {
   const copia = { ...ex };
   for (const k of CAMPOS_PADRAO) copia[k] = modelo[k];
   if (modelo.cargaPorLado) copia.cargaPorLado = true;
   else delete copia.cargaPorLado;
-  return copia;
+  return comMetas(copia, seriesAlvo(modelo));
+}
+
+// ---------- carga e reps de cada série ----------
+
+/**
+ * Grava a meta de cada série (lista na ordem de seriesAlvo: aquecimentos e
+ * depois válidas) e atualiza a referência do exercício: a válida mais pesada.
+ */
+export function comMetas(ex: RoutineExercise, metas: { tipo: SetType; cargaKg: number; reps: number }[]): RoutineExercise {
+  const so = (tipo: SetType): SerieAlvo[] => metas.filter((m) => m.tipo === tipo).map(({ cargaKg, reps }) => ({ cargaKg, reps }));
+  const metasPrep = so('prep');
+  const metasValidas = so('valida');
+  const ref = metasValidas.reduce<SerieAlvo | undefined>((a, m) => (!a || m.cargaKg > a.cargaKg ? m : a), undefined);
+  return {
+    ...ex,
+    seriesPrep: metasPrep.length,
+    seriesValidas: metasValidas.length,
+    metasPrep,
+    metasValidas,
+    ...(ref ? { cargaAlvoKg: ref.cargaKg, repsAlvo: ref.reps } : {}),
+  };
+}
+
+/** Muda a quantidade de séries mantendo as metas que já existem. Série nova repete a última do mesmo tipo. */
+export function mudarSeries(ex: RoutineExercise, seriesPrep: number, seriesValidas: number): RoutineExercise {
+  const atual = seriesAlvo(ex);
+  const prep = atual.filter((m) => m.tipo === 'prep');
+  const validas = atual.filter((m) => m.tipo === 'valida');
+  const completa = (lista: typeof atual, n: number, tipo: SetType, base: SerieAlvo) =>
+    Array.from({ length: n }, (_, k) => lista[k] ?? { ...(lista[lista.length - 1] ?? base), tipo });
+  const base = { cargaKg: ex.cargaAlvoKg, reps: ex.repsAlvo };
+  return comMetas(ex, [...completa(prep, seriesPrep, 'prep', base), ...completa(validas, seriesValidas, 'valida', base)]);
+}
+
+/** Muda a meta de uma série (posição na ordem de seriesAlvo). */
+export function mudarMeta(ex: RoutineExercise, posicao: number, patch: Partial<SerieAlvo>): RoutineExercise {
+  return comMetas(ex, seriesAlvo(ex).map((m, k) => (k === posicao ? { ...m, ...patch } : m)));
+}
+
+const faixa = (xs: number[], f: (n: number) => string) => {
+  const min = Math.min(...xs);
+  const max = Math.max(...xs);
+  return min === max ? f(min) : `${f(min).replace(/ kg.*/, '')} a ${f(max)}`;
+};
+
+/** Resumo das válidas: "20 kg × 8" ou, se mudam, "20 a 25 kg × 6 a 10". */
+export function resumoMetas(ex: RoutineExercise) {
+  const validas = seriesAlvo(ex).filter((m) => m.tipo === 'valida');
+  if (!validas.length) return '';
+  const carga = faixa(validas.map((m) => m.cargaKg), (n) => formatCarga(n, ex.cargaPorLado));
+  const reps = faixa(validas.map((m) => m.reps), String);
+  return `${carga} × ${reps}`;
 }
 
 /**

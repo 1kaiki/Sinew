@@ -31,7 +31,7 @@ Page(
         this.s = saved
       } else {
         const routine = store.getRoutines().find((r) => r.id === p.routineId) || store.getRoutines()[0]
-        const first = routine.exercicios[0] || { cargaAlvoKg: 0, repsAlvo: 0 }
+        const first = buildPlan(routine)[0] || { cargaKg: 0, reps: 0 }
         this.s = {
           routineId: routine.id,
           routineNome: routine.nome,
@@ -42,8 +42,8 @@ Page(
           serieInicio: 0,
           descansoFim: 0,
           avisou: false,
-          carga: first.cargaAlvoKg,
-          reps: first.repsAlvo,
+          carga: first.cargaKg,
+          reps: first.reps,
           sets: [],
           hrSamples: [],
           encerrarArmado: 0,
@@ -146,10 +146,10 @@ Page(
     loadTargets() {
       const ex = this.exercise()
       if (!ex) return
-      // Se já fez uma série deste exercício, repete a última carga e reps.
-      const last = this.s.sets.filter((x) => x.exerciseId === ex.exerciseId).pop()
-      this.s.carga = last ? last.cargaKg : ex.cargaAlvoKg
-      this.s.reps = last ? last.reps : ex.repsAlvo
+      // Cada série tem a sua meta de carga e reps (editor do app).
+      const st = this.step()
+      this.s.carga = st.cargaKg
+      this.s.reps = st.reps
     },
 
     mainAction() {
@@ -189,9 +189,8 @@ Page(
         this.finish()
         return
       }
-      const mudouExercicio = this.plan[s.i + 1].exIndex !== st.exIndex
       s.i += 1
-      if (mudouExercicio) this.loadTargets()
+      this.loadTargets()
       s.phase = 'descanso'
       s.descansoFim = Date.now() + st.descansoSeg * 1000
       s.avisou = false
@@ -364,7 +363,7 @@ Page(
         this.set(ui.carga.value, kg(s.carga) + (ex.cargaPorLado ? '/lado' : ''))
         this.set(ui.reps.value, s.reps + ' reps')
       } else if (s.phase === 'pronto') {
-        this.set(ui.big, ex.cargaAlvoKg ? String(s.carga).replace('.', ',') + '×' + s.reps : s.reps + ' reps')
+        this.set(ui.big, s.carga ? String(s.carga).replace('.', ',') + '×' + s.reps : s.reps + ' reps')
         this.set(ui.sub, ex.nota ? ex.nota : ex.cargaPorLado ? 'meta · carga de cada lado' : 'meta da série')
       } else if (s.phase === 'serie') {
         this.set(ui.sub, 'em série · meta ' + String(s.carga).replace('.', ',') + (ex.cargaPorLado ? '/lado' : '') + '×' + s.reps)

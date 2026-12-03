@@ -31,6 +31,12 @@ export interface Exercise {
   equipamento: Equipamento;
 }
 
+/** Meta de uma série: carga e repetições. */
+export interface SerieAlvo {
+  cargaKg: number;
+  reps: number;
+}
+
 /** Um exercício dentro de um treino, com as metas de séries e descanso. */
 export interface RoutineExercise {
   exerciseId: string;
@@ -40,8 +46,16 @@ export interface RoutineExercise {
   seriesValidas: number;
   descansoPrepSeg: number;
   descansoValidaSeg: number;
+  /**
+   * Referência do exercício: a série válida mais pesada. Vale para todas as
+   * séries quando não há metas por série (treinos antigos, coach, Montar).
+   */
   cargaAlvoKg: number;
   repsAlvo: number;
+  /** Carga e reps de cada série de aquecimento, na ordem (seriesAlvo em stats.ts completa o que faltar). */
+  metasPrep?: SerieAlvo[];
+  /** Carga e reps de cada série válida, na ordem. */
+  metasValidas?: SerieAlvo[];
   /** Carga anotada é de cada lado (leg press, halter em cada mão). Nas contas entra em dobro. */
   cargaPorLado?: boolean;
   nota?: string;

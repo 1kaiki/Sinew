@@ -11,8 +11,9 @@ import { EXERCISES, MUSCLE_LABEL } from '@/data/exercises';
 import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
 import { deleteCustomExercise, deleteRoutine, saveCustomExercise, saveRoutine, useCustomExercises, useRoutines } from '@/lib/db';
-import { formatCarga, formatDuration, formatKg, slug } from '@/lib/format';
-import { aplicarPadrao, copiaDeTreino, exercicioNovo, mesmoPadrao, padraoEmOutroTreino } from '@/lib/routines';
+import { formatDuration, formatKg, slug } from '@/lib/format';
+import { aplicarPadrao, comMetas, copiaDeTreino, exercicioNovo, mesmoPadrao, mudarMeta, mudarSeries, padraoEmOutroTreino, resumoMetas } from '@/lib/routines';
+import { seriesAlvo } from '@/lib/stats';
 import type { Exercise, MuscleGroup, Routine, RoutineExercise } from '@/lib/types';
 import { body, c, radius, space, type } from '@/theme/tokens';
 
@@ -43,10 +44,62 @@ function PadraoOutroTreino({ ex, outro, onUsar }: { ex: RoutineExercise; outro?:
       <Ionicons name={igual ? 'link' : 'git-compare-outline'} size={18} color={c.accent} />
       <View style={{ flex: 1 }}>
         <T variant="small" style={{ fontWeight: '600' }}>{igual ? `Mesmo padrão do ${outro.treino.nome}` : `No ${outro.treino.nome}`}</T>
-        {igual ? null : <T variant="small" muted>{`${m.seriesPrep}+${m.seriesValidas} séries · ${formatCarga(m.cargaAlvoKg, m.cargaPorLado)} × ${m.repsAlvo}`}</T>}
+        {igual ? null : <T variant="small" muted>{`${m.seriesPrep} de aquecimento e ${m.seriesValidas} válidas, ${resumoMetas(m)}`}</T>}
       </View>
       {igual ? null : <Button small title="Usar o mesmo" onPress={() => onUsar(m)} />}
     </Row>
+  );
+}
+
+/**
+ * Carga e repetições de cada série, uma linha por série: o aquecimento costuma
+ * ser mais leve e as válidas podem subir de carga (pirâmide) ou cair.
+ */
+function MetasDasSeries({ ex, onChange }: { ex: RoutineExercise; onChange: (ex: RoutineExercise) => void }) {
+  const metas = seriesAlvo(ex);
+  const primeiraValida = metas.findIndex((m) => m.tipo === 'valida');
+  const variam = metas.some((m, k) => m.tipo === 'valida' && (m.cargaKg !== metas[primeiraValida].cargaKg || m.reps !== metas[primeiraValida].reps));
+  let nPrep = 0;
+  let nValida = 0;
+  return (
+    <View style={{ gap: space.md }}>
+      <T variant="field" muted>{ex.cargaPorLado ? 'Carga de cada lado e repetições de cada série' : 'Carga e repetições de cada série'}</T>
+      {metas.map((m, k) => {
+        const n = m.tipo === 'prep' ? ++nPrep : ++nValida;
+        return (
+          <View key={k} style={{ gap: space.xs }}>
+            <T variant="small" style={{ fontWeight: '700', color: m.tipo === 'prep' ? c.textMuted : c.accent }}>
+              {m.tipo === 'prep' ? `Aquecimento ${n}` : `Válida ${n}`}
+            </T>
+            <Row style={{ alignItems: 'flex-start' }}>
+              <View style={{ flex: 1 }}>
+                <Stepper
+                  value={formatKg(m.cargaKg)}
+                  onMinus={() => onChange(mudarMeta(ex, k, { cargaKg: menos(m.cargaKg, 2.5) }))}
+                  onPlus={() => onChange(mudarMeta(ex, k, { cargaKg: mais(m.cargaKg, 2.5) }))}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Stepper
+                  value={`${m.reps} reps`}
+                  onMinus={() => onChange(mudarMeta(ex, k, { reps: menos(m.reps, 1, 1) }))}
+                  onPlus={() => onChange(mudarMeta(ex, k, { reps: mais(m.reps, 1) }))}
+                />
+              </View>
+            </Row>
+          </View>
+        );
+      })}
+      {primeiraValida >= 0 && ex.seriesValidas > 1 && variam ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onChange(comMetas(ex, metas.map((m) => (m.tipo === 'valida' ? { ...metas[primeiraValida] } : m))))}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <T variant="small" accent style={{ fontWeight: '600' }}>Igualar as válidas à primeira</T>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -146,7 +199,7 @@ export default function EditRoutine() {
                 {badge}
                 <View style={{ flex: 1, gap: 2 }}>
                   <T variant="heading" numberOfLines={1}>{e.nome}</T>
-                  <T muted>{`${MUSCLE_LABEL[e.grupo]} · ${e.seriesPrep}+${e.seriesValidas} séries · ${formatCarga(e.cargaAlvoKg, e.cargaPorLado)} × ${e.repsAlvo}`}</T>
+                  <T muted numberOfLines={2}>{`${e.seriesPrep}+${e.seriesValidas} séries, ${resumoMetas(e)}`}</T>
                 </View>
                 <Ionicons name="chevron-down" size={22} color={c.textMuted} />
               </Row>
@@ -179,18 +232,10 @@ export default function EditRoutine() {
             <PadraoOutroTreino ex={e} outro={padraoEmOutroTreino(routines, routine.id, e.exerciseId)} onUsar={(m) => update(i, aplicarPadrao(e, m))} />
             <Row style={{ alignItems: 'flex-start' }}>
               <Campo label="Aquecimento">
-                <Stepper value={String(e.seriesPrep)} onMinus={() => update(i, { seriesPrep: menos(e.seriesPrep, 1) })} onPlus={() => update(i, { seriesPrep: mais(e.seriesPrep, 1) })} />
+                <Stepper value={String(e.seriesPrep)} onMinus={() => update(i, mudarSeries(e, menos(e.seriesPrep, 1), e.seriesValidas))} onPlus={() => update(i, mudarSeries(e, mais(e.seriesPrep, 1), e.seriesValidas))} />
               </Campo>
               <Campo label="Válidas">
-                <Stepper value={String(e.seriesValidas)} onMinus={() => update(i, { seriesValidas: menos(e.seriesValidas, 1, 1) })} onPlus={() => update(i, { seriesValidas: mais(e.seriesValidas, 1) })} />
-              </Campo>
-            </Row>
-            <Row style={{ alignItems: 'flex-start' }}>
-              <Campo label={e.cargaPorLado ? 'Carga de cada lado' : 'Carga'}>
-                <Stepper value={formatKg(e.cargaAlvoKg)} onMinus={() => update(i, { cargaAlvoKg: menos(e.cargaAlvoKg, 2.5) })} onPlus={() => update(i, { cargaAlvoKg: mais(e.cargaAlvoKg, 2.5) })} />
-              </Campo>
-              <Campo label="Repetições">
-                <Stepper value={String(e.repsAlvo)} onMinus={() => update(i, { repsAlvo: menos(e.repsAlvo, 1, 1) })} onPlus={() => update(i, { repsAlvo: mais(e.repsAlvo, 1) })} />
+                <Stepper value={String(e.seriesValidas)} onMinus={() => update(i, mudarSeries(e, e.seriesPrep, menos(e.seriesValidas, 1, 1)))} onPlus={() => update(i, mudarSeries(e, e.seriesPrep, mais(e.seriesValidas, 1)))} />
               </Campo>
             </Row>
             <Segmented
@@ -205,6 +250,7 @@ export default function EditRoutine() {
             {e.cargaPorLado ? (
               <T variant="small" muted>{`Ex.: ${formatKg(e.cargaAlvoKg || 20)} de cada lado. Volume e 1RM contam o dobro (${formatKg((e.cargaAlvoKg || 20) * 2)}).`}</T>
             ) : null}
+            <MetasDasSeries ex={e} onChange={(novo) => update(i, novo)} />
             <Row style={{ alignItems: 'flex-start' }}>
               <Campo label="Descanso aquec.">
                 <Stepper value={formatDuration(e.descansoPrepSeg)} onMinus={() => update(i, { descansoPrepSeg: menos(e.descansoPrepSeg, 15) })} onPlus={() => update(i, { descansoPrepSeg: mais(e.descansoPrepSeg, 15) })} />
