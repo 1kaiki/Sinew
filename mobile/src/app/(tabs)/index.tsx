@@ -51,7 +51,7 @@ function TreinoDeHoje({ routine, sessions, sexo, emAndamento }: { routine: Routi
       <Row style={{ alignItems: 'flex-start', gap: 0 }}>
         <View style={{ flex: 1, gap: space.xs }}>
           <T variant="label" tone="stageMuted" style={{ fontSize: 13 }}>{emAndamento ? 'Treino em andamento' : 'Treino de hoje'}</T>
-          <T variant="hero" tone="stage" numberOfLines={1} style={{ fontSize: routine.nome.length > 4 ? 44 : 64 }}>{routine.nome}</T>
+          <T variant="hero" tone="stage" numberOfLines={2} style={{ fontSize: routine.nome.length <= 4 ? 60 : routine.nome.length <= 6 ? 40 : 32, lineHeight: routine.nome.length <= 4 ? 64 : routine.nome.length <= 6 ? 44 : 36 }}>{routine.nome}</T>
           {routine.descricao ? <T tone="stageMuted" style={{ fontSize: 16 }}>{routine.descricao}</T> : null}
           <Row style={{ gap: space.lg, marginTop: space.md }}>
             <Metric stage value={String(routine.exercicios.length)} label="exercícios" />

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { LogoIcone } from '@/components/Logo';
 import { BackHeader, Button, Card, Row, Screen, Stage, T } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { createPairCode, unpairDevice } from '@/lib/api';
@@ -28,8 +29,8 @@ function Relogio() {
       <Row style={{ gap: 0 }}>
         <View style={{ width: 132, height: 160, borderRadius: 34, backgroundColor: '#26304A', padding: 10 }}>
           <View style={{ flex: 1, backgroundColor: '#000', borderRadius: 26, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-            <T variant="heading" style={{ color: '#8FA6FF', letterSpacing: 0.5 }}>SINEW</T>
-            <View style={{ width: 86, height: 36, borderRadius: 18, backgroundColor: c.accent }} />
+            <LogoIcone tamanho={64} />
+            <T variant="small" style={{ color: '#8FA6FF', fontWeight: '700' }}>Sinew</T>
           </View>
         </View>
         <View style={{ width: 6, height: 26, backgroundColor: '#26304A', borderTopRightRadius: 3, borderBottomRightRadius: 3 }} />

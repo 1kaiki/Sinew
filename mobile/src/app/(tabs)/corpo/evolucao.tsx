@@ -102,7 +102,7 @@ export default function Evolucao() {
               <T variant="heading" style={{ color: body.stage.abaixo }}>{fmt(foco.seriesPorSemana)}</T>
               <T variant="heading" tone="stageMuted">{' → '}</T>
               <T variant="heading" style={{ color: focoPlano.seriesPorSemana >= WEEKLY_SETS_REF.min ? '#8FA6FF' : body.stage.abaixo }}>
-                {`${fmt(focoPlano.seriesPorSemana)} séries/sem`}
+                {`${fmt(focoPlano.seriesPorSemana)} ${focoPlano.seriesPorSemana === 1 ? 'série' : 'séries'}/sem`}
               </T>
             </T>
           </Row>

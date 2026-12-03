@@ -190,7 +190,7 @@ export function ExercisePicker({
                   accessibilityLabel="Buscar exercício"
                 />
                 {busca ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel="Limpar busca" onPress={() => setBusca('')} hitSlop={8}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Limpar busca" onPress={() => setBusca('')} style={{ width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="close-circle" size={20} color={c.textFaint} />
                   </Pressable>
                 ) : null}

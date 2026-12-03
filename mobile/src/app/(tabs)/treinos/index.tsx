@@ -45,25 +45,17 @@ function Play({ id, light }: { id: string; light?: boolean }) {
   );
 }
 
-/** Botão de duplicar, ao lado do play. */
+/** "Duplicar" discreto embaixo do texto do treino (não aperta o nome). */
 function Duplicar({ onPress, light }: { onPress: () => void; light?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Duplicar treino"
       onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => ({
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: light ? 'rgba(255,255,255,0.08)' : c.surfaceAlt,
-        opacity: pressed ? 0.6 : 1,
-      })}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}
     >
-      <Ionicons name="copy-outline" size={18} color={light ? c.stageText : c.textMuted} />
+      <Ionicons name="copy-outline" size={16} color={light ? c.stageMuted : c.textMuted} />
+      <T variant="small" style={{ fontWeight: '600', color: light ? c.stageMuted : c.textMuted }}>Duplicar</T>
     </Pressable>
   );
 }
@@ -159,8 +151,8 @@ export default function Treinos() {
                     <Pill text="Hoje" />
                   </Row>
                   <T tone="stageMuted">{resumo(r)}</T>
+                  <Duplicar light onPress={() => duplicar(r)} />
                 </View>
-                <Duplicar light onPress={() => duplicar(r)} />
                 <Play id={r.id} light />
               </Row>
             </Stage>
@@ -174,8 +166,8 @@ export default function Treinos() {
                 <T variant="big" style={{ fontSize: 24 }}>{r.nome}</T>
                 <T muted>{resumo(r)}</T>
                 <T faint variant="small">{ultima ? `Último: ${diaRelativo(ultima.inicio)}` : 'Ainda não feito'}</T>
+                <Duplicar onPress={() => duplicar(r)} />
               </View>
-              <Duplicar onPress={() => duplicar(r)} />
               <Play id={r.id} />
             </Row>
           </Card>

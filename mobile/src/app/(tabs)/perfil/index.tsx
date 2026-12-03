@@ -124,7 +124,7 @@ export default function Perfil() {
         sub={medidas[0] ? `${String(medidas[0].pesoKg).replace('.', ',')} kg · registrado ${diaRelativo(medidas[0].data)}` : 'Registre seu peso'}
         onPress={() => router.push('/perfil/medidas')}
       />
-      <Item icon="options-outline" titulo="Ajustes" sub="Descanso padrão dos exercícios novos" onPress={() => router.push('/ajustes')} />
+      <Item icon="options-outline" titulo="Ajustes" sub="Seus dados, objetivo e séries padrão" onPress={() => router.push('/ajustes')} />
       <Item icon="lock-closed-outline" titulo="Conta e privacidade" sub="E-mail, senha, exportar ou apagar dados" onPress={() => router.push('/conta')} />
 
       <Pressable accessibilityRole="button" onPress={logout} style={{ alignItems: 'center', paddingVertical: space.md }}>

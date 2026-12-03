@@ -103,11 +103,11 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
   return (
     <>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Dia anterior" onPress={() => mudarDia(-1)} hitSlop={10}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Dia anterior" onPress={() => mudarDia(-1)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 }}>
           <Ionicons name="chevron-back" size={24} color={c.textMuted} />
         </Pressable>
         <T variant="heading">{hoje ? 'Hoje' : `${dia.getDate()} ${MESES[dia.getMonth()]}`}</T>
-        <Pressable accessibilityRole="button" accessibilityLabel="Próximo dia" onPress={() => mudarDia(1)} hitSlop={10} disabled={hoje}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Próximo dia" onPress={() => mudarDia(1)} disabled={hoje} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}>
           <Ionicons name="chevron-forward" size={24} color={hoje ? c.border : c.textMuted} />
         </Pressable>
       </Row>
@@ -207,7 +207,7 @@ function Donut({ plan }: { plan: DietPlan }) {
         })}
       </Svg>
       <T variant="big" tone="stage" style={{ fontSize: 26 }}>{fmt(plan.caloriasMeta)}</T>
-      <T tone="stageMuted">kcal por dia</T>
+      <T variant="small" tone="stageMuted">kcal por dia</T>
     </View>
   );
 }

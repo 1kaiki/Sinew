@@ -226,6 +226,13 @@ export default function Treinar() {
   const now = useNow(phase !== 'fim');
 
   const passo = passos[i];
+  // Última vez que esse exercício foi feito nessa posição (em qualquer treino).
+  const antesAgora = useMemo(() => {
+    if (!passo) return undefined;
+    const posicao = passo.tipo === 'prep' ? passo.setIndex : passo.setIndex - passo.ex.seriesPrep;
+    return ultimaVez(anteriores, passo.ex.exerciseId, passo.tipo, posicao);
+  }, [passo, anteriores]);
+  const difereDaMeta = !!antesAgora && passo && (antesAgora.cargaKg !== passo.ex.cargaAlvoKg || antesAgora.reps !== passo.ex.repsAlvo);
   const sets = useMemo(() => Object.keys(feitas).map(Number).sort((a, b) => a - b).map((k) => feitas[k]), [feitas]);
 
   // Retoma um treino que ficou pela metade neste aparelho.
@@ -439,7 +446,13 @@ export default function Treinar() {
             <View style={{ alignSelf: 'stretch', gap: space.md }}>
               <View style={{ alignItems: 'center' }}>
                 <T variant="big" tone="stage">Como foi a série?</T>
-                <T tone="stageMuted">Já veio com a meta. Mude só se foi diferente.</T>
+                <T tone="stageMuted" center>
+                  {feitas[i]
+                    ? 'Mude se quiser corrigir.'
+                    : difereDaMeta
+                      ? `Veio igual à última vez. Meta do treino: ${formatCarga(passo.ex.cargaAlvoKg, passo.ex.cargaPorLado)} × ${passo.ex.repsAlvo}.`
+                      : 'Já veio com a meta. Mude só se foi diferente.'}
+                </T>
               </View>
               <Stepper dark size="lg" value={formatKg(carga)} label={passo.ex.cargaPorLado ? 'carga de cada lado' : 'carga'} onMinus={() => setCarga(Math.max(0, +(carga - 2.5).toFixed(2)))} onPlus={() => setCarga(+(carga + 2.5).toFixed(2))} />
               <Stepper dark size="lg" value={String(reps)} label="repetições" onMinus={() => setReps(Math.max(0, reps - 1))} onPlus={() => setReps(reps + 1)} />
@@ -451,6 +464,9 @@ export default function Treinar() {
               <T variant="display" tone="stage">{`${formatKg(passo.ex.cargaAlvoKg)}`}</T>
               {passo.ex.cargaPorLado ? <T tone="stageMuted" style={{ fontSize: 15 }}>de cada lado</T> : null}
               <T tone="stageMuted" style={{ fontSize: 17 }}>{`× ${passo.ex.repsAlvo} repetições`}</T>
+              {difereDaMeta && antesAgora ? (
+                <T tone="stageMuted" style={{ fontSize: 14 }}>{`última vez: ${formatCarga(antesAgora.cargaKg, passo.ex.cargaPorLado)} × ${antesAgora.reps}`}</T>
+              ) : null}
             </Ring>
           )}
           {passo.ex.nota && phase === 'pronto' ? <T tone="stageMuted" center>{passo.ex.nota}</T> : null}

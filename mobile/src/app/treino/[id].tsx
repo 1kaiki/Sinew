@@ -110,25 +110,23 @@ export default function EditRoutine() {
             back={routineParts(routine.exercicios, 'back', body.stage)}
           />
           <View style={{ flex: 1, gap: space.sm }}>
-            <Row style={{ gap: space.sm }}>
-              <TextInput
-                value={routine.nome}
-                onChangeText={(nome) => setRoutine({ ...routine, nome })}
-                placeholder="Nome"
-                placeholderTextColor={c.stageMuted}
-                maxLength={12}
-                accessibilityLabel="Nome do treino"
-                style={[type.heading, { fontSize: 22, fontWeight: '800', color: c.stageText, backgroundColor: c.stage2, borderRadius: radius.lg, height: 52, paddingHorizontal: space.md, width: 84 }]}
-              />
-              <TextInput
-                value={routine.descricao ?? ''}
-                onChangeText={(descricao) => setRoutine({ ...routine, descricao })}
-                placeholder="Descrição"
-                placeholderTextColor={c.stageMuted}
-                accessibilityLabel="Descrição do treino"
-                style={[type.body, { flex: 1, minWidth: 0, color: c.stageText, backgroundColor: c.stage2, borderRadius: radius.lg, height: 52, paddingHorizontal: space.md }]}
-              />
-            </Row>
+            <TextInput
+              value={routine.nome}
+              onChangeText={(nome) => setRoutine({ ...routine, nome })}
+              placeholder="Nome (até 12 letras)"
+              placeholderTextColor={c.stageMuted}
+              maxLength={12}
+              accessibilityLabel="Nome do treino"
+              style={[type.heading, { fontSize: 22, fontWeight: '800', color: c.stageText, backgroundColor: c.stage2, borderRadius: radius.lg, height: 52, paddingHorizontal: space.md, minWidth: 0 }]}
+            />
+            <TextInput
+              value={routine.descricao ?? ''}
+              onChangeText={(descricao) => setRoutine({ ...routine, descricao })}
+              placeholder="Descrição (ex.: peito e costas)"
+              placeholderTextColor={c.stageMuted}
+              accessibilityLabel="Descrição do treino"
+              style={[type.body, { minWidth: 0, color: c.stageText, backgroundColor: c.stage2, borderRadius: radius.lg, height: 44, paddingHorizontal: space.md }]}
+            />
             <T variant="small" tone="stageMuted">O corpo mostra o que este treino trabalha. Atualiza conforme você muda os exercícios.</T>
           </View>
         </Row>

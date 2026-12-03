@@ -367,7 +367,12 @@ export function BackHeader({ title, right, dark }: { title?: string; right?: Rea
   return (
     <Row style={{ justifyContent: 'space-between', minHeight: 44 }}>
       <Row style={{ gap: space.lg, flex: 1 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} hitSlop={12}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          onPress={() => router.back()}
+          style={{ width: 44, height: 44, marginLeft: -8, marginRight: -8, alignItems: 'center', justifyContent: 'center' }}
+        >
           <Ionicons name="chevron-back" size={28} color={dark ? c.stageText : c.text} />
         </Pressable>
         {title ? <T variant="heading" tone={dark ? 'stage' : 'default'} style={{ fontSize: 20 }} numberOfLines={1}>{title}</T> : null}
