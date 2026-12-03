@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   deleteDoc,
   doc,
   getDocs,
@@ -8,6 +9,7 @@ import {
   orderBy,
   query,
   setDoc,
+  updateDoc,
   writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
@@ -54,6 +56,15 @@ const sem = <T extends object>(o: T) => limparUndefined(o) as T;
 export async function saveProfile(uid: string, profile: Profile) {
   if (DEMO) return demoStore.setProfile(profile);
   await setDoc(userDoc(uid), sem(profile), { merge: true });
+}
+
+/** Troca ou remove (null) a foto de perfil. */
+export async function saveProfilePhoto(uid: string, foto: string | null) {
+  if (DEMO) {
+    const { foto: _antiga, ...resto } = demoStore.profile();
+    return demoStore.setProfile(foto ? { ...resto, foto } : resto);
+  }
+  await updateDoc(userDoc(uid), { foto: foto ?? deleteField() });
 }
 
 // ---------- treinos ----------

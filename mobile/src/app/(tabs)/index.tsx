@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BodyPair } from '@/components/BodyMap';
+import { Avatar } from '@/components/Avatar';
 import { MelhoreTreino } from '@/components/MelhoreTreino';
 import { Button, Card, Metric, Row, Screen, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -111,14 +112,7 @@ export default function Home() {
           <T muted style={{ fontSize: 16 }}>{dataExtenso(hoje)}</T>
           <T variant="title" style={{ fontSize: 32 }}>{`Fala, ${nome}`}</T>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Perfil"
-          onPress={() => router.push('/perfil')}
-          style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <T variant="big" accent>{nome[0].toUpperCase()}</T>
-        </Pressable>
+        <Avatar nome={nome} foto={profile?.foto} onPress={() => router.push('/perfil')} />
       </Row>
 
       {proximo ? (

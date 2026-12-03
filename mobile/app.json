@@ -38,6 +38,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#2F5BFF"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Sinew usa uma foto sua só para a foto de perfil.",
+          "cameraPermission": "O Sinew usa a câmera só para tirar sua foto de perfil."
+        }
       ]
     ],
     "experiments": {

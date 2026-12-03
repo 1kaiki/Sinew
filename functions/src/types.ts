@@ -97,6 +97,8 @@ export interface Profile {
   /** Descanso padrão dos exercícios novos (Ajustes). */
   descansoPrepSeg?: number;
   descansoValidaSeg?: number;
+  /** Foto de perfil: JPEG 256x256 em data URL (uns 30 KB), direto no documento. */
+  foto?: string;
   onboardingCompleto: boolean;
   criadoEm: number;
 }
