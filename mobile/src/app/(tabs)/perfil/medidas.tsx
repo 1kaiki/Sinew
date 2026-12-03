@@ -54,7 +54,7 @@ export default function Medidas() {
 
   return (
     <Screen>
-      <BackHeader title="Peso e medidas" />
+      <BackHeader title="Peso e medidas" para="/perfil" />
 
       <Stage style={{ padding: space.xl }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>

@@ -15,7 +15,7 @@ export default function Historico() {
 
   return (
     <Screen>
-      <BackHeader title="Histórico de treinos" />
+      <BackHeader title="Histórico de treinos" para="/treinos" />
       {!loading && sessions.length === 0 ? <Empty title="Nada por aqui" text="Os treinos que você salvar aparecem aqui." /> : null}
       {sessions.map((s) => (
         <Card key={s.id} onPress={() => router.push(`/treinos/sessao/${s.id}`)} style={{ paddingVertical: space.md }}>

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs, useSegments } from 'expo-router';
+import { router, Tabs, useSegments, type Href } from 'expo-router';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,9 @@ const icon = (name: IconName) =>
   function TabIcon({ color }: { color: ColorValue }) {
     return <Ionicons name={name} color={color as string} size={26} />;
   };
+
+// Tela inicial de cada aba com pilha própria.
+const RAIZ: Record<string, Href> = { treinos: '/treinos', corpo: '/corpo', perfil: '/perfil' };
 
 export default function TabsLayout() {
   // A aba Corpo usa o palco escuro (telas 06 e 08), então a barra de baixo
@@ -30,6 +33,18 @@ export default function TabsLayout() {
   return (
     <Tabs
       backBehavior="history"
+      // Tocar de novo na aba que já está aberta (ou dois toques seguidos)
+      // volta para a tela inicial dela.
+      screenListeners={({ navigation, route }) => ({
+        tabPress: (e) => {
+          if (!navigation.isFocused()) return;
+          const aninhada = navigation.getState()?.routes.find((r: { key: string }) => r.key === route.key)?.state;
+          const raiz = RAIZ[route.name];
+          if (!raiz || !aninhada || (aninhada.index ?? 0) === 0) return;
+          e.preventDefault();
+          router.dismissTo(raiz);
+        },
+      })}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: dark ? c.stageText : c.accent,

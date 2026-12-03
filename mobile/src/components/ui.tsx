@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import {
@@ -363,14 +363,24 @@ export function Stepper({
   );
 }
 
-export function BackHeader({ title, right, dark }: { title?: string; right?: ReactNode; dark?: boolean }) {
+/**
+ * Volta uma tela. Com `para`, volta até essa tela da pilha (ou abre ela, se a
+ * pilha começou no meio, como ao recarregar a página ou vir de outra aba).
+ */
+export function voltar(para?: Href) {
+  if (para) router.dismissTo(para);
+  else if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
+export function BackHeader({ title, right, dark, para }: { title?: string; right?: ReactNode; dark?: boolean; para?: Href }) {
   return (
     <Row style={{ justifyContent: 'space-between', minHeight: 44 }}>
       <Row style={{ gap: space.lg, flex: 1 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Voltar"
-          onPress={() => router.back()}
+          onPress={() => voltar(para)}
           style={{ width: 44, height: 44, marginLeft: -8, marginRight: -8, alignItems: 'center', justifyContent: 'center' }}
         >
           <Ionicons name="chevron-back" size={28} color={dark ? c.stageText : c.text} />

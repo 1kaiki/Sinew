@@ -59,7 +59,7 @@ export default function Evolucao() {
 
   return (
     <Screen dark>
-      <BackHeader dark title="Sua evolução" />
+      <BackHeader dark title="Sua evolução" para="/corpo" />
       <T tone="stageMuted" style={{ fontSize: 17, lineHeight: 24 }}>
         Como os músculos mudaram de cor com o seu treino, e para onde vão se você seguir seus treinos como estão montados.
       </T>

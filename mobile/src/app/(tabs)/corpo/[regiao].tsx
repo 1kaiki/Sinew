@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { BodyPair } from '@/components/BodyMap';
 import { LineChart } from '@/components/LineChart';
-import { Button, Card, Divider, Metric, Row, Screen, Stage, T } from '@/components/ui';
+import { Button, Card, Divider, Metric, Row, Screen, Stage, T, voltar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import {
   findRegion,
@@ -75,7 +75,12 @@ export default function Foco() {
     <Screen>
       <Stage style={{ padding: space.xl, marginTop: space.sm }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} hitSlop={12}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            onPress={() => voltar('/corpo')}
+            style={{ width: 44, height: 44, marginLeft: -10, marginVertical: -6, alignItems: 'center', justifyContent: 'center' }}
+          >
             <Ionicons name="chevron-back" size={30} color={c.stageText} />
           </Pressable>
           <View style={{ backgroundColor: resumo.status === 'sem-dados' ? '#26304A' : `${cor}29`, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 5 }}>
