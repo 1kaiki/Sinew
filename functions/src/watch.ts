@@ -134,6 +134,7 @@ export function isValidSet(s: SessionSet) {
     typeof s.grupo === 'string' &&
     (s.tipo === 'prep' || s.tipo === 'valida') &&
     finito(s.cargaKg, 0, 1000) &&
+    (s.porLado === undefined || typeof s.porLado === 'boolean') &&
     finito(s.reps, 0, 200) &&
     finito(s.inicio, 0, 9e15) &&
     finito(s.fim, 0, 9e15) &&
@@ -148,6 +149,7 @@ const limparSet = (s: SessionSet): SessionSet => ({
   grupo: s.grupo,
   tipo: s.tipo,
   cargaKg: s.cargaKg,
+  ...(s.porLado ? { porLado: true } : {}),
   reps: s.reps,
   inicio: s.inicio,
   fim: s.fim,

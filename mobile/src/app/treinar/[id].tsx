@@ -14,9 +14,9 @@ import { Button, Card, Divider, Metric, Row, Screen, ScreenStatusBar, Stage, Ste
 import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
 import { saveSession, useRoutines, useSessions } from '@/lib/db';
-import { formatDuration, formatKg, formatVolume } from '@/lib/format';
+import { formatCarga, formatDuration, formatKg, formatVolume } from '@/lib/format';
 import { clearPending, loadPending, savePending } from '@/lib/pending';
-import { estimate1RM, MAX_REPS_FOR_1RM } from '@/lib/stats';
+import { cargaTotal, estimate1RM, MAX_REPS_FOR_1RM } from '@/lib/stats';
 import type { Session, SessionSet } from '@/lib/types';
 import { plan } from '@/lib/workout';
 import { ultimaVez } from '@/lib/routines';
@@ -80,7 +80,7 @@ function Chip({ title, onPress }: { title: string; onPress: () => void }) {
 function melhor(sets: SessionSet[]) {
   return sets
     .filter((x) => x.tipo === 'valida' && x.reps <= MAX_REPS_FOR_1RM)
-    .reduce<SessionSet | undefined>((a, x) => (!a || estimate1RM(x.cargaKg, x.reps) > estimate1RM(a.cargaKg, a.reps) ? x : a), undefined);
+    .reduce<SessionSet | undefined>((a, x) => (!a || estimate1RM(cargaTotal(x), x.reps) > estimate1RM(cargaTotal(a), a.reps) ? x : a), undefined);
 }
 
 function Resumo({
@@ -105,7 +105,7 @@ function Resumo({
   const grupos = porExercicio(sets);
   const emSerie = sets.reduce((a, x) => a + (x.fim - x.inicio) / 1000, 0);
   const total = (fim - inicio) / 1000;
-  const volume = sets.reduce((a, s) => a + s.cargaKg * s.reps, 0);
+  const volume = sets.reduce((a, s) => a + cargaTotal(s) * s.reps, 0);
 
   // Recorde: 1RM estimado da melhor série de hoje acima de tudo o que já foi feito no exercício.
   const recordes = grupos
@@ -114,7 +114,7 @@ function Resumo({
       if (!hoje) return null;
       const antes = melhor(anteriores.flatMap((s) => s.sets.filter((x) => x.exerciseId === hoje.exerciseId)));
       if (!antes) return null;
-      const ganho = estimate1RM(hoje.cargaKg, hoje.reps) - estimate1RM(antes.cargaKg, antes.reps);
+      const ganho = estimate1RM(cargaTotal(hoje), hoje.reps) - estimate1RM(cargaTotal(antes), antes.reps);
       return ganho > 0 ? { set: hoje, ganho } : null;
     })
     .filter((r) => r !== null)
@@ -171,7 +171,7 @@ function Resumo({
             <View style={{ flex: 1 }}>
               <T variant="heading" style={{ color: '#0E7A47' }}>{`Recorde no ${recordes[0].set.nome.toLowerCase()}`}</T>
               <T style={{ color: '#0E7A47' }}>
-                {`${formatKg(recordes[0].set.cargaKg)} × ${recordes[0].set.reps} · 1RM estimado +${recordes[0].ganho.toFixed(1).replace('.', ',')} kg`}
+                {`${formatCarga(recordes[0].set.cargaKg, recordes[0].set.porLado)} × ${recordes[0].set.reps} · 1RM estimado +${recordes[0].ganho.toFixed(1).replace('.', ',')} kg`}
               </T>
             </View>
           </Row>
@@ -190,7 +190,7 @@ function Resumo({
               <Divider />
               <Row style={{ justifyContent: 'space-between', paddingVertical: space.md }}>
                 <T variant="heading" style={{ flex: 1 }} numberOfLines={2}>{g.nome}</T>
-                <T muted>{`${g.sets.length} séries · ${formatKg(m.cargaKg)} × ${m.reps}`}</T>
+                <T muted>{`${g.sets.length} séries · ${formatCarga(m.cargaKg, m.porLado)} × ${m.reps}`}</T>
               </Row>
             </View>
           );
@@ -299,6 +299,7 @@ export default function Treinar() {
       grupo: passo.ex.grupo,
       tipo: passo.tipo,
       cargaKg: carga,
+      ...(passo.ex.cargaPorLado ? { porLado: true } : {}),
       reps,
       inicio: serieInicio,
       fim: serieFim,
@@ -432,7 +433,7 @@ export default function Treinar() {
             <Ring pct={1}>
               <T tone="stageMuted" style={{ fontSize: 17 }}>Em série</T>
               <T variant="hero" tone="stage" style={{ fontSize: 64 }}>{formatDuration((now - serieInicio) / 1000)}</T>
-              <T tone="stageMuted" style={{ fontSize: 17 }}>{`meta ${formatKg(passo.ex.cargaAlvoKg)} × ${passo.ex.repsAlvo}`}</T>
+              <T tone="stageMuted" style={{ fontSize: 17 }}>{`meta ${formatCarga(passo.ex.cargaAlvoKg, passo.ex.cargaPorLado)} × ${passo.ex.repsAlvo}`}</T>
             </Ring>
           ) : phase === 'confirmar' ? (
             <View style={{ alignSelf: 'stretch', gap: space.md }}>
@@ -440,7 +441,7 @@ export default function Treinar() {
                 <T variant="big" tone="stage">Como foi a série?</T>
                 <T tone="stageMuted">Já veio com a meta. Mude só se foi diferente.</T>
               </View>
-              <Stepper dark size="lg" value={formatKg(carga)} label="carga" onMinus={() => setCarga(Math.max(0, +(carga - 2.5).toFixed(2)))} onPlus={() => setCarga(+(carga + 2.5).toFixed(2))} />
+              <Stepper dark size="lg" value={formatKg(carga)} label={passo.ex.cargaPorLado ? 'carga de cada lado' : 'carga'} onMinus={() => setCarga(Math.max(0, +(carga - 2.5).toFixed(2)))} onPlus={() => setCarga(+(carga + 2.5).toFixed(2))} />
               <Stepper dark size="lg" value={String(reps)} label="repetições" onMinus={() => setReps(Math.max(0, reps - 1))} onPlus={() => setReps(reps + 1)} />
               <T tone="stageMuted" center>{`Tempo da série: ${formatDuration((serieFim - serieInicio) / 1000)}`}</T>
             </View>
@@ -448,6 +449,7 @@ export default function Treinar() {
             <Ring pct={0}>
               <T tone="stageMuted" style={{ fontSize: 17 }}>Meta</T>
               <T variant="display" tone="stage">{`${formatKg(passo.ex.cargaAlvoKg)}`}</T>
+              {passo.ex.cargaPorLado ? <T tone="stageMuted" style={{ fontSize: 15 }}>de cada lado</T> : null}
               <T tone="stageMuted" style={{ fontSize: 17 }}>{`× ${passo.ex.repsAlvo} repetições`}</T>
             </Ring>
           )}
@@ -459,14 +461,14 @@ export default function Treinar() {
             <Metric
               stage
               size="heading"
-              value={prox ? `${formatKg(prox.ex.cargaAlvoKg)} × ${prox.ex.repsAlvo}` : '—'}
+              value={prox ? `${formatCarga(prox.ex.cargaAlvoKg, prox.ex.cargaPorLado)} × ${prox.ex.repsAlvo}` : '—'}
               label={phase === 'serie' ? 'Depois desta' : 'Próxima série'}
               style={{ flexDirection: 'column-reverse' }}
             />
             {ultimaFeita ? (
               <View style={{ alignItems: 'flex-end', gap: 2 }}>
                 <T variant="small" tone="stageMuted">Última</T>
-                <T variant="heading" tone="stage">{`${formatKg(ultimaFeita.cargaKg)} × ${ultimaFeita.reps} · ${formatDuration((ultimaFeita.fim - ultimaFeita.inicio) / 1000)}`}</T>
+                <T variant="heading" tone="stage">{`${formatCarga(ultimaFeita.cargaKg, ultimaFeita.porLado)} × ${ultimaFeita.reps} · ${formatDuration((ultimaFeita.fim - ultimaFeita.inicio) / 1000)}`}</T>
               </View>
             ) : null}
           </Row>

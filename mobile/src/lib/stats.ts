@@ -41,8 +41,13 @@ export function setWeightFor(set: Pick<SessionSet, 'exerciseId' | 'grupo'>, grup
   return ex?.secundarios?.includes(grupo) ? INDIRECT_SET_WEIGHT : 0;
 }
 
+/** Carga total da série: se foi anotada por lado, vale o dobro. */
+export function cargaTotal(s: { cargaKg: number; porLado?: boolean }) {
+  return s.porLado ? s.cargaKg * 2 : s.cargaKg;
+}
+
 export function setVolume(s: SessionSet) {
-  return s.cargaKg * s.reps;
+  return cargaTotal(s) * s.reps;
 }
 
 export function sessionVolume(session: Session) {
@@ -94,7 +99,7 @@ export function summarizeGroups(sessions: Session[], semanas = 4, now = Date.now
     // Tendência só com séries em que o grupo é o principal e com até 10 reps.
     const principais = validas.filter((x) => x.grupo === grupo && x.reps <= MAX_REPS_FOR_1RM);
     const media = (xs: SessionSet[]) =>
-      xs.length ? xs.reduce((a, x) => a + estimate1RM(x.cargaKg, x.reps), 0) / xs.length : 0;
+      xs.length ? xs.reduce((a, x) => a + estimate1RM(cargaTotal(x), x.reps), 0) / xs.length : 0;
     const antes = media(principais.filter((x) => x.inicio < meio));
     const depois = media(principais.filter((x) => x.inicio >= meio));
     const tendenciaCarga = antes > 0 && depois > 0 ? ((depois - antes) / antes) * 100 : 0;
@@ -121,14 +126,14 @@ export function exerciseProgress(sessions: Session[]): ExerciseProgress[] {
     for (const set of s.sets) {
       if (set.tipo !== 'valida' || set.reps > MAX_REPS_FOR_1RM) continue;
       const cur = best.get(set.exerciseId);
-      if (!cur || estimate1RM(set.cargaKg, set.reps) > estimate1RM(cur.cargaKg, cur.reps)) {
+      if (!cur || estimate1RM(cargaTotal(set), set.reps) > estimate1RM(cargaTotal(cur), cur.reps)) {
         best.set(set.exerciseId, set);
       }
     }
     for (const [id, set] of best) {
-      const e1rm = estimate1RM(set.cargaKg, set.reps);
+      const e1rm = estimate1RM(cargaTotal(set), set.reps);
       const entry = map.get(id) ?? { exerciseId: id, nome: set.nome, pontos: [], melhorE1rm: 0 };
-      entry.pontos.push({ data: s.inicio, e1rm, cargaKg: set.cargaKg, reps: set.reps });
+      entry.pontos.push({ data: s.inicio, e1rm, cargaKg: cargaTotal(set), reps: set.reps });
       entry.melhorE1rm = Math.max(entry.melhorE1rm, e1rm);
       map.set(id, entry);
     }

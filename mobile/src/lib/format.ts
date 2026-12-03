@@ -15,6 +15,11 @@ export function formatKg(kg: number) {
   return `${Number.isInteger(kg) ? kg : kg.toFixed(1).replace('.', ',')} kg`;
 }
 
+/** Carga como foi anotada: "20 kg" ou "20 kg/lado". */
+export function formatCarga(kg: number, porLado?: boolean) {
+  return `${formatKg(kg)}${porLado ? '/lado' : ''}`;
+}
+
 export function formatVolume(kg: number) {
   return kg >= 1000 ? `${(kg / 1000).toFixed(1).replace('.', ',')} t` : `${Math.round(kg)} kg`;
 }

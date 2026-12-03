@@ -1,4 +1,4 @@
-import { isoWeek } from './stats';
+import { cargaTotal, isoWeek } from './stats';
 import type { Session } from './types';
 
 // Números da semana (users/{uid}/stats/{semana}) a partir das sessões.
@@ -18,7 +18,7 @@ function contribuicao(s: SessionLike): WeekDelta {
   const d: WeekDelta = { seriesValidas: {}, volumeKg: {}, sessoes: 1, minutos: Math.round((s.fim - s.inicio) / 60000) };
   for (const set of s.sets ?? []) {
     if (set.tipo === 'valida') d.seriesValidas[set.grupo] = (d.seriesValidas[set.grupo] ?? 0) + 1;
-    d.volumeKg[set.grupo] = (d.volumeKg[set.grupo] ?? 0) + set.cargaKg * set.reps;
+    d.volumeKg[set.grupo] = (d.volumeKg[set.grupo] ?? 0) + cargaTotal(set) * set.reps;
   }
   return d;
 }

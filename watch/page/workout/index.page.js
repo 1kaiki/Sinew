@@ -5,7 +5,7 @@ import { px } from '@zos/utils'
 
 import { COLOR, PAD, SCREEN } from '../../utils/theme'
 import { store } from '../../utils/store'
-import { buildPlan, duration, estimate1RM, kg } from '../../utils/format'
+import { buildPlan, cargaTotal, duration, estimate1RM, kg } from '../../utils/format'
 import { createHeartRate, keepAwake, onSelectButton, vibrate } from '../../utils/device'
 
 // Condução do treino. Fases:
@@ -171,7 +171,7 @@ Page(
       const s = this.s
       const st = this.step()
       const ex = this.exercise()
-      s.sets.push({
+      const serie = {
         exerciseId: ex.exerciseId,
         nome: ex.nome,
         grupo: ex.grupo,
@@ -181,7 +181,10 @@ Page(
         inicio: s.serieInicio,
         fim: Date.now(),
         descansoSeg: st.descansoSeg,
-      })
+      }
+      // Carga anotada de cada lado: nas contas vale o dobro.
+      if (ex.cargaPorLado) serie.porLado = true
+      s.sets.push(serie)
       if (s.i + 1 >= this.plan.length) {
         this.finish()
         return
@@ -259,7 +262,7 @@ Page(
       const best = store.getBest()
       const recordes = []
       s.sets.forEach((x) => {
-        const e = estimate1RM(x.cargaKg, x.reps)
+        const e = estimate1RM(cargaTotal(x), x.reps)
         if (x.tipo === 'valida' && e > (best[x.exerciseId] || 0)) {
           if (best[x.exerciseId] && recordes.indexOf(x.nome) === -1) recordes.push(x.nome)
           best[x.exerciseId] = e
@@ -273,7 +276,7 @@ Page(
       store.setCurrent(null)
       keepAwake(false)
 
-      const volume = s.sets.reduce((a, x) => a + x.cargaKg * x.reps, 0)
+      const volume = s.sets.reduce((a, x) => a + cargaTotal(x) * x.reps, 0)
       const ativo = s.sets.reduce((a, x) => a + (x.fim - x.inicio), 0) / 1000
       const resumo = {
         localId: session.localId,
@@ -358,16 +361,16 @@ Page(
       this.show(ui.next, !descansando && !confirmando)
 
       if (confirmando) {
-        this.set(ui.carga.value, kg(s.carga))
+        this.set(ui.carga.value, kg(s.carga) + (ex.cargaPorLado ? '/lado' : ''))
         this.set(ui.reps.value, s.reps + ' reps')
       } else if (s.phase === 'pronto') {
         this.set(ui.big, ex.cargaAlvoKg ? String(s.carga).replace('.', ',') + '×' + s.reps : s.reps + ' reps')
-        this.set(ui.sub, ex.nota ? ex.nota : 'meta da série')
+        this.set(ui.sub, ex.nota ? ex.nota : ex.cargaPorLado ? 'meta · carga de cada lado' : 'meta da série')
       } else if (s.phase === 'serie') {
-        this.set(ui.sub, 'em série · meta ' + String(s.carga).replace('.', ',') + '×' + s.reps)
+        this.set(ui.sub, 'em série · meta ' + String(s.carga).replace('.', ',') + (ex.cargaPorLado ? '/lado' : '') + '×' + s.reps)
         this.set(ui.big, '0:00')
       } else if (descansando) {
-        this.set(ui.sub, 'descanso · próxima ' + String(s.carga).replace('.', ',') + '×' + s.reps)
+        this.set(ui.sub, 'descanso · próxima ' + String(s.carga).replace('.', ',') + (ex.cargaPorLado ? '/lado' : '') + '×' + s.reps)
       }
       try {
         ui.big.setProperty(prop.MORE, { color: descansando ? COLOR.accent : COLOR.text })

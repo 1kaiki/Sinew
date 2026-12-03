@@ -20,8 +20,8 @@ import {
   summarizeRegions,
 } from '@/lib/body';
 import { useRoutines, useSessions } from '@/lib/db';
-import { formatKg } from '@/lib/format';
-import { WEEKLY_SETS_REF } from '@/lib/stats';
+import { formatCarga, formatKg } from '@/lib/format';
+import { cargaTotal, WEEKLY_SETS_REF } from '@/lib/stats';
 import type { SessionSet } from '@/lib/types';
 import { body, c, radius, space } from '@/theme/tokens';
 
@@ -66,7 +66,7 @@ export default function Foco() {
   const ultimaSerie = (exerciseId: string) => {
     for (const s of sessions) {
       const validas = s.sets.filter((x) => x.exerciseId === exerciseId && x.tipo === 'valida');
-      if (validas.length) return validas.reduce((a: SessionSet, x) => (x.cargaKg > a.cargaKg ? x : a));
+      if (validas.length) return validas.reduce((a: SessionSet, x) => (cargaTotal(x) > cargaTotal(a) ? x : a));
     }
     return undefined;
   };
@@ -134,7 +134,7 @@ export default function Foco() {
                   <T variant="heading">{e.nome}</T>
                   <T muted>{`em ${e.treinos.join(', ')}`}</T>
                 </View>
-                <T muted style={{ fontSize: 17 }}>{u ? `${formatKg(u.cargaKg)} × ${u.reps}` : '—'}</T>
+                <T muted style={{ fontSize: 17 }}>{u ? `${formatCarga(u.cargaKg, u.porLado)} × ${u.reps}` : '—'}</T>
               </Row>
             </View>
           );

@@ -38,12 +38,18 @@ import type {
 
 const userDoc = (uid: string) => doc(db, 'users', uid);
 const sub = (uid: string, name: string) => collection(db, 'users', uid, name);
-const sem = <T extends object>(o: T) => {
-  // Firestore não aceita undefined.
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(o)) if (v !== undefined) out[k] = v;
-  return out as T;
-};
+// Firestore não aceita undefined em nenhum nível (nem dentro da lista de
+// exercícios de um treino, ex.: observação apagada). Tira de tudo.
+function limparUndefined(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(limparUndefined);
+  if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) if (x !== undefined) out[k] = limparUndefined(x);
+    return out;
+  }
+  return v;
+}
+const sem = <T extends object>(o: T) => limparUndefined(o) as T;
 
 export async function saveProfile(uid: string, profile: Profile) {
   if (DEMO) return demoStore.setProfile(profile);

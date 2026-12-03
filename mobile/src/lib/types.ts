@@ -44,6 +44,8 @@ export interface RoutineExercise {
   descansoValidaSeg: number;
   cargaAlvoKg: number;
   repsAlvo: number;
+  /** Carga anotada é de cada lado (leg press, halter em cada mão). Nas contas entra em dobro. */
+  cargaPorLado?: boolean;
   nota?: string;
 }
 
@@ -62,6 +64,8 @@ export interface SessionSet {
   grupo: MuscleGroup;
   tipo: SetType;
   cargaKg: number;
+  /** cargaKg é de cada lado: nas contas (volume, 1RM) vale o dobro. */
+  porLado?: boolean;
   reps: number;
   inicio: number;
   fim: number;

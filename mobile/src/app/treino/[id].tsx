@@ -11,7 +11,7 @@ import { EXERCISES, MUSCLE_LABEL } from '@/data/exercises';
 import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
 import { deleteCustomExercise, deleteRoutine, saveCustomExercise, saveRoutine, useCustomExercises, useRoutines } from '@/lib/db';
-import { formatDuration, formatKg, slug } from '@/lib/format';
+import { formatCarga, formatDuration, formatKg, slug } from '@/lib/format';
 import { aplicarPadrao, copiaDeTreino, mesmoPadrao, padraoEmOutroTreino } from '@/lib/routines';
 import type { Exercise, MuscleGroup, Routine, RoutineExercise } from '@/lib/types';
 import { body, c, radius, space, type } from '@/theme/tokens';
@@ -47,7 +47,7 @@ function PadraoOutroTreino({ ex, outro, onUsar }: { ex: RoutineExercise; outro?:
       <Ionicons name={igual ? 'link' : 'git-compare-outline'} size={18} color={c.accent} />
       <View style={{ flex: 1 }}>
         <T variant="small" style={{ fontWeight: '600' }}>{igual ? `Mesmo padrão do ${outro.treino.nome}` : `No ${outro.treino.nome}`}</T>
-        {igual ? null : <T variant="small" muted>{`${m.seriesPrep}+${m.seriesValidas} séries · ${formatKg(m.cargaAlvoKg)} × ${m.repsAlvo}`}</T>}
+        {igual ? null : <T variant="small" muted>{`${m.seriesPrep}+${m.seriesValidas} séries · ${formatCarga(m.cargaAlvoKg, m.cargaPorLado)} × ${m.repsAlvo}`}</T>}
       </View>
       {igual ? null : <Button small title="Usar o mesmo" onPress={() => onUsar(m)} />}
     </Row>
@@ -152,7 +152,7 @@ export default function EditRoutine() {
                 {badge}
                 <View style={{ flex: 1, gap: 2 }}>
                   <T variant="heading" numberOfLines={1}>{e.nome}</T>
-                  <T muted>{`${MUSCLE_LABEL[e.grupo]} · ${e.seriesPrep}+${e.seriesValidas} séries · ${formatKg(e.cargaAlvoKg)} × ${e.repsAlvo}`}</T>
+                  <T muted>{`${MUSCLE_LABEL[e.grupo]} · ${e.seriesPrep}+${e.seriesValidas} séries · ${formatCarga(e.cargaAlvoKg, e.cargaPorLado)} × ${e.repsAlvo}`}</T>
                 </View>
                 <Ionicons name="chevron-down" size={22} color={c.textMuted} />
               </Row>
@@ -192,13 +192,25 @@ export default function EditRoutine() {
               </Campo>
             </Row>
             <Row style={{ alignItems: 'flex-start' }}>
-              <Campo label="Carga">
+              <Campo label={e.cargaPorLado ? 'Carga de cada lado' : 'Carga'}>
                 <Stepper value={formatKg(e.cargaAlvoKg)} onMinus={() => update(i, { cargaAlvoKg: menos(e.cargaAlvoKg, 2.5) })} onPlus={() => update(i, { cargaAlvoKg: mais(e.cargaAlvoKg, 2.5) })} />
               </Campo>
               <Campo label="Repetições">
                 <Stepper value={String(e.repsAlvo)} onMinus={() => update(i, { repsAlvo: menos(e.repsAlvo, 1, 1) })} onPlus={() => update(i, { repsAlvo: mais(e.repsAlvo, 1) })} />
               </Campo>
             </Row>
+            <Segmented
+              label="Como você anota a carga"
+              value={e.cargaPorLado ? 'lado' : 'total'}
+              onChange={(v) => update(i, { cargaPorLado: v === 'lado' ? true : undefined })}
+              options={[
+                { value: 'total', label: 'Total' },
+                { value: 'lado', label: 'Por lado' },
+              ]}
+            />
+            {e.cargaPorLado ? (
+              <T variant="small" muted>{`Ex.: ${formatKg(e.cargaAlvoKg || 20)} de cada lado. Volume e 1RM contam o dobro (${formatKg((e.cargaAlvoKg || 20) * 2)}).`}</T>
+            ) : null}
             <Row style={{ alignItems: 'flex-start' }}>
               <Campo label="Descanso aquec.">
                 <Stepper value={formatDuration(e.descansoPrepSeg)} onMinus={() => update(i, { descansoPrepSeg: menos(e.descansoPrepSeg, 15) })} onPlus={() => update(i, { descansoPrepSeg: mais(e.descansoPrepSeg, 15) })} />

@@ -2,6 +2,7 @@ import type { ExtendedBodyPart, Slug } from 'react-native-body-highlighter';
 
 import { findExercise } from '@/data/exercises';
 import {
+  cargaTotal,
   estimate1RM,
   exerciseProgress,
   INDIRECT_SET_WEIGHT,
@@ -108,7 +109,7 @@ export function summarizeRegions(sessions: Session[], semanas = 4, now = Date.no
     const seriesPorSemana = series / semanas;
     const principais = validas.filter((x) => region.grupos.includes(x.grupo) && x.reps <= MAX_REPS_FOR_1RM);
     const media = (xs: SessionSet[]) =>
-      xs.length ? xs.reduce((a, x) => a + estimate1RM(x.cargaKg, x.reps), 0) / xs.length : 0;
+      xs.length ? xs.reduce((a, x) => a + estimate1RM(cargaTotal(x), x.reps), 0) / xs.length : 0;
     const antes = media(principais.filter((x) => x.inicio < meio));
     const depois = media(principais.filter((x) => x.inicio >= meio));
     const tendenciaCarga = antes > 0 && depois > 0 ? ((depois - antes) / antes) * 100 : 0;

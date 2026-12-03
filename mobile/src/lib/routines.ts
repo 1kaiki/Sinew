@@ -44,15 +44,17 @@ export function padraoEmOutroTreino(
 
 const CAMPOS_PADRAO = ['seriesPrep', 'seriesValidas', 'descansoPrepSeg', 'descansoValidaSeg', 'cargaAlvoKg', 'repsAlvo'] as const;
 
-/** Séries, descanso, carga e reps iguais. */
+/** Séries, descanso, carga (e se é por lado) e reps iguais. */
 export function mesmoPadrao(a: RoutineExercise, b: RoutineExercise) {
-  return CAMPOS_PADRAO.every((k) => a[k] === b[k]);
+  return CAMPOS_PADRAO.every((k) => a[k] === b[k]) && !!a.cargaPorLado === !!b.cargaPorLado;
 }
 
 /** Copia séries, descanso, carga e reps de `modelo` (mantém nome, ordem e observação). */
 export function aplicarPadrao(ex: RoutineExercise, modelo: RoutineExercise): RoutineExercise {
   const copia = { ...ex };
   for (const k of CAMPOS_PADRAO) copia[k] = modelo[k];
+  if (modelo.cargaPorLado) copia.cargaPorLado = true;
+  else delete copia.cargaPorLado;
   return copia;
 }
 

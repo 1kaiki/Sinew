@@ -11,6 +11,11 @@ export function duration(totalSeg) {
   return h ? h + ':' + pad2(m) + ':' + pad2(sec) : m + ':' + pad2(sec)
 }
 
+/** Carga total da série: anotada de cada lado vale o dobro. */
+export function cargaTotal(serie) {
+  return serie.porLado ? serie.cargaKg * 2 : serie.cargaKg
+}
+
 export function kg(v) {
   if (!v) return '— kg'
   return (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ',')) + ' kg'
