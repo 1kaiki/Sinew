@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Fontes } from '@/components/Fontes';
 import { Row, T } from '@/components/ui';
 import { EXERCISES } from '@/data/exercises';
 import { Alert } from '@/lib/alert';
@@ -16,7 +15,7 @@ import { c, radius, space } from '@/theme/tokens';
 
 // "Melhore seu treino": músculos fora da faixa de 10 a 20 séries válidas por
 // semana no treino salvo, com exercícios da biblioteca para completar. Sem IA:
-// regra de body.ts (sugestoesDoTreino), com as fontes. Nada muda sem o toque
+// regra de body.ts (sugestoesDoTreino; as fontes ficam no código). Nada muda sem o toque
 // do usuário em "Adicionar".
 
 const num = (n: number) => n.toFixed(n % 1 ? 1 : 0).replace('.', ',');
@@ -32,7 +31,6 @@ const COR = { falta: '#D92D20', abaixo: '#B7791F', acima: '#2F5BFF' } as const;
 const FUNDO = { falta: '#FDECEA', abaixo: '#FFF4DF', acima: '#E8EDFF' } as const;
 
 function Item({ s, uid, profile, routines }: { s: Sugestao; uid?: string; profile?: Profile | null; routines: Routine[] }) {
-  const [verFontes, setVerFontes] = useState(false);
 
   function adicionar(ex: Exercise) {
     const treino = s.treino;
@@ -99,11 +97,7 @@ function Item({ s, uid, profile, routines }: { s: Sugestao; uid?: string; profil
         <Pressable accessibilityRole="link" onPress={() => router.push(`/corpo/${s.region.id}`)}>
           <T variant="small" accent style={{ fontWeight: '600' }}>Ver no corpo</T>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => setVerFontes(!verFontes)}>
-          <T variant="small" muted style={{ fontWeight: '600' }}>{verFontes ? 'Esconder fontes' : 'Por quê? Ver fontes'}</T>
-        </Pressable>
       </Row>
-      {verFontes ? <Fontes ids={s.fontes} /> : null}
     </View>
   );
 }

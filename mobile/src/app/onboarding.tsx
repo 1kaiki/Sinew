@@ -159,7 +159,7 @@ export default function Onboarding() {
       {step === 1 && (
         <View style={{ gap: space.xl, marginTop: space.md }}>
           <Ponto icon="accessibility-outline" titulo="O corpo ganha cor com o treino" texto={`Cada músculo é pintado pelas séries válidas da semana. A faixa ideal é de ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max}, segundo meta-análises.`} />
-          <Ponto icon="sparkles-outline" titulo="O coach só fala com fonte" texto="As respostas da IA se apoiam em estudos e nos seus treinos, e mostram de onde veio cada recomendação. Nada muda no treino sem você aprovar." />
+          <Ponto icon="sparkles-outline" titulo="O coach só fala com fonte" texto="As respostas da IA se apoiam em estudos e nos seus treinos. Nada muda no treino sem você aprovar." />
           <Ponto icon="watch-outline" titulo="Relógio é opcional" texto="Dá pra treinar pelo celular. Com o smartwatch pareado, os treinos vão pro pulso e voltam sozinhos." />
         </View>
       )}

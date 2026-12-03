@@ -44,7 +44,7 @@ Princípios: minimalista, rápido entre séries, offline no relógio, várias co
 
 Pontos fortes e fracos são calculados sem IA (`stats.ts`): faixa recomendada de 10 a 20 séries válidas por músculo por semana, com músculo secundário contando 0,5. Abaixo de 10 ou carga caindo = fraco; carga subindo = forte. Todas as regras e fontes estão em `docs/evidencias.md`.
 
-**Regra de evidência:** o coach só afirma o que está na base de evidências (`functions/src/data/evidence.ts`) ou nos dados do usuário, cita os ids e o app mostra as fontes. Fora da base, responde que não há evidência e indica um profissional.
+**Regra de evidência:** o coach só afirma o que está na base de evidências (`functions/src/data/evidence.ts`) ou nos dados do usuário, cita os ids e o backend descarta ids que não existem. As fontes ficam no código e não aparecem na tela; só aparece o aviso quando a resposta não tem base. Fora da base, responde que não há evidência e indica um profissional.
 
 Limites: sem prescrição em caso de dor ou lesão; 30 perguntas por dia por conta.
 
@@ -59,7 +59,7 @@ Tudo por fórmula com fonte (detalhes em `docs/evidencias.md`):
 - Diário (aba Hoje): busca nos 591 alimentos da TACO com energia analisada, quanto falta de calorias e macros, proteína de cada refeição e "comi o do cardápio".
 - Ajuste semanal (aba Plano): compara o ritmo real do peso com o alvo e sugere mudar a meta (até 250 kcal por vez). Com o diário preenchido, estima o gasto real pelo balanço. Só muda se o usuário aprovar.
 - Cardápio: a IA escolhe combinações de alimentos da TACO; o backend ajusta as gramas de cada refeição para bater calorias e proteína ao mesmo tempo. Cada alimento pode ser trocado por outro da mesma categoria com as mesmas calorias.
-- O app mostra as fontes de cada número. Aviso fixo: não substitui nutricionista.
+- Cada número tem fonte no código (`data/evidence.ts`); a tela não lista as fontes. Aviso fixo: não substitui nutricionista.
 
 ## Modelo de dados (Firestore)
 

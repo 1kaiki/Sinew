@@ -6,7 +6,7 @@ import { Alert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BodyPair } from '@/components/BodyMap';
-import { Fontes, SemEvidencia } from '@/components/Fontes';
+import { SemEvidencia } from '@/components/Fontes';
 import { Button, Card, Row, ScreenStatusBar, Stage, T } from '@/components/ui';
 import { findExercise } from '@/data/exercises';
 import { useAuth } from '@/lib/auth';
@@ -100,7 +100,6 @@ function Proposal({ m }: { m: CoachMessage }) {
         <T key={id} muted style={{ fontSize: 16 }}>{`− ${findExercise(id)?.nome ?? id}`}</T>
       ))}
       <T muted>{p.motivo}</T>
-      <Fontes ids={p.fontes} titulo="Base da proposta" />
       {status === 'pendente' ? (
         <Row>
           <Button small title="Aplicar no treino" loading={loading === 'aplicar'} disabled={!!loading} onPress={() => agir('aplicar')} style={{ flex: 1.4, height: 52 }} />
@@ -210,7 +209,7 @@ export default function Coach() {
                 {m.diagnostico ? <T muted style={{ fontSize: 16, lineHeight: 23 }}>{m.diagnostico}</T> : null}
                 <T style={{ fontSize: 17, lineHeight: 25 }}>{m.texto}</T>
                 <Proposal m={m} />
-                {m.semEvidencia ? <SemEvidencia /> : <Fontes ids={m.fontes} />}
+                {m.semEvidencia ? <SemEvidencia /> : null}
               </View>
             );
           })}

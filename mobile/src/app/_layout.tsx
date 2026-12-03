@@ -45,7 +45,6 @@ function Gate() {
       <Stack.Screen name="treino/[id]" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="treinar/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
       <Stack.Screen name="relogio" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="evidencias" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="conta" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="ajustes" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="montar" options={{ animation: 'slide_from_right' }} />

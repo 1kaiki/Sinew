@@ -5,7 +5,6 @@ import { Alert } from '@/lib/alert';
 import Svg, { Circle } from 'react-native-svg';
 
 import { FoodPicker } from '@/components/FoodPicker';
-import { Fontes } from '@/components/Fontes';
 import { BackHeader, Button, Card, Divider, Input, Row, Screen, Segmented, Stage, T } from '@/components/ui';
 import { suggestMeals } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -328,7 +327,6 @@ function Plano({ plan, uid, onRefazer }: { plan: DietPlan; uid: string; onRefaze
         </T>
       </Card>
 
-      <Fontes ids={plan.fontes} titulo="De onde vêm estes números" />
       <T variant="small" muted>Estimativa por fórmula, corrigida pelo seu peso real. Não substitui acompanhamento com nutricionista.</T>
       <Button variant="secondary" title="Refazer minha meta" onPress={onRefazer} />
       <Button

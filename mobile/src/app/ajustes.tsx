@@ -103,7 +103,7 @@ export default function Ajustes() {
             <Stepper value={formatDuration(valida)} onMinus={() => setValida(Math.max(MIN_DESCANSO_VALIDA, valida - 15))} onPlus={() => setValida(valida + 15)} />
           </View>
         </Row>
-        <T variant="small" muted>Descansar mais de 60 s entre séries válidas tende a render um pouco mais de hipertrofia (Singer et al., 2024).</T>
+        <T variant="small" muted>Descansar mais de 60 s entre séries válidas tende a render um pouco mais de hipertrofia.</T>
       </Card>
     </Screen>
   );
