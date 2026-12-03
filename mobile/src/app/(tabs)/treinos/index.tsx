@@ -7,8 +7,10 @@ import { BodyPair } from '@/components/BodyMap';
 import { Button, Card, Header, Pill, Row, Screen, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
-import { saveRoutines, useRoutines, useSessions } from '@/lib/db';
+import { saveRoutine, saveRoutines, useRoutines, useSessions } from '@/lib/db';
+import { Alert } from '@/lib/alert';
 import { diaRelativo, totalSeries } from '@/lib/format';
+import { copiaDeTreino } from '@/lib/routines';
 import { nextRoutineId } from '@/lib/stats';
 import type { Routine } from '@/lib/types';
 import { body, c, space } from '@/theme/tokens';
@@ -43,12 +45,50 @@ function Play({ id, light }: { id: string; light?: boolean }) {
   );
 }
 
+/** Botão de duplicar, ao lado do play. */
+function Duplicar({ onPress, light }: { onPress: () => void; light?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Duplicar treino"
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: light ? 'rgba(255,255,255,0.08)' : c.surfaceAlt,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Ionicons name="copy-outline" size={18} color={light ? c.stageText : c.textMuted} />
+    </Pressable>
+  );
+}
+
 export default function Treinos() {
   const { user, profile } = useAuth();
   const { items: routines, loading } = useRoutines(user?.uid);
   const { items: sessions } = useSessions(user?.uid, 60);
   const hojeId = nextRoutineId(routines.map((r) => r.id), sessions);
   const [organizando, setOrganizando] = useState(false);
+
+  function duplicar(r: Routine) {
+    if (!user) return;
+    const copia = copiaDeTreino(r, routines);
+    Alert.alert('Duplicar treino?', `Cria "${copia.nome}" com os mesmos exercícios, séries e cargas de ${r.nome}.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Duplicar',
+        onPress: () => {
+          saveRoutine(user.uid, copia).catch(() => {});
+          router.push(`/treino/${copia.id}`);
+        },
+      },
+    ]);
+  }
 
   // Troca a posição de dois treinos na divisão (campo ordem).
   function mover(i: number, d: number) {
@@ -120,6 +160,7 @@ export default function Treinos() {
                   </Row>
                   <T tone="stageMuted">{resumo(r)}</T>
                 </View>
+                <Duplicar light onPress={() => duplicar(r)} />
                 <Play id={r.id} light />
               </Row>
             </Stage>
@@ -134,6 +175,7 @@ export default function Treinos() {
                 <T muted>{resumo(r)}</T>
                 <T faint variant="small">{ultima ? `Último: ${diaRelativo(ultima.inicio)}` : 'Ainda não feito'}</T>
               </View>
+              <Duplicar onPress={() => duplicar(r)} />
               <Play id={r.id} />
             </Row>
           </Card>

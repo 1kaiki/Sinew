@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
 import { deleteCustomExercise, deleteRoutine, saveCustomExercise, saveRoutine, useCustomExercises, useRoutines } from '@/lib/db';
 import { formatDuration, formatKg, slug } from '@/lib/format';
+import { copiaDeTreino } from '@/lib/routines';
 import type { Exercise, MuscleGroup, Routine, RoutineExercise } from '@/lib/types';
 import { body, c, radius, space, type } from '@/theme/tokens';
 
@@ -213,12 +214,9 @@ export default function EditRoutine() {
           title="Duplicar treino"
           onPress={() => {
             if (!user) return;
-            const base = `${routine.nome} (cópia)`.slice(0, 12);
-            let id = slug(base);
-            let n = 2;
-            while (routines.some((r) => r.id === id)) id = `${slug(base)}-${n++}`;
-            saveRoutine(user.uid, { ...routine, id, nome: base, ordem: routines.length }).catch(() => {});
-            router.replace(`/treino/${id}`);
+            const copia = copiaDeTreino(routine, routines);
+            saveRoutine(user.uid, copia).catch(() => {});
+            router.replace(`/treino/${copia.id}`);
           }}
         />
       ) : null}
