@@ -7,7 +7,7 @@ A strength training app in two parts: the **smartwatch** (Amazfit Bip 6) runs th
 > Status: in active development. The phone app runs end to end in demo mode and the watch app is ready for on-device testing; next comes daily personal use, then opening it to other people.
 
 <p>
-  <img src="docs/telas/01-Main.png" width="200" alt="Home screen">
+  <img src="docs/telas/09-Treinos.png" width="200" alt="Training split">
   <img src="docs/telas/02-Treinando.png" width="200" alt="Workout in progress">
   <img src="docs/telas/06-Corpo.png" width="200" alt="Body map with weekly sets per muscle">
   <img src="docs/telas/13-Coach.png" width="200" alt="AI coach">
@@ -16,7 +16,7 @@ A strength training app in two parts: the **smartwatch** (Amazfit Bip 6) runs th
   <img src="docs/telas/08-Evolucao.png" width="200" alt="Progress over time">
   <img src="docs/telas/10-Editor.png" width="200" alt="Workout editor">
   <img src="docs/telas/14-Dieta.png" width="200" alt="Diet">
-  <img src="docs/telas/16-Relogio.png" width="200" alt="Watch pairing">
+  <img src="docs/telas/23-WatchDescanso.png" width="200" alt="Rest timer on the watch">
 </p>
 
 > The screens above are the app's design reference (`docs/telas`).
