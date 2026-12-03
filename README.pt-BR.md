@@ -7,7 +7,7 @@ App de musculação em duas partes: o **relógio** (Amazfit Bip 6) conduz o trei
 > Situação: em desenvolvimento. O app do celular funciona de ponta a ponta no modo demonstração e o do relógio está pronto para testar no aparelho; depois vem o uso pessoal no dia a dia e, por fim, abrir para outras pessoas.
 
 <p>
-  <img src="docs/telas/01-Main.png" width="200" alt="Tela inicial">
+  <img src="docs/telas/09-Treinos.png" width="200" alt="Divisão de treinos">
   <img src="docs/telas/02-Treinando.png" width="200" alt="Treino em andamento">
   <img src="docs/telas/06-Corpo.png" width="200" alt="Mapa do corpo com as séries por músculo">
   <img src="docs/telas/13-Coach.png" width="200" alt="Coach com IA">
@@ -16,7 +16,7 @@ App de musculação em duas partes: o **relógio** (Amazfit Bip 6) conduz o trei
   <img src="docs/telas/08-Evolucao.png" width="200" alt="Evolução">
   <img src="docs/telas/10-Editor.png" width="200" alt="Editor de treino">
   <img src="docs/telas/14-Dieta.png" width="200" alt="Dieta">
-  <img src="docs/telas/16-Relogio.png" width="200" alt="Pareamento do relógio">
+  <img src="docs/telas/23-WatchDescanso.png" width="200" alt="Descanso no relógio">
 </p>
 
 > As telas acima são a referência de design do app (`docs/telas`).
