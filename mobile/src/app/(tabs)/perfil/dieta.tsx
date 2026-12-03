@@ -359,7 +359,7 @@ function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
       const { cardapio } = await suggestMeals(plan);
       await saveDietPlan(uid, { ...plan, cardapio });
     } catch (e) {
-      setErro(`Não deu pra montar agora: ${String((e as Error).message ?? e)}`);
+      setErro(String((e as Error).message ?? e));
     } finally {
       setGerando(false);
     }

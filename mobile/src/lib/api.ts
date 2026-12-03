@@ -16,6 +16,34 @@ const semServidor = () => Promise.reject(new Error('Modo demonstração: esta a�
  */
 const ESPERA_IA_MS = 300_000;
 
+/**
+ * Chama uma Cloud Function e troca os erros genéricos do Firebase por uma
+ * frase que dá pra entender. Os erros que o próprio backend manda (limite do
+ * dia, IA ocupada etc.) já vêm em português e passam como estão.
+ */
+async function chamar<I, O>(nome: string, dados: I, opcoes?: { timeout?: number }): Promise<O> {
+  try {
+    return (await httpsCallable<I, O>(functions, nome, opcoes)(dados)).data;
+  } catch (e) {
+    throw new Error(traduzir(e));
+  }
+}
+
+function traduzir(e: unknown) {
+  const code = String((e as { code?: string })?.code ?? '');
+  const msg = String((e as Error)?.message ?? e);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'Sem internet agora. Tente de novo quando a conexão voltar.';
+  // "internal" sem detalhe, "not-found" ou "unavailable": o servidor não
+  // respondeu (functions ainda não publicadas, fora do ar ou sem conexão).
+  const semDetalhe = /^internal/i.test(msg) || msg === code.replace('functions/', '');
+  if (code === 'functions/not-found' || code === 'functions/unavailable' || (code === 'functions/internal' && semDetalhe)) {
+    return 'O servidor do Sinew não respondeu. Coach, cardápio, relógio e exportar/apagar conta precisam das Cloud Functions publicadas (plano Blaze).';
+  }
+  if (code === 'functions/deadline-exceeded') return 'Demorou demais para responder. Tente de novo.';
+  if (code === 'functions/unauthenticated') return 'Sua sessão expirou. Saia e entre de novo.';
+  return msg;
+}
+
 export interface CoachReply {
   texto: string;
   diagnostico?: string;
@@ -26,45 +54,38 @@ export interface CoachReply {
 
 export async function askCoach(mensagem: string) {
   if (DEMO) return semServidor();
-  const fn = httpsCallable<{ mensagem: string }, CoachReply>(functions, 'coachChat', { timeout: ESPERA_IA_MS });
-  return (await fn({ mensagem })).data;
+  return chamar<{ mensagem: string }, CoachReply>('coachChat', { mensagem }, { timeout: ESPERA_IA_MS });
 }
 
 export async function applyProposal(messageId: string, acao: 'aplicar' | 'recusar' = 'aplicar') {
   if (DEMO) return semServidor();
-  const fn = httpsCallable<{ messageId: string; acao: string }, { ok: boolean }>(functions, 'applyCoachProposal');
-  return (await fn({ messageId, acao })).data;
+  return chamar<{ messageId: string; acao: string }, { ok: boolean }>('applyCoachProposal', { messageId, acao });
 }
 
 export async function suggestMeals(plan: DietPlan) {
   if (DEMO) return semServidor();
-  const fn = httpsCallable<{ plan: DietPlan }, { cardapio: Cardapio }>(functions, 'dietSuggest', { timeout: ESPERA_IA_MS });
-  return (await fn({ plan })).data;
+  return chamar<{ plan: DietPlan }, { cardapio: Cardapio }>('dietSuggest', { plan }, { timeout: ESPERA_IA_MS });
 }
 
 export async function createPairCode() {
   if (DEMO) return { codigo: '482913', expiraEm: Date.now() + 600000 };
-  const fn = httpsCallable<void, { codigo: string; expiraEm: number }>(functions, 'createPairCode');
-  return (await fn()).data;
+  return chamar<void, { codigo: string; expiraEm: number }>('createPairCode', undefined);
 }
 
 /** Desliga um relógio pareado (o token dele para de valer). */
 export async function unpairDevice(deviceId: string) {
   if (DEMO) return demoStore.remove('devices', deviceId);
-  const fn = httpsCallable<{ deviceId: string }, { ok: boolean }>(functions, 'unpairDevice');
-  return (await fn({ deviceId })).data;
+  return chamar<{ deviceId: string }, { ok: boolean }>('unpairDevice', { deviceId });
 }
 
 /** Todos os dados do usuário, para a exportação (LGPD). */
 export async function exportMyData() {
   if (DEMO) return semServidor();
-  const fn = httpsCallable<void, Record<string, unknown>>(functions, 'exportMyData', { timeout: ESPERA_IA_MS });
-  return (await fn()).data;
+  return chamar<void, Record<string, unknown>>('exportMyData', undefined, { timeout: ESPERA_IA_MS });
 }
 
 /** Apaga a conta e tudo dela no servidor. */
 export async function deleteAccount() {
   if (DEMO) return semServidor();
-  const fn = httpsCallable<void, { ok: boolean }>(functions, 'deleteAccount', { timeout: ESPERA_IA_MS });
-  return (await fn()).data;
+  return chamar<void, { ok: boolean }>('deleteAccount', undefined, { timeout: ESPERA_IA_MS });
 }
