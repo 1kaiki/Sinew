@@ -1,12 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BodyPair, Legend } from '@/components/BodyMap';
 import { Header, Metric, Row, Screen, Segmented, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import {
+  plannedExercises,
+  plannedLoad,
+  plannedSummaries,
   statusColor,
   statusParts,
   STATUS_LABEL,
@@ -14,12 +17,15 @@ import {
   weeksSinceRecord,
   type RegionId,
 } from '@/lib/body';
-import { useSessions } from '@/lib/db';
+import { useRoutines, useSessions } from '@/lib/db';
+import { formatCarga } from '@/lib/format';
 import { WEEKLY_SETS_REF } from '@/lib/stats';
 import { body, c, radius, space } from '@/theme/tokens';
 
-// Aba Corpo (docs/telas/06-Corpo.png). O corpo é pintado pelas séries
-// válidas por semana de cada músculo, na faixa de 10 a 20 (stats.ts).
+// Aba Corpo (docs/telas/06-Corpo.png). Dois modos:
+// - Planejado: pinta pelo treino salvo (séries válidas por semana do plano).
+// - Feito: pinta pelas séries válidas feitas nas últimas semanas.
+// Faixa de 10 a 20 séries por músculo por semana (stats.ts).
 
 const PERIODOS = [
   { value: '4', label: '4 semanas' },
@@ -27,27 +33,47 @@ const PERIODOS = [
   { value: '12', label: '12 semanas' },
 ] as const;
 type Periodo = (typeof PERIODOS)[number]['value'];
+type Modo = 'plano' | 'feito';
+
+const num = (n: number) => n.toFixed(n % 1 ? 1 : 0).replace('.', ',');
 
 export default function Corpo() {
   const { user, profile } = useAuth();
-  const { items: sessions } = useSessions(user?.uid, 200);
+  const { items: sessions, loading: carregandoSessoes } = useSessions(user?.uid, 200);
+  const { items: routines } = useRoutines(user?.uid);
   const [semanas, setSemanas] = useState<Periodo>('4');
+  const [modo, setModo] = useState<Modo>();
   const [escolhido, setEscolhido] = useState<RegionId>();
 
-  const resumo = useMemo(() => summarizeRegions(sessions, Number(semanas)), [sessions, semanas]);
+  // Sem nenhum treino feito, abre no Planejado (o Feito estaria todo cinza).
+  useEffect(() => {
+    if (modo || carregandoSessoes) return;
+    setModo(sessions.length === 0 ? 'plano' : 'feito');
+  }, [modo, carregandoSessoes, sessions.length]);
+  const m: Modo = modo ?? 'plano';
+
+  const dias = profile?.diasPorSemana || routines.length;
+  const feito = useMemo(() => summarizeRegions(sessions, Number(semanas)), [sessions, semanas]);
+  const plano = useMemo(() => plannedSummaries(routines, dias), [routines, dias]);
+  const resumo = m === 'plano' ? plano : feito;
+
   const padrao =
     [...resumo].filter((r) => r.status === 'fraco').sort((a, b) => a.seriesPorSemana - b.seriesPorSemana)[0] ??
     resumo.find((r) => r.status !== 'sem-dados') ??
     resumo[0];
   const sel = resumo.find((r) => r.region.id === escolhido) ?? padrao;
+  const selPlano = plano.find((r) => r.region.id === sel.region.id)!;
   const cor = statusColor(sel.status, body.stage);
   const semRecorde = useMemo(() => weeksSinceRecord(sessions, sel.region), [sessions, sel.region]);
+  const exercicios = useMemo(() => plannedExercises(routines, sel.region), [routines, sel.region]);
+  const carga = useMemo(() => plannedLoad(routines, sel.region), [routines, sel.region]);
+  const semTreinoFeito = sessions.length === 0;
 
   return (
     <Screen dark>
       <Header
         dark
-        subtitle={`Últimas ${semanas} semanas`}
+        subtitle={m === 'plano' ? 'Pelo seu treino salvo' : `Últimas ${semanas} semanas`}
         title="Seu corpo"
         right={
           <Pressable
@@ -61,7 +87,16 @@ export default function Corpo() {
         }
       />
 
-      <Segmented dark value={semanas} onChange={setSemanas} options={[...PERIODOS]} />
+      <Segmented
+        dark
+        value={m}
+        onChange={(v) => setModo(v)}
+        options={[
+          { value: 'plano', label: 'Planejado' },
+          { value: 'feito', label: 'Feito' },
+        ]}
+      />
+      {m === 'feito' ? <Segmented dark value={semanas} onChange={setSemanas} options={[...PERIODOS]} /> : null}
 
       <BodyPair
         sexo={profile?.sexo}
@@ -74,37 +109,79 @@ export default function Corpo() {
         style={{ marginTop: space.md }}
       />
 
-      <Legend />
+      <Legend plano={m === 'plano'} />
 
       <View style={{ backgroundColor: c.stage2, borderRadius: radius.xl, borderWidth: 1.5, borderColor: sel.status === 'sem-dados' ? c.stage2 : cor, padding: space.lg + 4, gap: space.md }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <T variant="big" tone="stage">{sel.region.nome}</T>
           <View style={{ backgroundColor: sel.status === 'sem-dados' ? '#26304A' : `${cor}29`, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 5 }}>
-            <T variant="small" style={{ color: sel.status === 'sem-dados' ? c.stageMuted : cor, fontWeight: '700' }}>{STATUS_LABEL[sel.status]}</T>
+            <T variant="small" style={{ color: sel.status === 'sem-dados' ? c.stageMuted : cor, fontWeight: '700' }}>
+              {m === 'plano' && sel.status === 'sem-dados' ? 'Fora do treino' : STATUS_LABEL[sel.status]}
+            </T>
           </View>
         </Row>
+
         <Row style={{ alignItems: 'flex-start' }}>
           <Metric
             stage
-            value={sel.seriesPorSemana.toFixed(sel.seriesPorSemana % 1 ? 1 : 0).replace('.', ',')}
-            label="séries/semana"
+            value={num(sel.seriesPorSemana)}
+            label={m === 'plano' ? 'séries/semana no plano' : 'séries/semana feitas'}
             style={{ flex: 1 }}
           />
           <Metric stage value={`${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max}`} label="é o ideal" style={{ flex: 1 }} />
-          <Metric
-            stage
-            value={semRecorde === null ? '—' : `${semRecorde} sem`}
-            label={semRecorde === null ? 'sem carga registrada' : 'sem subir carga'}
-            style={{ flex: 1 }}
-          />
+          {m === 'plano' ? (
+            <Metric
+              stage
+              value={carga ? formatCarga(carga.cargaKg, carga.porLado) : '—'}
+              label={carga ? 'carga no plano' : 'sem carga no plano'}
+              style={{ flex: 1 }}
+            />
+          ) : (
+            <Metric
+              stage
+              value={semRecorde === null ? '—' : `${semRecorde} sem`}
+              label={semRecorde === null ? 'sem carga registrada' : 'sem subir carga'}
+              style={{ flex: 1 }}
+            />
+          )}
         </Row>
+
+        {m === 'feito' && selPlano.seriesPorSemana > 0 ? (
+          <T variant="small" tone="stageMuted">{`No seu plano: ${num(selPlano.seriesPorSemana)} ${selPlano.seriesPorSemana === 1 ? 'série' : 'séries'} por semana.`}</T>
+        ) : null}
+
+        {exercicios.length ? (
+          <View style={{ gap: 6 }}>
+            <T variant="label" tone="stageMuted">No seu treino</T>
+            {exercicios.slice(0, 5).map(({ ex, treino, principal }, k) => (
+              <Row key={`${treino.id}-${ex.exerciseId}-${k}`} style={{ gap: space.sm }}>
+                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: principal ? body.stage.foco : body.stage.apoio }} />
+                <T tone="stage" style={{ flex: 1 }} numberOfLines={1}>{ex.nome}</T>
+                <T variant="small" tone="stageMuted">{`${treino.nome} · ${ex.seriesValidas}x${principal ? '' : ' (½)'}`}</T>
+              </Row>
+            ))}
+            {exercicios.length > 5 ? <T variant="small" tone="stageMuted">{`+${exercicios.length - 5} exercícios`}</T> : null}
+          </View>
+        ) : (
+          <T variant="small" tone="stageMuted">Nenhum exercício do seu treino trabalha esse músculo.</T>
+        )}
+
+        {semTreinoFeito ? (
+          <Row style={{ gap: space.sm, backgroundColor: '#26304A', borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm }}>
+            <Ionicons name="information-circle-outline" size={16} color={c.stageMuted} />
+            <T variant="small" tone="stageMuted" style={{ flex: 1 }}>
+              Carga real e evolução começam a ser preenchidas após o treino ser feito.
+            </T>
+          </Row>
+        ) : null}
+
         <Pressable accessibilityRole="link" onPress={() => router.push(`/corpo/${sel.region.id}`)}>
           <T variant="heading" style={{ color: '#8FA6FF' }}>Ver detalhes e montar plano →</T>
         </Pressable>
       </View>
 
       <T tone="stageMuted" center>
-        {sessions.length === 0 ? 'Depois do primeiro treino o corpo começa a ganhar cor.' : 'Toque em qualquer músculo pra ver os números dele'}
+        {semTreinoFeito ? 'Depois do primeiro treino o corpo começa a ganhar cor.' : 'Toque em qualquer músculo pra ver os números dele'}
       </T>
     </Screen>
   );

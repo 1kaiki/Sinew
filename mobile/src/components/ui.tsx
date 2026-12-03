@@ -2,9 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -58,6 +59,19 @@ export function Screen({
 /** Barra de status clara nas telas escuras. Só a tela em foco decide. */
 export function ScreenStatusBar({ dark }: { dark?: boolean }) {
   const focused = useIsFocused();
+  // Na web (iPhone pela tela de início) o expo-status-bar não faz nada: o
+  // iPhone escolhe a cor do relógio e da bateria pela cor do tema da página.
+  // Troca o theme-color conforme a tela, senão o relógio some no fundo escuro.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !focused || typeof document === 'undefined') return;
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', dark ? c.stage : c.bg);
+  }, [focused, dark]);
   return focused ? <StatusBar style={dark ? 'light' : 'dark'} /> : null;
 }
 

@@ -265,3 +265,35 @@ export function projectE1rm(pontos: { data: number; e1rm: number }[], now = Date
   const futuro = atual + inclinacao * PROJECTION_AHEAD_WEEKS;
   return { atual, futuro, porSemana: inclinacao };
 }
+
+// ---------- treino planejado (o que está salvo, antes de treinar) ----------
+
+/** Situação de cada região pelo treino salvo: séries válidas por semana do plano. */
+export function plannedSummaries(routines: Routine[], diasPorSemana: number): RegionSummary[] {
+  return REGIONS.map((region) => {
+    const s = plannedWeeklySets(routines, diasPorSemana, region);
+    return { region, seriesPorSemana: s, tendenciaCarga: 0, status: statusByVolume(s) };
+  });
+}
+
+/** Exercícios do treino salvo que trabalham a região (principal primeiro), com o treino de cada um. */
+export function plannedExercises(routines: Routine[], region: Region) {
+  const out: { ex: RoutineExercise; treino: Routine; principal: boolean }[] = [];
+  for (const treino of routines) {
+    for (const ex of treino.exercicios) {
+      const w = regionWeight(ex, region);
+      if (w > 0) out.push({ ex, treino, principal: w === 1 });
+    }
+  }
+  return out.sort((a, b) => Number(b.principal) - Number(a.principal));
+}
+
+/** Carga planejada do exercício principal mais pesado da região (null se não há). */
+export function plannedLoad(routines: Routine[], region: Region) {
+  const principais = plannedExercises(routines, region).filter((x) => x.principal && x.ex.cargaAlvoKg > 0);
+  if (!principais.length) return null;
+  const top = principais.reduce((a, x) =>
+    cargaTotal({ cargaKg: x.ex.cargaAlvoKg, porLado: x.ex.cargaPorLado }) > cargaTotal({ cargaKg: a.ex.cargaAlvoKg, porLado: a.ex.cargaPorLado }) ? x : a,
+  );
+  return { cargaKg: top.ex.cargaAlvoKg, porLado: !!top.ex.cargaPorLado, reps: top.ex.repsAlvo, nome: top.ex.nome };
+}

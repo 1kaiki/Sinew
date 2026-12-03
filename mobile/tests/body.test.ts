@@ -91,3 +91,29 @@ describe('projeção pelo ritmo do usuário (regra do app)', () => {
     expect(weeksSinceRecord([], ombro, NOW)).toBeNull();
   });
 });
+
+import { plannedExercises, plannedLoad, plannedSummaries } from '@/lib/body';
+import type { Routine as Rotina } from '@/lib/types';
+
+describe('treino planejado no corpo', () => {
+  const ex = (exerciseId: string, grupo: string, seriesValidas: number, cargaAlvoKg = 0, cargaPorLado?: boolean) =>
+    ({ exerciseId, nome: exerciseId, grupo, seriesPrep: 1, seriesValidas, descansoPrepSeg: 60, descansoValidaSeg: 120, cargaAlvoKg, repsAlvo: 10, cargaPorLado }) as never;
+  const rotinas = [
+    { id: 'a', nome: 'Upper 1', ordem: 0, exercicios: [ex('supino-reto-barra', 'peito', 4, 60), ex('leg-press-45', 'quadriceps', 3, 40, true)] },
+    { id: 'b', nome: 'Upper 2', ordem: 1, exercicios: [ex('supino-inclinado-halter', 'peito', 3, 24)] },
+  ] as unknown as Rotina[];
+  const peito = findRegion('peito')!;
+
+  it('soma as séries do plano por semana', () => {
+    // 2 treinos, 4 dias/semana: cada treino 2x. Peito: (4 + 3) x 2 = 14.
+    const p = plannedSummaries(rotinas, 4).find((r) => r.region.id === 'peito')!;
+    expect(p.seriesPorSemana).toBe(14);
+    expect(p.status).toBe('ok');
+  });
+
+  it('lista exercícios e acha a carga principal (por lado conta em dobro)', () => {
+    expect(plannedExercises(rotinas, peito).map((x) => x.treino.nome)).toEqual(['Upper 1', 'Upper 2']);
+    expect(plannedLoad(rotinas, peito)).toMatchObject({ cargaKg: 60, porLado: false });
+    expect(plannedLoad(rotinas, findRegion('quadriceps')!)).toMatchObject({ cargaKg: 40, porLado: true });
+  });
+});

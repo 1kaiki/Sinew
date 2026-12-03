@@ -108,13 +108,13 @@ export function BodyOne({
   );
 }
 
-export function Legend({ palette = 'stage' }: { palette?: Palette }) {
+export function Legend({ palette = 'stage', plano }: { palette?: Palette; /** Treino planejado: sem "Evoluindo" (não há carga ainda). */ plano?: boolean }) {
   const p: BodyPalette = body[palette];
   const items = [
-    { cor: p.none, label: STATUS_LABEL['sem-dados'], borda: true },
+    { cor: p.none, label: plano ? 'Fora do treino' : STATUS_LABEL['sem-dados'], borda: true },
     { cor: p.abaixo, label: STATUS_LABEL.fraco },
     { cor: p.ideal, label: STATUS_LABEL.ok },
-    { cor: p.evoluindo, label: STATUS_LABEL.forte },
+    ...(plano ? [] : [{ cor: p.evoluindo, label: STATUS_LABEL.forte }]),
   ];
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg, rowGap: space.sm }}>
