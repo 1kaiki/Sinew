@@ -120,15 +120,23 @@ export const body = {
   light: { base: '#D9DCE3', none: '#D9DCE3', abaixo: '#F5B54A', ideal: '#8FA6FF', evoluindo: '#2F5BFF', foco: '#2F5BFF', apoio: '#8FA6FF' },
 } as const;
 
+/**
+ * Letra do app: Inter, a mesma da logo. Na web (o app do iPhone) vem de
+ * public/fonts com todos os pesos; no app nativo fica a letra do sistema,
+ * que não precisa de um arquivo por peso. (Sem Platform: os testes leem
+ * este arquivo sem o React Native.)
+ */
+export const fonte = typeof document !== 'undefined' ? { fontFamily: 'Inter, system-ui, -apple-system, sans-serif' } : {};
+
 export const type = {
-  hero: { fontSize: 64, fontWeight: '800' as const, letterSpacing: -2 },
-  display: { fontSize: 40, fontWeight: '800' as const, letterSpacing: -1 },
-  title: { fontSize: 28, fontWeight: '800' as const, letterSpacing: -0.6 },
-  big: { fontSize: 22, fontWeight: '800' as const, letterSpacing: -0.4 },
-  heading: { fontSize: 17, fontWeight: '700' as const },
-  body: { fontSize: 15, fontWeight: '400' as const },
-  small: { fontSize: 13, fontWeight: '400' as const },
-  label: { fontSize: 12, fontWeight: '600' as const, letterSpacing: 0.8, textTransform: 'uppercase' as const },
-  field: { fontSize: 13, fontWeight: '600' as const },
+  hero: { ...fonte, fontSize: 64, fontWeight: '800' as const, letterSpacing: -2 },
+  display: { ...fonte, fontSize: 40, fontWeight: '800' as const, letterSpacing: -1.2 },
+  title: { ...fonte, fontSize: 28, fontWeight: '800' as const, letterSpacing: -0.8 },
+  big: { ...fonte, fontSize: 22, fontWeight: '700' as const, letterSpacing: -0.5 },
+  heading: { ...fonte, fontSize: 17, fontWeight: '600' as const, letterSpacing: -0.2 },
+  body: { ...fonte, fontSize: 15, fontWeight: '400' as const },
+  small: { ...fonte, fontSize: 13, fontWeight: '400' as const },
+  label: { ...fonte, fontSize: 12, fontWeight: '600' as const, letterSpacing: 0.8, textTransform: 'uppercase' as const },
+  field: { ...fonte, fontSize: 13, fontWeight: '500' as const },
   number: { fontVariant: ['tabular-nums' as const] },
 };

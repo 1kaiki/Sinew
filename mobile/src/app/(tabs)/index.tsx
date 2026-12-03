@@ -51,9 +51,9 @@ function TreinoDeHoje({ routine, sessions, sexo, emAndamento }: { routine: Routi
       <Row style={{ alignItems: 'flex-start', gap: 0 }}>
         <View style={{ flex: 1, gap: space.xs }}>
           <T variant="label" tone="stageMuted" style={{ fontSize: 13 }}>{emAndamento ? 'Treino em andamento' : 'Treino de hoje'}</T>
-          <T variant="hero" tone="stage" numberOfLines={2} style={{ fontSize: routine.nome.length <= 4 ? 60 : routine.nome.length <= 6 ? 40 : 32, lineHeight: routine.nome.length <= 4 ? 64 : routine.nome.length <= 6 ? 44 : 36 }}>{routine.nome}</T>
+          <T variant="hero" tone="stage" numberOfLines={2} style={{ fontSize: routine.nome.length <= 4 ? 56 : routine.nome.length <= 6 ? 40 : 32, lineHeight: routine.nome.length <= 4 ? 60 : routine.nome.length <= 6 ? 44 : 36, letterSpacing: routine.nome.length <= 4 ? -1.8 : -0.8 }}>{routine.nome}</T>
           {routine.descricao ? <T tone="stageMuted" style={{ fontSize: 16 }}>{routine.descricao}</T> : null}
-          <Row style={{ gap: space.lg, marginTop: space.md }}>
+          <Row style={{ gap: space.md, marginTop: space.md }}>
             <Metric stage value={String(routine.exercicios.length)} label="exercícios" />
             <Metric stage value={String(series)} label="séries" />
             {min ? <Metric stage value={`~${min}`} label="min" /> : null}
@@ -61,8 +61,8 @@ function TreinoDeHoje({ routine, sessions, sexo, emAndamento }: { routine: Routi
         </View>
         <BodyPair
           sexo={sexo}
-          scale={0.42}
-          gap={2}
+          scale={0.38}
+          gap={0}
           front={routineParts(routine.exercicios, 'front', body.stage)}
           back={routineParts(routine.exercicios, 'back', body.stage)}
         />

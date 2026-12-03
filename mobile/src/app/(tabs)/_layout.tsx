@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { c } from '@/theme/tokens';
+import { c, fonte } from '@/theme/tokens';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -50,7 +50,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: dark ? c.stageText : c.accent,
         tabBarInactiveTintColor: dark ? c.stageMuted : c.textMuted,
         tabBarStyle: { backgroundColor: dark ? c.stage : c.surface, borderTopColor: dark ? '#1E2740' : c.border, height: altura, paddingTop: TOPO, paddingBottom: baixo },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600', marginTop: 2 },
+        tabBarLabelStyle: { ...fonte, fontSize: 12, fontWeight: '600', marginTop: 2 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: icon('home-outline') }} />
