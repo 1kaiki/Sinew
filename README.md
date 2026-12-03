@@ -1,104 +1,138 @@
 # Sinew
 
-App de musculação em duas partes: o **relógio** (Amazfit Bip 6) conduz o treino na academia, e o **celular** planeja, guarda o histórico e traz um **coach com IA** que analisa a evolução e sugere ajustes de treino e dieta.
+[Versão em português](README.pt-BR.md)
+
+A strength training app in two parts: the **smartwatch** (Amazfit Bip 6) runs the workout at the gym, and the **phone** plans training, stores history and includes an **AI coach** that analyzes progress and suggests training and diet adjustments, grounded in scientific sources.
+
+> Status: in active development. The phone app runs end to end in demo mode and the watch app is ready for on-device testing; next comes daily personal use, then opening it to other people.
+
+<p>
+  <img src="docs/telas/01-Main.png" width="200" alt="Home screen">
+  <img src="docs/telas/02-Treinando.png" width="200" alt="Workout in progress">
+  <img src="docs/telas/06-Corpo.png" width="200" alt="Body map with weekly sets per muscle">
+  <img src="docs/telas/13-Coach.png" width="200" alt="AI coach">
+</p>
+<p>
+  <img src="docs/telas/08-Evolucao.png" width="200" alt="Progress over time">
+  <img src="docs/telas/10-Editor.png" width="200" alt="Workout editor">
+  <img src="docs/telas/14-Dieta.png" width="200" alt="Diet">
+  <img src="docs/telas/16-Relogio.png" width="200" alt="Watch pairing">
+</p>
+
+> The screens above are the app's design reference (`docs/telas`).
+
+---
+
+## Features
+
+**Watch (Zepp OS)**
+- Runs the workout with as few taps as possible: current exercise, set type, target load and reps
+- Set timer with heart rate, automatic rest timer with vibration, +30 s or skip
+- End-of-workout summary: duration, volume, sets, average heart rate and personal records
+- Works fully offline and syncs when the phone is nearby
+
+**Phone (Expo + React Native)**
+- Build your own training split from templates or from scratch, with a 220+ exercise catalog
+- Workout history with every set, and the same workout flow on the phone for people without a watch
+- Body map (front/back) showing planned and completed weekly sets per muscle, estimated 1RM curve and projection
+- Diet: calories and macros calculated from published formulas, food diary based on the TACO Brazilian food table, and a weekly adjustment the user approves
+- AI coach: understands a goal in plain language ("I want to grow my shoulders"), returns a diagnosis with numbers and a structured training change that is only applied if the user approves
+
+**AI that only says what it can back up**
+The coach can only state what is in an evidence base kept in the code or in the user's own data. It cites the ids of its sources and the backend discards any id that does not exist. Outside that base it says there is no evidence and recommends a professional. Strengths and weaknesses are calculated without AI, from training volume rules with sources.
+
+## Architecture
+
+```
+Watch (Device App) ──Bluetooth──> Side Service (inside the Zepp app) ──HTTPS──> Cloud Functions ──> Firestore
+                                                                                      │
+Sinew app (Expo) ─────────────────── Firebase SDK ────────────────────────────────────┘
+                                                                                      └──> LLM API
+```
 
 ```
 sinew/
-├── watch/       Mini app Zepp OS para o Amazfit Bip 6 (JavaScript)
-├── mobile/      App do celular (Expo + React Native + TypeScript)
-├── functions/   Backend (Firebase Cloud Functions + API do Claude)
-├── docs/        Especificação, design e roadmap
+├── watch/       Zepp OS mini app for the Amazfit Bip 6 (JavaScript)
+├── mobile/      Phone app (Expo + React Native + TypeScript)
+├── functions/   Backend (Firebase Cloud Functions + Anthropic API)
+├── docs/        Specification, design and roadmap (Portuguese)
 ├── firebase.json, firestore.rules, firestore.indexes.json
 ```
 
-## Como as partes conversam
+## Technical highlights
 
+- **Security by design:** each account can only read its own data (`firestore.rules`); the AI key lives only in the backend; watch pairing uses short-lived codes with rate limiting per IP; signing out wipes local data from the device.
+- **Structured AI output:** coach and diet suggestions come back as JSON through the API's structured output, are validated on the server, and daily usage limits are refunded when the AI call fails.
+- **Offline first:** the watch queues sessions; the phone saves the workout after every set and keeps a local copy of profile, routines and diet.
+- **Idempotent sync:** sessions sent by the watch are deduplicated by a local id, and weekly stats are updated by a Firestore trigger on create, edit and delete.
+- **Tests** for the calculations (diet, volume, 1RM, body map), the app/backend shared logic and the backend rules.
+
+## Tech stack
+
+- **Watch:** Zepp OS (JavaScript), Side Service
+- **Phone:** Expo, React Native, TypeScript, web build for iPhone home screen
+- **Backend:** Firebase Authentication, Cloud Firestore, Cloud Functions, Firebase Hosting
+- **AI:** Anthropic API with structured output
+
+## Running locally
+
+Full deployment guide (Firebase, iPhone, watch): `docs/publicar.md`.
+
+### Phone app without Firebase (demo data, nothing is saved)
+
+```bash
+cd mobile
+npm install
+npm run demo        # on your phone, open http://YOUR-PC-IP:8081 on the same Wi-Fi
 ```
-Relógio (Device App) ──Bluetooth──> Side Service (dentro do app Zepp) ──HTTPS──> Cloud Functions ──> Firestore
-                                                                                      │
-App Sinew (Expo) ─────────────────── Firebase SDK ────────────────────────────────────┘
-                                                                                      └──> API do Claude
-```
 
-- O relógio funciona **sozinho** (treinos ficam salvos nele) e sincroniza quando o celular está por perto.
-- Cada conta só enxerga os próprios dados (`firestore.rules`).
-- A chave da IA fica só no backend.
-
-## Rodando
-
-Para colocar no ar e usar no dia a dia (Firebase, iPhone, relógio), siga o passo a passo em `docs/publicar.md`. As seções abaixo são para desenvolver.
-
-### 1. Relógio (dá pra usar antes de tudo)
+### Watch
 
 ```bash
 npm i -g @zeppos/zeus-cli
 cd watch
 npm install
-zeus dev        # simulador
-zeus preview    # gera QR Code para instalar no relógio
+zeus dev        # simulator
+zeus preview    # QR code to install on the watch
 ```
 
-No app Zepp, ative o modo desenvolvedor: Perfil → Configurações → Sobre → toque 7 vezes no ícone do Zepp. Depois use **Scan** no QR Code do `zeus preview`.
+In the Zepp app, enable developer mode: Profile → Settings → About → tap the Zepp icon 7 times. Then use **Scan** on the QR code from `zeus preview`.
 
-Sem parear, o relógio usa os treinos de `watch/utils/routines.js` (gerado a partir de `mobile/src/data/seed.ts` com `npm run sync-routines`).
+### Firebase backend
 
-### 2. Firebase
-
-1. Crie um projeto em console.firebase.google.com (plano Blaze, necessário para Functions).
-2. Ative **Authentication → E-mail/senha** e **Firestore**.
-3. Registre um app Web e copie as chaves.
+1. Create a project at console.firebase.google.com (Blaze plan, required for Functions).
+2. Enable **Authentication → Email/password** and **Firestore**.
+3. Register a Web app and copy its config.
 
 ```bash
 npm i -g firebase-tools
 firebase login
-cp .firebaserc.example .firebaserc        # coloque o id do projeto
+cp .firebaserc.example .firebaserc        # set your project id
 firebase deploy --only firestore
 cd functions && npm install
 firebase functions:secrets:set ANTHROPIC_API_KEY
 npm run deploy
 ```
 
-Depois troque `SEU-PROJETO` em `watch/app-side/config.js`.
+Then replace `SEU-PROJETO` in `watch/app-side/config.js`.
 
-### 3. Celular
+### Phone app with Firebase
 
 ```bash
 cd mobile
-cp .env.example .env      # cole as chaves do app Web do Firebase
+cp .env.example .env      # paste the Firebase Web app config
 npm install
 npx expo start
 ```
 
-No iPhone, o Expo Go da App Store não abre o projeto (ele para no SDK 54 e o Sinew usa o SDK 58). Para desenvolver, use o navegador (tecla `w` no `expo start`) ou um development build (`npx eas-cli@latest build --profile development`, precisa da conta Apple Developer).
-
-Para ver o app sem Firebase, com dados de exemplo (nada é salvo):
+### Tests
 
 ```bash
-cd mobile && npm run demo     # funciona no PowerShell; no celular, abra http://IP-DO-PC:8081 na mesma rede Wi-Fi
-```
-
-Versão web (é a que roda no iPhone pela tela de início; o `firebase deploy` já gera e publica):
-
-```bash
-cd mobile && npm run build:web    # sai em mobile/dist
-```
-
-A logo em vetor fica em `mobile/assets/marca/` (SVG e `logo.json`). Ícones do app, da web e do relógio e a tela de abertura saem de `mobile/scripts/gerar-icones.js` (`npm run icones`).
-
-### Testes
-
-```bash
-cd mobile && npm test        # contas: dieta, volume, 1RM, mapa do corpo, cópias app x backend, regras do backend
+cd mobile && npm test
 cd mobile && npx tsc --noEmit
 cd functions && npm run build
 ```
 
-### 4. Parear o relógio
+## Author
 
-App Sinew → Perfil → Parear relógio → gerar código → app Zepp → Sinew → Configurações → digitar o código.
-
-## Documentação
-
-- `docs/publicar.md`: passo a passo para colocar no ar (Firebase, iPhone, relógio)
-- `docs/spec.md`: funcionalidades, IA, modelo de dados e roadmap
-- `docs/design.md`: direções visuais e tokens
+**Kaiki Pereira Mariano**: [LinkedIn](https://www.linkedin.com/in/kaiki-mariano) · [GitHub](https://github.com/1kaiki)
