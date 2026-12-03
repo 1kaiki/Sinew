@@ -162,7 +162,7 @@ export default function Home() {
       {ultima ? (
         <Card onPress={() => router.push(`/treinos/sessao/${ultima.id}`)} style={{ gap: space.md }}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <T variant="heading" style={{ fontSize: 18, flex: 1 }} numberOfLines={1}>{`Último treino · ${ultima.routineNome}`}</T>
+            <T variant="heading" style={{ fontSize: 18, flex: 1 }} numberOfLines={1}>{`Último treino: ${ultima.routineNome}`}</T>
             <T muted>{diaRelativo(ultima.inicio, hoje)}</T>
           </Row>
           <Row style={{ alignItems: 'flex-start' }}>
@@ -186,7 +186,7 @@ export default function Home() {
             <View style={{ flex: 1, gap: 2 }}>
               <T variant="heading">{`${atrasado.region.nome} ficando pra trás`}</T>
               <T muted>
-                {`${Math.round(atrasado.seriesPorSemana)} séries/semana, ideal de ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max} · ver no corpo`}
+                {`${Math.round(atrasado.seriesPorSemana)} séries por semana. O ideal é de ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max}.`}
               </T>
             </View>
           </Row>

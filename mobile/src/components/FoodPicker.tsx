@@ -53,7 +53,7 @@ export function FoodPicker({
           <View style={{ gap: space.lg }}>
             <View style={{ gap: 2 }}>
               <T variant="heading" style={{ fontSize: 20 }}>{escolhido.nome}</T>
-              <T muted variant="small">{`${CATEGORIAS[escolhido.cat]} · por 100 g: ${fmt(escolhido.kcal)} kcal, ${escolhido.proteinaG} g de proteína`}</T>
+              <T muted variant="small">{`${CATEGORIAS[escolhido.cat]}. Em 100 g: ${fmt(escolhido.kcal)} kcal e ${escolhido.proteinaG} g de proteína.`}</T>
             </View>
             <Row style={{ flexWrap: 'wrap', gap: space.sm }}>
               {CHIPS.map((v) => (
@@ -76,7 +76,7 @@ export function FoodPicker({
             {m ? (
               <Row style={{ justifyContent: 'space-between' }}>
                 <T variant="big">{`${fmt(m.kcal)} kcal`}</T>
-                <T muted>{`P ${m.proteinaG} · C ${m.carboG} · G ${m.gorduraG}`}</T>
+                <T muted variant="small" style={{ flex: 1, textAlign: 'right' }}>{`${m.proteinaG} g proteína, ${m.carboG} g carbo, ${m.gorduraG} g gordura`}</T>
               </Row>
             ) : null}
             <Button

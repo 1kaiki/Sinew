@@ -104,7 +104,7 @@ export default function Medidas() {
                 <T muted style={{ width: 70 }}>{dia(m.data)}</T>
                 <T variant="heading">{formatKg(m.pesoKg)}</T>
                 <T muted style={{ flex: 1, textAlign: 'right' }}>
-                  {[m.cinturaCm ? `cintura ${m.cinturaCm}` : '', m.bracoCm ? `braço ${m.bracoCm}` : ''].filter(Boolean).join(' · ')}
+                  {[m.cinturaCm ? `cintura ${m.cinturaCm}` : '', m.bracoCm ? `braço ${m.bracoCm}` : ''].filter(Boolean).join(', ')}
                 </T>
                 <Ionicons
                   name="close"
@@ -112,7 +112,7 @@ export default function Medidas() {
                   color={c.textFaint}
                   accessibilityLabel="Apagar registro"
                   onPress={() =>
-                    Alert.alert('Apagar registro?', `${dia(m.data)} · ${formatKg(m.pesoKg)}`, [
+                    Alert.alert('Apagar registro?', `${dia(m.data)}, ${formatKg(m.pesoKg)}`, [
                       { text: 'Cancelar', style: 'cancel' },
                       { text: 'Apagar', style: 'destructive', onPress: () => user && deleteBodyMetric(user.uid, m.id).catch(() => {}) },
                     ])

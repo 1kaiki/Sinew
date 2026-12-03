@@ -58,7 +58,7 @@ export default function SessionDetail() {
         <Row>
           <BodyPair sexo={profile?.sexo} scale={0.27} gap={0} front={routineParts(s.sets, 'front', body.stage)} back={routineParts(s.sets, 'back', body.stage)} />
           <View style={{ flex: 1, gap: 2 }}>
-            <T tone="stageMuted">{`${dataCurta(s.inicio)} · ${s.origem === 'relogio' ? 'pelo relógio' : 'pelo celular'}`}</T>
+            <T tone="stageMuted">{`${dataCurta(s.inicio)}, ${s.origem === 'relogio' ? 'pelo relógio' : 'pelo celular'}`}</T>
             <T variant="display" tone="stage" style={{ fontSize: 34 }} numberOfLines={1}>{s.routineNome}</T>
             <Row style={{ gap: space.lg, flexWrap: 'wrap' }}>
               <Metric stage size="heading" value={`${sessionMinutes(s)} min`} label="total" />

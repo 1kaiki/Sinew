@@ -150,8 +150,8 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
             </Row>
             {daRefeicao.map((it) => (
               <Row key={`${it.tacoId}-${itens.indexOf(it)}`} style={{ gap: space.sm }}>
-                <T style={{ flex: 1 }} numberOfLines={1}>{`${it.gramas} g · ${it.nome}`}</T>
-                <T muted variant="small">{`${fmt(it.kcal)} kcal`}</T>
+                <T style={{ flex: 1 }} numberOfLines={1}>{it.nome}</T>
+                <T muted variant="small">{`${it.gramas} g, ${fmt(it.kcal)} kcal`}</T>
                 <Ionicons name="close" size={18} color={c.textFaint} accessibilityLabel="Remover" onPress={() => salvar(itens.filter((x) => x !== it))} />
               </Row>
             ))}
@@ -404,14 +404,15 @@ function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
             <Card key={`${r.nome}-${ri}`} style={{ gap: space.sm }}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <T variant="heading" style={{ fontSize: 18 }}>{r.nome}</T>
-                <T muted>{`${fmt(r.kcal)} kcal · ${fmt(r.proteinaG)} g P`}</T>
+                <T muted>{`${fmt(r.kcal)} kcal, ${fmt(r.proteinaG)} g de proteína`}</T>
               </Row>
               {r.itens.map((it, ii) => {
                 const sel = trocando?.r === ri && trocando.i === ii;
                 return (
                   <Pressable key={`${it.tacoId}-${ii}`} accessibilityRole="button" accessibilityHint="Trocar por equivalente" onPress={() => setTrocando(sel ? null : { r: ri, i: ii })}>
                     <Row style={{ gap: space.sm, paddingVertical: 2 }}>
-                      <T style={{ flex: 1, color: sel ? c.accent : c.text }} numberOfLines={1}>{`${it.gramas} g · ${it.nome}`}</T>
+                      <T style={{ flex: 1, color: sel ? c.accent : c.text }} numberOfLines={1}>{it.nome}</T>
+                      <T muted variant="small">{`${it.gramas} g`}</T>
                       <Ionicons name="swap-horizontal" size={18} color={c.accent} />
                     </Row>
                   </Pressable>
@@ -423,8 +424,8 @@ function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
                   {opcoes.map((o) => (
                     <Pressable key={o.tacoId} onPress={() => trocar(o)} style={({ pressed }) => ({ paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}>
                       <Row>
-                        <T style={{ flex: 1 }} numberOfLines={1}>{`${o.gramas} g · ${o.nome}`}</T>
-                        <T variant="small" muted>{`${fmt(o.proteinaG)} g P`}</T>
+                        <T style={{ flex: 1 }} numberOfLines={1}>{o.nome}</T>
+                        <T variant="small" muted>{`${o.gramas} g, ${fmt(o.proteinaG)} g de proteína`}</T>
                       </Row>
                     </Pressable>
                   ))}
@@ -568,8 +569,8 @@ export default function Dieta() {
       {previa ? (
         <Card highlight style={{ gap: space.xs }}>
           <T variant="field" accent>Prévia</T>
-          <T variant="big">{`${fmt(previa.caloriasMeta)} kcal · ${previa.proteinaG} g de proteína`}</T>
-          <T muted variant="small">{`Gasto estimado ${fmt(previa.gastoTotalKcal)} kcal/dia · ${previa.proteinaPorRefeicaoG} g de proteína por refeição.`}</T>
+          <T variant="big">{`${fmt(previa.caloriasMeta)} kcal e ${previa.proteinaG} g de proteína`}</T>
+          <T muted variant="small">{`Gasto estimado de ${fmt(previa.gastoTotalKcal)} kcal por dia. ${previa.proteinaPorRefeicaoG} g de proteína por refeição.`}</T>
         </Card>
       ) : null}
     </Screen>

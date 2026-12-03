@@ -136,7 +136,7 @@ export const type = {
   heading: { ...fonte, fontSize: 17, fontWeight: '600' as const, letterSpacing: -0.2 },
   body: { ...fonte, fontSize: 15, fontWeight: '400' as const },
   small: { ...fonte, fontSize: 13, fontWeight: '400' as const },
-  label: { ...fonte, fontSize: 12, fontWeight: '600' as const, letterSpacing: 0.8, textTransform: 'uppercase' as const },
+  label: { ...fonte, fontSize: 13, fontWeight: '600' as const },
   field: { ...fonte, fontSize: 13, fontWeight: '500' as const },
   number: { fontVariant: ['tabular-nums' as const] },
 };

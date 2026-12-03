@@ -94,7 +94,7 @@ export default function Treinos() {
   return (
     <Screen>
       <Header
-        subtitle={`Sua divisão · ${routines.length} ${routines.length === 1 ? 'dia' : 'dias'}`}
+        subtitle={`Divisão de ${routines.length} ${routines.length === 1 ? 'dia' : 'dias'}`}
         title="Treinos"
         right={
           <Row style={{ gap: space.sm }}>

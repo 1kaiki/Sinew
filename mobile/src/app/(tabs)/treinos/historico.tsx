@@ -22,9 +22,9 @@ export default function Historico() {
           <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ flex: 1, gap: 2 }}>
               <T variant="heading">{s.routineNome}</T>
-              <T muted variant="small">{`${formatDate(s.inicio)} · ${s.origem === 'relogio' ? 'pelo relógio' : 'pelo celular'}`}</T>
+              <T muted variant="small">{`${formatDate(s.inicio)}, ${s.origem === 'relogio' ? 'pelo relógio' : 'pelo celular'}`}</T>
             </View>
-            <T muted>{`${sessionMinutes(s)} min · ${formatVolume(sessionVolume(s))}`}</T>
+            <T muted>{`${sessionMinutes(s)} min, ${formatVolume(sessionVolume(s))}`}</T>
           </Row>
         </Card>
       ))}

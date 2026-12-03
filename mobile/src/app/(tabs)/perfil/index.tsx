@@ -78,7 +78,7 @@ export default function Perfil() {
           <View style={{ flex: 1, gap: 2 }}>
             <T variant="title" tone="stage">{nome}</T>
             {profile ? (
-              <T tone="stageMuted" style={{ fontSize: 16 }}>{`${OBJETIVO[profile.objetivo]} · ${NIVEL[profile.nivel]} · ${profile.diasPorSemana}x por semana`}</T>
+              <T tone="stageMuted" style={{ fontSize: 16 }}>{`${OBJETIVO[profile.objetivo]}, ${NIVEL[profile.nivel]}, ${profile.diasPorSemana} treinos por semana`}</T>
             ) : null}
             {trocandoFoto ? (
               <T variant="small" tone="stageMuted">Salvando foto…</T>
@@ -108,20 +108,20 @@ export default function Perfil() {
         icon="nutrition-outline"
         destaque
         titulo="Dieta"
-        sub={dieta ? `${dieta.caloriasMeta.toLocaleString('pt-BR')} kcal por dia · ${dieta.proteinaG} g de proteína` : 'Calcule sua meta de calorias e macros'}
+        sub={dieta ? `${dieta.caloriasMeta.toLocaleString('pt-BR')} kcal e ${dieta.proteinaG} g de proteína por dia` : 'Calcule sua meta de calorias e macros'}
         onPress={() => router.push('/perfil/dieta')}
       />
       <Item
         icon="watch-outline"
         destaque
         titulo="Relógio"
-        sub={relogio ? `Pareado · ${relogio.ultimoSync ? `sincronizado ${tempoDesde(relogio.ultimoSync)}` : 'ainda sem sincronizar'}` : 'Parear seu smartwatch'}
+        sub={relogio ? `Pareado, ${relogio.ultimoSync ? `sincronizado ${tempoDesde(relogio.ultimoSync)}` : 'ainda sem sincronizar'}` : 'Parear seu smartwatch'}
         onPress={() => router.push('/relogio')}
       />
       <Item
         icon="analytics-outline"
         titulo="Peso e medidas"
-        sub={medidas[0] ? `${String(medidas[0].pesoKg).replace('.', ',')} kg · registrado ${diaRelativo(medidas[0].data)}` : 'Registre seu peso'}
+        sub={medidas[0] ? `${String(medidas[0].pesoKg).replace('.', ',')} kg, registrado ${diaRelativo(medidas[0].data)}` : 'Registre seu peso'}
         onPress={() => router.push('/perfil/medidas')}
       />
       <Item icon="options-outline" titulo="Ajustes" sub="Seus dados, objetivo e séries padrão" onPress={() => router.push('/ajustes')} />

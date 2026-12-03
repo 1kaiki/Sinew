@@ -158,7 +158,7 @@ export default function Corpo() {
               <Row key={`${treino.id}-${ex.exerciseId}-${k}`} style={{ gap: space.sm }}>
                 <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: principal ? body.stage.foco : body.stage.apoio }} />
                 <T tone="stage" style={{ flex: 1 }} numberOfLines={1}>{ex.nome}</T>
-                <T variant="small" tone="stageMuted">{`${treino.nome} · ${ex.seriesValidas}x${principal ? '' : ' (½)'}`}</T>
+                <T variant="small" tone="stageMuted">{`${ex.seriesValidas}x no ${treino.nome}${principal ? '' : ', apoio'}`}</T>
               </Row>
             ))}
             {exercicios.length > 5 ? <T variant="small" tone="stageMuted">{`+${exercicios.length - 5} exercícios`}</T> : null}
@@ -177,7 +177,7 @@ export default function Corpo() {
         ) : null}
 
         <Pressable accessibilityRole="link" onPress={() => router.push(`/corpo/${sel.region.id}`)}>
-          <T variant="heading" style={{ color: '#8FA6FF' }}>Ver detalhes e montar plano →</T>
+          <T variant="heading" style={{ color: '#8FA6FF' }}>Ver detalhes e montar plano</T>
         </Pressable>
       </View>
 

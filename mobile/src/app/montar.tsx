@@ -197,7 +197,7 @@ export default function Montar() {
           {t.dias.length ? <T variant="small" muted>{`${t.dias.join(' ou ')} dias`}</T> : null}
         </Row>
         <T muted>{t.resumo}</T>
-        <T variant="small" accent={ativo} faint={!ativo}>{t.treinos.map((x) => x.nome).join(' · ')}</T>
+        <T variant="small" accent={ativo} faint={!ativo}>{t.treinos.map((x) => x.nome).join(', ')}</T>
         {ativo ? (
           <Row style={{ gap: space.lg, marginTop: 4 }}>
             <Pressable accessibilityRole="button" onPress={() => editarDivisao(t, minha ?? null)}>
@@ -396,13 +396,13 @@ export default function Montar() {
             {abaixo.length ? (
               <T tone="stage" style={{ lineHeight: 22 }}>
                 <T variant="heading" style={{ color: body.stage.abaixo }}>{`Abaixo de ${WEEKLY_SETS_REF.min}: `}</T>
-                {abaixo.map((a) => `${a.region.nome} ${fmt(a.seriesPorSemana)}`).join(' · ')}
+                {abaixo.map((a) => `${a.region.nome} ${fmt(a.seriesPorSemana)}`).join(', ')}
               </T>
             ) : null}
             {acima.length ? (
               <T tone="stage" style={{ lineHeight: 22 }}>
                 <T variant="heading" style={{ color: '#8FA6FF' }}>{`Acima de ${WEEKLY_SETS_REF.max}: `}</T>
-                {acima.map((a) => `${a.region.nome} ${fmt(a.seriesPorSemana)}`).join(' · ')}
+                {acima.map((a) => `${a.region.nome} ${fmt(a.seriesPorSemana)}`).join(', ')}
               </T>
             ) : null}
             {fora.length && fora.length < REGIONS.length ? <T variant="small" tone="stageMuted">{`Sem treino: ${fora.map((f) => f.region.nome).join(', ')}.`}</T> : null}
@@ -430,9 +430,9 @@ export default function Montar() {
             <Card key={r.id} style={{ gap: 4 }}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <T variant="heading" style={{ fontSize: 18 }}>{r.nome}</T>
-                <T muted variant="small">{`${r.exercicios.length} exercícios · ${r.exercicios.reduce((a, e) => a + e.seriesPrep + e.seriesValidas, 0)} séries`}</T>
+                <T muted variant="small">{`${r.exercicios.length} exercícios, ${r.exercicios.reduce((a, e) => a + e.seriesPrep + e.seriesValidas, 0)} séries`}</T>
               </Row>
-              <T muted variant="small">{r.exercicios.length ? r.exercicios.map((e) => e.nome).join(' · ') : 'Vazio: adicione os exercícios no editor.'}</T>
+              <T muted variant="small">{r.exercicios.length ? r.exercicios.map((e) => e.nome).join(', ') : 'Vazio: adicione os exercícios no editor.'}</T>
             </Card>
           ))}
         </>

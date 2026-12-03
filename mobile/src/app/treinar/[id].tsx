@@ -276,7 +276,7 @@ function Resumo({
             <View style={{ flex: 1 }}>
               <T variant="heading" style={{ color: '#0E7A47' }}>{`Recorde no ${recordes[0].set.nome.toLowerCase()}`}</T>
               <T style={{ color: '#0E7A47' }}>
-                {`${formatCarga(recordes[0].set.cargaKg, recordes[0].set.porLado)} × ${recordes[0].set.reps} · 1RM estimado +${recordes[0].ganho.toFixed(1).replace('.', ',')} kg`}
+                {`${formatCarga(recordes[0].set.cargaKg, recordes[0].set.porLado)} × ${recordes[0].set.reps}. O 1RM estimado subiu ${recordes[0].ganho.toFixed(1).replace('.', ',')} kg.`}
               </T>
             </View>
           </Row>
@@ -286,7 +286,7 @@ function Resumo({
       <Card style={{ gap: 0 }}>
         <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
           <T variant="heading" style={{ fontSize: 20 }}>Exercícios</T>
-          <T muted variant="small">{`${Math.round(emSerie / 60)} min em série · ${Math.round(Math.max(0, total - emSerie) / 60)} descansando`}</T>
+          <T muted variant="small">{`${Math.round(emSerie / 60)} min em série, ${Math.round(Math.max(0, total - emSerie) / 60)} descansando`}</T>
         </Row>
         {grupos.map((g, i) => {
           const m = melhor(g.sets) ?? g.sets[g.sets.length - 1];
@@ -295,7 +295,7 @@ function Resumo({
               <Divider />
               <Row style={{ justifyContent: 'space-between', paddingVertical: space.md }}>
                 <T variant="heading" style={{ flex: 1 }} numberOfLines={2}>{g.nome}</T>
-                <T muted>{`${g.sets.length} séries · ${formatCarga(m.cargaKg, m.porLado)} × ${m.reps}`}</T>
+                <T muted>{`${g.sets.length} séries, até ${formatCarga(m.cargaKg, m.porLado)} × ${m.reps}`}</T>
               </Row>
             </View>
           );
@@ -509,7 +509,7 @@ export default function Treinar() {
             <Ionicons name="close" size={26} color={c.stageMuted} />
           </Pressable>
           <View style={{ alignItems: 'center' }}>
-            <T tone="stageMuted">{`${routine.nome} · na academia há`}</T>
+            <T tone="stageMuted">{`${routine.nome}, na academia há`}</T>
             <T variant="big" tone="stage">{formatDuration((now - inicio) / 1000)}</T>
           </View>
           <View style={{ width: 52 }} />
@@ -522,7 +522,7 @@ export default function Treinar() {
         </Row>
 
         <View style={{ gap: space.sm }}>
-          <T tone="stageMuted" style={{ fontSize: 16 }}>{`Exercício ${exerciciosFeitos + 1} de ${grupos.length} · Série ${passo.setIndex + 1} de ${passo.total}`}</T>
+          <T tone="stageMuted" style={{ fontSize: 16 }}>{`Exercício ${exerciciosFeitos + 1} de ${grupos.length}, série ${passo.setIndex + 1} de ${passo.total}`}</T>
           <T variant="title" tone="stage" style={{ fontSize: 36 }}>{passo.ex.nome}</T>
           {phase !== 'confirmar' ? (
             <View style={{ alignSelf: 'flex-start', backgroundColor: passo.tipo === 'valida' ? c.accent : c.stage2, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 5 }}>
@@ -600,7 +600,7 @@ export default function Treinar() {
             {ultimaFeita ? (
               <View style={{ alignItems: 'flex-end', gap: 2 }}>
                 <T variant="small" tone="stageMuted">Última</T>
-                <T variant="heading" tone="stage">{`${formatCarga(ultimaFeita.cargaKg, ultimaFeita.porLado)} × ${ultimaFeita.reps} · ${formatDuration((ultimaFeita.fim - ultimaFeita.inicio) / 1000)}`}</T>
+                <T variant="heading" tone="stage">{`${formatCarga(ultimaFeita.cargaKg, ultimaFeita.porLado)} × ${ultimaFeita.reps} em ${formatDuration((ultimaFeita.fim - ultimaFeita.inicio) / 1000)}`}</T>
               </View>
             ) : null}
           </Row>
@@ -612,7 +612,7 @@ export default function Treinar() {
           ) : phase === 'serie' ? (
             <Button title="Concluir série" onPress={concluirSerie} />
           ) : (
-            <Button title={i + 1 >= passos.length ? 'Confirmar · terminar treino' : `Confirmar · descansar ${formatDuration(passo.descansoSeg)}`} onPress={confirmar} />
+            <Button title={i + 1 >= passos.length ? 'Confirmar e terminar o treino' : `Confirmar e descansar ${formatDuration(passo.descansoSeg)}`} onPress={confirmar} />
           )}
           {phase !== 'confirmar' ? (
             <Row style={{ justifyContent: 'space-between' }}>
@@ -627,7 +627,10 @@ export default function Treinar() {
                 }}
                 style={{ opacity: anterior === undefined || phase === 'serie' ? 0.3 : 1, minHeight: 44, justifyContent: 'center' }}
               >
-                <T tone="stageMuted" style={{ fontSize: 17 }}>← Anterior</T>
+                <Row style={{ gap: 4 }}>
+                  <Ionicons name="chevron-back" size={18} color={c.stageMuted} />
+                  <T tone="stageMuted" style={{ fontSize: 17 }}>Anterior</T>
+                </Row>
               </Pressable>
               {outrosPendentes > 0 && phase !== 'serie' ? (
                 <Pressable

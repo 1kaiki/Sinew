@@ -93,7 +93,7 @@ function Proposal({ m }: { m: CoachMessage }) {
       {p.adicionar.map((e) => (
         <T key={e.exerciseId} style={{ fontSize: 16 }}>
           <T variant="heading" style={{ fontSize: 16 }}>{`+ ${e.nome}`}</T>
-          {` · ${e.seriesPrep}+${e.seriesValidas} séries · ${e.repsAlvo} reps`}
+          {`, ${e.seriesPrep}+${e.seriesValidas} séries de ${e.repsAlvo} reps`}
         </T>
       ))}
       {p.removerExerciseIds.map((id) => (

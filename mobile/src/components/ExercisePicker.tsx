@@ -56,9 +56,9 @@ function Chips<V extends string>({ opcoes, valor, onChange, todos }: { opcoes: {
 
 function descricao(e: Item) {
   const partes = [EQUIPAMENTO_LABEL[e.equipamento] ?? ''];
-  if (e.secundarios?.length) partes.push(`também ${e.secundarios.map((g) => MUSCLE_LABEL[g].toLowerCase()).join(', ')}`);
   if (e.proprio) partes.push('criado por você');
-  return partes.filter(Boolean).join(' · ');
+  const texto = partes.filter(Boolean).join(', ');
+  return e.secundarios?.length ? `${texto}. Também ${e.secundarios.map((g) => MUSCLE_LABEL[g].toLowerCase()).join(', ')}` : texto;
 }
 
 export function ExercisePicker({
@@ -232,7 +232,10 @@ export function ExercisePicker({
               }
               renderSectionHeader={({ section }) => (
                 <View style={{ backgroundColor: c.bg, paddingTop: space.lg, paddingBottom: space.sm }}>
-                  <T variant="label" muted>{`${section.title} · ${section.data.length}`}</T>
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <T variant="label" muted>{section.title}</T>
+                    <T variant="small" faint>{`${section.data.length} ${section.data.length === 1 ? 'exercício' : 'exercícios'}`}</T>
+                  </Row>
                 </View>
               )}
               renderItem={({ item, index, section }) => {
