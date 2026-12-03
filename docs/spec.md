@@ -1,6 +1,6 @@
 # Sinew: especificação
 
-Fonte completa e editável: documento "Forja — Documento do Projeto" no Claude (link no README do autor). Este arquivo é o resumo que fica junto do código.
+Resumo das funcionalidades, da IA, do modelo de dados e do roadmap do projeto.
 
 ## Visão
 
