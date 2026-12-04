@@ -1,10 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
-import { Card, Divider, Metric, Row, Screen, Stage, T } from '@/components/ui';
+import { Divider, Grupo, Linha, Metric, Row, Screen, Stage, T } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { useAuth } from '@/lib/auth';
 import { saveProfilePhoto, useBodyMetrics, useDevices, useDietPlan, useSessions } from '@/lib/db';
@@ -12,31 +11,12 @@ import { ageFrom } from '@/lib/diet';
 import { diaRelativo, tempoDesde } from '@/lib/format';
 import { escolherFotoDePerfil } from '@/lib/foto';
 import { weekStreak } from '@/lib/stats';
-import { c, radius, space } from '@/theme/tokens';
+import { c, space } from '@/theme/tokens';
 
 // Perfil (docs/telas/12-Perfil.png).
 
 const OBJETIVO = { hipertrofia: 'Hipertrofia', forca: 'Força', emagrecimento: 'Emagrecer', condicionamento: 'Condicionamento' };
 const NIVEL = { iniciante: 'iniciante', intermediario: 'intermediário', avancado: 'avançado' };
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-function Item({ icon, titulo, sub, onPress, destaque }: { icon: IconName; titulo: string; sub: string; onPress: () => void; destaque?: boolean }) {
-  return (
-    <Card onPress={onPress} style={{ paddingVertical: space.lg }}>
-      <Row>
-        <View style={{ width: 56, height: 56, borderRadius: radius.lg, backgroundColor: destaque ? c.accentSoft : c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={icon} size={26} color={destaque ? c.accent : c.textMuted} />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <T variant="heading" style={{ fontSize: 19 }}>{titulo}</T>
-          <T muted numberOfLines={2}>{sub}</T>
-        </View>
-        <Ionicons name="chevron-forward" size={22} color={c.textMuted} />
-      </Row>
-    </Card>
-  );
-}
 
 export default function Perfil() {
   const { user, profile, logout } = useAuth();
@@ -104,33 +84,35 @@ export default function Perfil() {
         ) : null}
       </Stage>
 
-      <Item
-        icon="nutrition-outline"
-        destaque
-        titulo="Dieta"
-        sub={dieta ? `${dieta.caloriasMeta.toLocaleString('pt-BR')} kcal e ${dieta.proteinaG} g de proteína por dia` : 'Calcule sua meta de calorias e macros'}
-        onPress={() => router.push('/perfil/dieta')}
-      />
-      <Item
-        icon="watch-outline"
-        destaque
-        titulo="Relógio"
-        sub={relogio ? `Pareado, ${relogio.ultimoSync ? `sincronizado ${tempoDesde(relogio.ultimoSync)}` : 'ainda sem sincronizar'}` : 'Parear seu smartwatch'}
-        onPress={() => router.push('/relogio')}
-      />
-      <Item
-        icon="analytics-outline"
-        titulo="Peso e medidas"
-        sub={medidas[0] ? `${String(medidas[0].pesoKg).replace('.', ',')} kg, registrado ${diaRelativo(medidas[0].data)}` : 'Registre seu peso'}
-        onPress={() => router.push('/perfil/medidas')}
-      />
-      <Item icon="options-outline" titulo="Ajustes" sub="Seus dados, objetivo e séries padrão" onPress={() => router.push('/ajustes')} />
-      <Item icon="lock-closed-outline" titulo="Conta e privacidade" sub="E-mail, senha, exportar ou apagar dados" onPress={() => router.push('/conta')} />
+      <Grupo>
+        <Linha
+          icon="nutrition-outline"
+          titulo="Dieta"
+          sub={dieta ? `${dieta.caloriasMeta.toLocaleString('pt-BR')} kcal e ${dieta.proteinaG} g de proteína por dia` : 'Calcule sua meta de calorias e macros'}
+          onPress={() => router.push('/perfil/dieta')}
+        />
+        <Linha
+          icon="analytics-outline"
+          titulo="Peso e medidas"
+          sub={medidas[0] ? `${String(medidas[0].pesoKg).replace('.', ',')} kg, registrado ${diaRelativo(medidas[0].data)}` : 'Registre seu peso'}
+          onPress={() => router.push('/perfil/medidas')}
+        />
+        <Linha
+          icon="watch-outline"
+          titulo="Relógio"
+          sub={relogio ? `Pareado, ${relogio.ultimoSync ? `sincronizado ${tempoDesde(relogio.ultimoSync)}` : 'ainda sem sincronizar'}` : 'Parear seu smartwatch'}
+          onPress={() => router.push('/relogio')}
+        />
+      </Grupo>
 
-      <Pressable accessibilityRole="button" onPress={logout} style={{ alignItems: 'center', paddingVertical: space.md }}>
-        <T variant="heading" style={{ color: c.bad, fontSize: 18 }}>Sair da conta</T>
-      </Pressable>
-      {user?.email ? <T faint center variant="small">{user.email}</T> : null}
+      <Grupo>
+        <Linha icon="options-outline" titulo="Ajustes" sub="Seus dados, objetivo e séries padrão" onPress={() => router.push('/ajustes')} />
+        <Linha icon="lock-closed-outline" titulo="Conta e privacidade" sub="E-mail, senha, exportar ou apagar dados" onPress={() => router.push('/conta')} />
+      </Grupo>
+
+      <Grupo>
+        <Linha icon="log-out-outline" cor={c.bad} titulo="Sair da conta" sub={user?.email ?? undefined} onPress={logout} />
+      </Grupo>
     </Screen>
   );
 }

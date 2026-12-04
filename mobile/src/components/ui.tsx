@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { router, useIsFocused, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -150,6 +150,57 @@ export function Card({
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
       {body}
+    </Pressable>
+  );
+}
+
+/**
+ * Lista agrupada para navegar e ajustar (Perfil, lista de treinos): uma
+ * superfície só, com divisórias, em vez de um cartão por item. Assim o que é
+ * ação (palco escuro) e informação (Card) fica diferente do que é menu.
+ */
+export function Grupo({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const itens = (Array.isArray(children) ? children : [children]).flat().filter(Boolean);
+  return (
+    <View style={[{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, overflow: 'hidden' }, style]}>
+      {itens.map((filho, k) => (
+        <View key={k}>
+          {k > 0 ? <View style={{ height: 1, backgroundColor: c.border, marginLeft: space.lg }} /> : null}
+          {filho}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Linha de um Grupo: ícone pequeno, título, detalhe e seta. */
+export function Linha({
+  icon,
+  titulo,
+  sub,
+  onPress,
+  cor,
+  direita,
+}: {
+  icon?: ComponentProps<typeof Ionicons>['name'];
+  titulo: string;
+  sub?: string;
+  onPress: () => void;
+  cor?: string;
+  direita?: ReactNode;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}
+    >
+      {icon ? <Ionicons name={icon} size={22} color={cor ?? c.accent} style={{ width: 26, textAlign: 'center' }} /> : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        <T variant="heading" style={cor ? { color: cor } : undefined}>{titulo}</T>
+        {sub ? <T variant="small" muted numberOfLines={2}>{sub}</T> : null}
+      </View>
+      {direita ?? (cor ? null : <Ionicons name="chevron-forward" size={20} color={c.textFaint} />)}
     </Pressable>
   );
 }
