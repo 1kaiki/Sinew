@@ -146,4 +146,11 @@ describe('Melhore seu treino', () => {
     expect(quad.exercicios.some((e) => e.id === 'cadeira-extensora')).toBe(false);
     expect(s.every((x) => x.fontes.length > 0)).toBe(true);
   });
+
+  it('antebraço e adutores ficam depois dos outros músculos do mesmo tipo', () => {
+    const faltas = s.filter((x) => x.tipo === 'falta').map((x) => x.region.id);
+    const apoio = Math.min(faltas.indexOf('antebraco'), faltas.indexOf('adutores'));
+    expect(faltas.indexOf('posterior-coxa')).toBeLessThan(apoio);
+    expect(faltas.slice(-2).sort()).toEqual(['adutores', 'antebraco']);
+  });
 });

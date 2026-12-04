@@ -331,6 +331,9 @@ export function treinoParaAdicionar(routines: Routine[], region: Region): Routin
  * a ser menor, pelland2026-volume). Ordem: os sem nenhuma série, depois os mais
  * abaixo, depois os acima.
  */
+/** Regiões que vêm por último nas sugestões (ver sugestoesDoTreino). */
+const REGIOES_DE_APOIO: RegionId[] = ['antebraco', 'adutores'];
+
 export function sugestoesDoTreino(routines: Routine[], diasPorSemana: number, biblioteca: Exercise[]): Sugestao[] {
   if (!routines.length) return [];
   const noTreino = new Set(routines.flatMap((r) => r.exercicios.map((e) => e.exerciseId)));
@@ -348,6 +351,10 @@ export function sugestoesDoTreino(routines: Routine[], diasPorSemana: number, bi
       treino: tipo === 'acima' ? undefined : treinoParaAdicionar(routines, p.region),
     });
   }
+  // Ordem de prioridade (REGRA DO APP): fora do treino, abaixo, acima; dentro
+  // de cada tipo, antebraço e adutores por último (costumam ser trabalhados
+  // de apoio em puxadas e agachamentos) e depois quem tem menos séries.
   const ordem = { falta: 0, abaixo: 1, acima: 2 };
-  return out.sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || a.seriesPorSemana - b.seriesPorSemana);
+  const menor = (x: Sugestao) => (REGIOES_DE_APOIO.includes(x.region.id) ? 1 : 0);
+  return out.sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || menor(a) - menor(b) || a.seriesPorSemana - b.seriesPorSemana);
 }

@@ -94,7 +94,7 @@ function Item({ s, uid, profile, routines }: { s: Sugestao; uid?: string; profil
       ) : null}
 
       <Row style={{ gap: space.lg }}>
-        <Pressable accessibilityRole="link" onPress={() => router.push(`/corpo/${s.region.id}`)}>
+        <Pressable accessibilityRole="link" onPress={() => router.push(`/corpo/${s.region.id}`)} style={{ minHeight: 44, justifyContent: 'center' }}>
           <T variant="small" accent style={{ fontWeight: '600' }}>Ver no corpo</T>
         </Pressable>
       </Row>
@@ -102,7 +102,7 @@ function Item({ s, uid, profile, routines }: { s: Sugestao; uid?: string; profil
   );
 }
 
-export function MelhoreTreino({ uid, profile, routines, max = 3 }: { uid?: string; profile?: Profile | null; routines: Routine[]; max?: number }) {
+export function MelhoreTreino({ uid, profile, routines, max = 2 }: { uid?: string; profile?: Profile | null; routines: Routine[]; max?: number }) {
   const [todos, setTodos] = useState(false);
   const dias = profile?.diasPorSemana || routines.length;
   const sugestoes = useMemo(() => sugestoesDoTreino(routines, dias, EXERCISES), [routines, dias]);
@@ -117,7 +117,7 @@ export function MelhoreTreino({ uid, profile, routines, max = 3 }: { uid?: strin
         </View>
         <View style={{ flex: 1 }}>
           <T variant="heading" style={{ fontSize: 18 }}>Melhore seu treino</T>
-          <T variant="small" muted>{`${sugestoes.length} ${sugestoes.length === 1 ? 'ponto' : 'pontos'} pelo treino que você salvou`}</T>
+          <T variant="small" muted>{sugestoes.length > max ? `Os ${max} mais importantes de ${sugestoes.length} pontos` : 'Pelo treino que você salvou'}</T>
         </View>
       </Row>
       {lista.map((s, k) => (
@@ -127,7 +127,7 @@ export function MelhoreTreino({ uid, profile, routines, max = 3 }: { uid?: strin
       ))}
       {sugestoes.length > max ? (
         <Pressable accessibilityRole="button" onPress={() => setTodos(!todos)} style={{ alignItems: 'center', paddingVertical: space.md, borderTopWidth: 1, borderTopColor: c.border }}>
-          <T variant="heading" accent style={{ fontSize: 15 }}>{todos ? 'Mostrar menos' : `Ver todos (${sugestoes.length})`}</T>
+          <T variant="heading" accent style={{ fontSize: 15 }}>{todos ? 'Mostrar menos' : `Ver os outros ${sugestoes.length - max}`}</T>
         </Pressable>
       ) : null}
     </View>
