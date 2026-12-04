@@ -175,6 +175,7 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
       <FoodPicker
         visible={picker !== null}
         titulo={picker !== null ? nomes[picker] : ''}
+        faltaKcal={falta}
         onClose={() => setPicker(null)}
         onAdd={(f, g) => {
           if (picker !== null) salvar([...itens, { ...itemFrom(f, g), refeicao: picker }]);

@@ -1,32 +1,121 @@
-import { useMemo, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useMemo, useState, type ComponentProps } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Row, T } from '@/components/ui';
-import { CATEGORIAS, searchFoods, type Food } from '@/data/taco';
+import { Button, IconeBotao, Row, T } from '@/components/ui';
+import { CATEGORIAS, FOODS, searchFoods, type Food } from '@/data/taco';
 import { foodMacros } from '@/lib/diet';
 import { c, radius, space, type } from '@/theme/tokens';
 
-// Busca na TACO inteira (591 alimentos com energia analisada) e escolhe a quantidade.
-// As calorias aparecem já calculadas antes de adicionar.
+// Adicionar alimento ao diário. Duas etapas:
+// 1. Busca na TACO inteira (591 alimentos com energia analisada), com filtro
+//    por categoria. Cada linha mostra as calorias de 100 g.
+// 2. Quantidade: gramas grandes no meio, atalhos e as calorias e macros já
+//    calculados (foodMacros) antes de adicionar.
 
-const CHIPS = [50, 100, 150, 200, 300];
+const ATALHOS = [50, 100, 150, 200, 300];
 const fmt = (n: number) => n.toLocaleString('pt-BR');
+/** Mesmas cores das barras de macros da Dieta. */
+const COR = { proteina: c.accent, carbo: '#8FA6FF', gordura: '#F5B54A' };
+
+type Icone = ComponentProps<typeof Ionicons>['name'];
+const ICONE: Record<number, Icone> = {
+  1: 'basket-outline',
+  2: 'leaf-outline',
+  3: 'nutrition-outline',
+  4: 'color-fill-outline',
+  5: 'fish-outline',
+  6: 'restaurant-outline',
+  7: 'cafe-outline',
+  8: 'wine-outline',
+  9: 'egg-outline',
+  10: 'ice-cream-outline',
+  11: 'flask-outline',
+  12: 'cube-outline',
+  13: 'pizza-outline',
+  14: 'ellipse-outline',
+  15: 'ellipse-outline',
+};
+
+/** "Frango, peito, sem pele, grelhado" vira "Frango" + "peito, sem pele, grelhado". */
+function partes(nome: string) {
+  const i = nome.indexOf(',');
+  return i < 0 ? { titulo: nome, detalhe: '' } : { titulo: nome.slice(0, i), detalhe: nome.slice(i + 1).trim() };
+}
+
+function Selo({ cat, tamanho = 44 }: { cat: number; tamanho?: number }) {
+  return (
+    <View style={{ width: tamanho, height: tamanho, borderRadius: tamanho / 2, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name={ICONE[cat] ?? 'restaurant-outline'} size={tamanho * 0.48} color={c.accent} />
+    </View>
+  );
+}
+
+function Chip({ label, ativo, onPress, compacto }: { label: string; ativo: boolean; onPress: () => void; compacto?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: ativo }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        height: 40,
+        paddingHorizontal: compacto ? space.md : space.lg,
+        borderRadius: radius.pill,
+        justifyContent: 'center',
+        backgroundColor: ativo ? c.text : c.surface,
+        borderWidth: 1,
+        borderColor: ativo ? c.text : c.border,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <T variant="small" style={{ fontWeight: '600', color: ativo ? c.surface : c.text }}>{label}</T>
+    </Pressable>
+  );
+}
+
+/** Uma barra de macro: quanto da energia do alimento vem dela. */
+function Macro({ nome, g, kcalPorG, total, cor }: { nome: string; g: number; kcalPorG: number; total: number; cor: string }) {
+  const pct = total > 0 ? Math.min(1, (g * kcalPorG) / total) : 0;
+  return (
+    <View style={{ flex: 1, gap: 6 }}>
+      <T variant="big" style={{ fontSize: 20 }}>{`${fmt(g)} g`}</T>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
+        <View style={{ width: `${pct * 100}%`, height: 6, borderRadius: 3, backgroundColor: cor }} />
+      </View>
+      <T variant="small" muted>{nome}</T>
+    </View>
+  );
+}
 
 export function FoodPicker({
   visible,
   titulo,
+  faltaKcal,
   onClose,
   onAdd,
 }: {
   visible: boolean;
+  /** Nome da refeição (ex.: "Café da manhã"). */
   titulo: string;
+  /** Quanto falta para a meta do dia, para mostrar como fica depois de adicionar. */
+  faltaKcal?: number;
   onClose: () => void;
   onAdd: (f: Food, gramas: number) => void;
 }) {
+  const insets = useSafeAreaInsets();
   const [busca, setBusca] = useState('');
+  const [cat, setCat] = useState<number>();
   const [escolhido, setEscolhido] = useState<Food | null>(null);
   const [gramas, setGramas] = useState('100');
-  const lista = useMemo(() => searchFoods(busca), [busca]);
+
+  const lista = useMemo(() => {
+    if (!cat) return searchFoods(busca);
+    const base = busca.trim() ? searchFoods(busca, 600) : FOODS.filter((f) => f.kcal > 0);
+    return base.filter((f) => f.cat === cat).slice(0, 60);
+  }, [busca, cat]);
+  const categorias = useMemo(() => Object.entries(CATEGORIAS).map(([k, v]) => ({ id: Number(k), nome: v })), []);
+
   const g = Number(gramas.replace(',', '.'));
   const ok = g > 0 && g <= 2000;
   const m = escolhido && ok ? foodMacros(escolhido, g) : null;
@@ -34,82 +123,208 @@ export function FoodPicker({
   function fechar() {
     setEscolhido(null);
     setBusca('');
+    setCat(undefined);
     setGramas('100');
     onClose();
   }
 
+  function somar(d: number) {
+    const atual = ok ? g : 0;
+    setGramas(String(Math.max(5, Math.round((atual + d) / 5) * 5)));
+  }
+
+  const nome = escolhido ? partes(escolhido.nome) : null;
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={fechar}>
-      <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg, gap: space.md }}>
-        <Row style={{ justifyContent: 'space-between' }}>
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: Math.max(insets.top, space.lg) }}>
+        {/* Topo */}
+        <Row style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm }}>
+          {escolhido ? (
+            <View style={{ marginLeft: -10 }}>
+              <IconeBotao icon="chevron-back" label="Voltar para a busca" cor={c.text} tamanho={26} onPress={() => setEscolhido(null)} />
+            </View>
+          ) : null}
           <View style={{ flex: 1 }}>
             <T variant="small" muted>{titulo}</T>
-            <T variant="title" style={{ fontSize: 26 }}>{escolhido ? 'Quanto?' : 'Adicionar alimento'}</T>
+            <T variant="title" style={{ fontSize: 26 }}>{escolhido ? 'Quanto você comeu?' : 'Adicionar alimento'}</T>
           </View>
-          <Button variant="ghost" small title={escolhido ? 'Voltar' : 'Fechar'} onPress={() => (escolhido ? setEscolhido(null) : fechar())} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Fechar"
+            onPress={fechar}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Ionicons name="close" size={22} color={c.text} />
+          </Pressable>
         </Row>
 
-        {escolhido ? (
-          <View style={{ gap: space.lg }}>
-            <View style={{ gap: 2 }}>
-              <T variant="heading" style={{ fontSize: 20 }}>{escolhido.nome}</T>
-              <T muted variant="small">{`${CATEGORIAS[escolhido.cat]}. Em 100 g: ${fmt(escolhido.kcal)} kcal e ${escolhido.proteinaG} g de proteína.`}</T>
-            </View>
-            <Row style={{ flexWrap: 'wrap', gap: space.sm }}>
-              {CHIPS.map((v) => (
-                <Pressable
-                  key={v}
-                  onPress={() => setGramas(String(v))}
-                  style={{ paddingHorizontal: space.lg, height: 44, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: g === v ? c.accent : c.surface, borderWidth: 1, borderColor: g === v ? c.accent : c.border }}
-                >
-                  <T variant="heading" style={{ color: g === v ? c.onAccent : c.text }}>{`${v} g`}</T>
-                </Pressable>
-              ))}
-            </Row>
-            <TextInput
-              value={gramas}
-              onChangeText={setGramas}
-              keyboardType="decimal-pad"
-              accessibilityLabel="Gramas"
-              style={[type.display, { fontSize: 44, color: c.text, backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, paddingHorizontal: space.lg, height: 80 }]}
-            />
-            {m ? (
-              <Row style={{ justifyContent: 'space-between' }}>
-                <T variant="big">{`${fmt(m.kcal)} kcal`}</T>
-                <T muted variant="small" style={{ flex: 1, textAlign: 'right' }}>{`${m.proteinaG} g proteína, ${m.carboG} g carbo, ${m.gorduraG} g gordura`}</T>
+        {escolhido && nome ? (
+          <>
+            <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.lg, paddingBottom: space.xl }} keyboardShouldPersistTaps="handled">
+              {/* Alimento */}
+              <Row style={{ gap: space.md }}>
+                <Selo cat={escolhido.cat} tamanho={52} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T variant="big">{nome.titulo}</T>
+                  {nome.detalhe ? <T muted>{nome.detalhe}</T> : null}
+                </View>
               </Row>
-            ) : null}
-            <Button
-              title="Adicionar"
-              disabled={!ok}
-              onPress={() => {
-                onAdd(escolhido, Math.round(g));
-                fechar();
-              }}
-            />
-            <T variant="small" faint>Valores da Tabela Brasileira de Composição de Alimentos (TACO, Unicamp).</T>
-          </View>
+
+              {/* Gramas */}
+              <View style={{ backgroundColor: c.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: c.border, padding: space.lg, gap: space.lg }}>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Menos 10 gramas"
+                    onPress={() => somar(-10)}
+                    style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+                  >
+                    <Ionicons name="remove" size={26} color={c.text} />
+                  </Pressable>
+                  <View style={{ flex: 1, alignItems: 'center' }}>
+                    <Row style={{ gap: 4, alignItems: 'baseline' }}>
+                      <TextInput
+                        value={gramas}
+                        onChangeText={(t) => setGramas(t.replace(/[^0-9,.]/g, '').slice(0, 5))}
+                        keyboardType="decimal-pad"
+                        selectTextOnFocus
+                        accessibilityLabel="Gramas"
+                        style={[type.hero, { fontSize: 56, lineHeight: 64, color: c.text, textAlign: 'center', width: Math.max(1, gramas.length) * 34 + 6, padding: 0 }]}
+                      />
+                      <T variant="big" muted>g</T>
+                    </Row>
+                    <T variant="small" faint>toque no número para digitar</T>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Mais 10 gramas"
+                    onPress={() => somar(10)}
+                    style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+                  >
+                    <Ionicons name="add" size={26} color={c.text} />
+                  </Pressable>
+                </Row>
+                <Row style={{ gap: 6, justifyContent: 'space-between' }}>
+                  {ATALHOS.map((v) => (
+                    <Chip key={v} compacto label={`${v} g`} ativo={g === v} onPress={() => setGramas(String(v))} />
+                  ))}
+                </Row>
+              </View>
+
+              {/* Resultado */}
+              {m ? (
+                <View style={{ backgroundColor: c.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: c.border, padding: space.lg, gap: space.lg }}>
+                  <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                    <View>
+                      <T variant="display" style={{ fontSize: 40 }}>{fmt(m.kcal)}</T>
+                      <T muted>kcal nessa quantidade</T>
+                    </View>
+                    {faltaKcal !== undefined ? (
+                      <View style={{ alignItems: 'flex-end', maxWidth: 150 }}>
+                        <T variant="heading" style={{ color: faltaKcal - m.kcal >= 0 ? c.text : c.bad }}>{fmt(Math.abs(Math.round(faltaKcal - m.kcal)))}</T>
+                        <T variant="small" muted style={{ textAlign: 'right' }}>{faltaKcal - m.kcal >= 0 ? 'kcal ainda faltam hoje' : 'kcal acima da meta de hoje'}</T>
+                      </View>
+                    ) : null}
+                  </Row>
+                  <Row style={{ gap: space.lg, alignItems: 'flex-start' }}>
+                    <Macro nome="Proteína" g={m.proteinaG} kcalPorG={4} total={m.kcal} cor={COR.proteina} />
+                    <Macro nome="Carboidrato" g={m.carboG} kcalPorG={4} total={m.kcal} cor={COR.carbo} />
+                    <Macro nome="Gordura" g={m.gorduraG} kcalPorG={9} total={m.kcal} cor={COR.gordura} />
+                  </Row>
+                </View>
+              ) : (
+                <T muted center>Digite uma quantidade entre 1 e 2.000 g.</T>
+              )}
+
+              <T variant="small" faint center>{`Em 100 g: ${fmt(escolhido.kcal)} kcal. Valores da Tabela Brasileira de Composição de Alimentos (TACO, Unicamp).`}</T>
+            </ScrollView>
+
+            <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>
+              <Button
+                title={m ? `Adicionar ${fmt(Math.round(g))} g` : 'Adicionar'}
+                disabled={!ok}
+                onPress={() => {
+                  onAdd(escolhido, Math.round(g));
+                  fechar();
+                }}
+              />
+            </View>
+          </>
         ) : (
           <>
-            <TextInput
-              value={busca}
-              onChangeText={setBusca}
-              autoFocus
-              placeholder="Ex.: frango grelhado, banana, arroz"
-              placeholderTextColor={c.textFaint}
-              style={[type.body, { fontSize: 17, color: c.text, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, height: 52, paddingHorizontal: space.lg }]}
-            />
-            {!busca ? <T variant="small" muted>Mais usados</T> : null}
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxl }}>
-              {lista.map((f) => (
-                <Pressable key={f.tacoId} onPress={() => setEscolhido(f)} style={({ pressed }) => ({ paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: c.border, opacity: pressed ? 0.6 : 1 })}>
-                  <Row style={{ justifyContent: 'space-between' }}>
-                    <T style={{ flex: 1, fontSize: 16 }}>{f.nome}</T>
-                    <T muted variant="small">{`${fmt(f.kcal)} kcal/100 g`}</T>
-                  </Row>
-                </Pressable>
-              ))}
-              {lista.length === 0 ? <T muted>Nada com esse nome na TACO. Tente outra palavra (ex.: "carne" em vez de "bife").</T> : null}
+            {/* Busca */}
+            <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md }}>
+              <Row style={{ backgroundColor: c.surface, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, paddingLeft: space.lg, paddingRight: 4, height: 52, gap: space.sm }}>
+                <Ionicons name="search" size={20} color={c.textMuted} />
+                <TextInput
+                  value={busca}
+                  onChangeText={setBusca}
+                  autoFocus
+                  placeholder="Frango, banana, arroz…"
+                  placeholderTextColor={c.textFaint}
+                  accessibilityLabel="Buscar alimento"
+                  style={[type.body, { flex: 1, fontSize: 17, color: c.text, height: 50, minWidth: 0 }]}
+                />
+                {busca ? <IconeBotao icon="close-circle" label="Limpar busca" cor={c.textFaint} onPress={() => setBusca('')} /> : null}
+              </Row>
+            </View>
+
+            {/* Categorias */}
+            <View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.md }} keyboardShouldPersistTaps="handled">
+                <Chip label="Todos" ativo={!cat} onPress={() => setCat(undefined)} />
+                {categorias.map((k) => (
+                  <Chip key={k.id} label={k.nome} ativo={cat === k.id} onPress={() => setCat(cat === k.id ? undefined : k.id)} />
+                ))}
+              </ScrollView>
+            </View>
+
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: insets.bottom + space.xxl, gap: space.sm }}>
+              <T variant="label" muted style={{ marginBottom: 2 }}>
+                {busca.trim() ? `${lista.length} ${lista.length === 1 ? 'resultado' : 'resultados'}` : cat ? CATEGORIAS[cat] : 'Mais comuns'}
+              </T>
+              {lista.length ? (
+                <View style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, overflow: 'hidden' }}>
+                  {lista.map((f, k) => {
+                    const p = partes(f.nome);
+                    return (
+                      <Pressable
+                        key={f.tacoId}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${f.nome}, ${fmt(f.kcal)} quilocalorias em 100 gramas`}
+                        onPress={() => setEscolhido(f)}
+                        style={({ pressed }) => ({
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: space.md,
+                          paddingHorizontal: space.md,
+                          paddingVertical: space.md,
+                          borderTopWidth: k === 0 ? 0 : 1,
+                          borderTopColor: c.border,
+                          backgroundColor: pressed ? c.surfaceAlt : 'transparent',
+                        })}
+                      >
+                        <Selo cat={f.cat} />
+                        <View style={{ flex: 1, gap: 1 }}>
+                          <T variant="heading" numberOfLines={1}>{p.titulo}</T>
+                          {p.detalhe ? <T variant="small" muted numberOfLines={1}>{p.detalhe}</T> : null}
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <T variant="heading">{fmt(Math.round(f.kcal))}</T>
+                          <T variant="small" faint>kcal/100 g</T>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : (
+                <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.xxl }}>
+                  <Ionicons name="search" size={32} color={c.textFaint} />
+                  <T variant="heading" center>Nada com esse nome na TACO</T>
+                  <T muted center>Tente uma palavra mais geral, como "carne" em vez de "bife".</T>
+                </View>
+              )}
             </ScrollView>
           </>
         )}

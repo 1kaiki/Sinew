@@ -1,6 +1,6 @@
 # Sinew: design
 
-As telas desenhadas estão em `docs/telas/` (01 a 19 celular, 20 a 24 relógio). O código deve ficar igual a elas. Canvas editável: "Forja — Design do app (Aço)". As imagens foram desenhadas quando o app ainda se chamava Forja; o nome atual é Sinew.
+As telas desenhadas estão em `docs/telas/` (01 a 19 celular, 20 a 24 relógio). O código deve ficar igual a elas. Canvas editável: "Sinew — Design do app (Aço)".
 
 ## Ideia central
 
