@@ -25,14 +25,14 @@ Princípios: minimalista, rápido entre séries, offline no relógio, várias co
 | Área | O que faz |
 | --- | --- |
 | Conta e onboarding | E-mail e senha. Nome, sexo, nascimento, altura, peso, nível, objetivo, dias por semana. Opção de começar com a divisão modelo. |
-| Início | Treino do dia (ou o treino em andamento), semana atual, "Melhore seu treino" (músculos fora da faixa de 10 a 20 séries no treino salvo, com exercícios para completar), último treino, músculo mais atrasado. |
-| Treinos | Montar meu treino (modelos ou do zero, com as séries do usuário e prévia do volume no corpo), editor de cada treino (aquecimento, válidas, carga total ou por lado, reps, descanso e observação por exercício), catálogo de 223 exercícios com busca e filtros por músculo e equipamento, exercícios criados pelo usuário, mesmo padrão quando o exercício já está em outro treino, duplicar, reordenar e excluir. |
-| Treino pelo celular | Mesmo fluxo do relógio, para quem não tem Amazfit. |
+| Início | Treino do dia (ou o treino em andamento), semana atual, "Melhore seu treino" (os 2 pontos mais importantes entre os músculos fora da faixa de 10 a 20 séries no treino salvo, com exercícios para completar; antebraço e adutores por último), último treino, músculo mais atrasado. |
+| Treinos | Montar meu treino (modelos ou do zero, com as séries do usuário e prévia do volume no corpo), editor de cada treino (aquecimento, válidas, carga e repetições de cada série, carga total ou por lado, descanso e observação por exercício), catálogo de 223 exercícios com busca e filtros por músculo e equipamento, exercícios criados pelo usuário, mesmo padrão quando o exercício já está em outro treino, duplicar, reordenar e excluir. |
+| Treino pelo celular | Mesmo fluxo do relógio, para quem não tem smartwatch. A meta muda a cada série (carga e reps do editor). "Trocar exercício" escolhe o próximo entre os que faltam (máquina ocupada); os concluídos saem da lista e o resumo avisa o que ficou de fora. |
 | Histórico | Sessões com cada série. |
 | Corpo | Mapa do corpo frente/costas (masculino ou feminino) em dois modos: Planejado (séries por semana do treino salvo) e Feito (séries válidas feitas por semana), foco por músculo com curva de 1RM estimado e projeção pelo ritmo do usuário, evolução (8 semanas atrás, agora e seguindo o plano). Só números: o app nunca desenha previsão de aparência. |
 | Coach (IA) | Chat com diagnóstico e proposta de mudança aplicável com um toque. |
 | Dieta | Sexo, idade, altura, peso, meta, objetivo, atividade, refeições, restrições → calorias e macros por fórmula + refeições sugeridas pela IA. |
-| Perfil | Foto de perfil, dados, dieta, pareamento do relógio, medidas, ajustes, fontes, conta e privacidade (trocar senha, exportar e apagar dados), sair. |
+| Perfil | Foto de perfil, dados, dieta, pareamento do relógio, medidas, ajustes, conta e privacidade (trocar senha, exportar e apagar dados), sair. |
 
 ## Coach de treino
 
