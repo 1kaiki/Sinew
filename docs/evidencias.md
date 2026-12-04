@@ -19,7 +19,7 @@ Todo número que o app calcula e toda resposta da IA se apoiam nas fontes abaixo
 | Proteína | 1,6 g/kg (manter/ganhar); 2,2 g/kg (perder) | morton2018-proteina, jager2017-issn-proteina, helms2014-dieta |
 | Gordura | 25% das calorias | helms2014-dieta |
 | Piso de calorias | 1200 kcal (mulheres) / 1500 kcal (homens) | aha2013-minimo |
-| Calorias dos alimentos | Tabela TACO, calculadas pelo app | taco2011 |
+| Calorias dos alimentos | Tabela TACO e, no diário, a tabela do IBGE dos alimentos consumidos no Brasil, calculadas pelo app | taco2011, ibge2011-composicao |
 | Proteína por refeição | Meta do dia ÷ refeições; aviso abaixo de 0,4 g/kg ou com menos de 4 refeições | schoenfeld2018-refeicao |
 | Cardápio | Gramas ajustadas por refeição para bater calorias e proteína, com valores da TACO | taco2011, schoenfeld2018-refeicao |
 | Ritmo alvo no ajuste semanal | −0,7% do peso/semana (perder); +0,375%/semana (ganhar, meio de 0,25–0,5%) | garthe2011-perda, helms2014-dieta, iraki2019-ganho |
@@ -249,7 +249,17 @@ NEPA/UNICAMP (2011). Núcleo de Estudos e Pesquisas em Alimentação, UNICAMP. h
 
 - Tipo: tabela
 - Achado: Composição de nutrientes de alimentos consumidos no Brasil, por 100 g.
-- Uso no app: Calorias e macros de cada alimento do cardápio são calculados pelo app com os valores da TACO, nunca estimados pela IA.
+- Uso no app: Calorias e macros de cada alimento do cardápio e do diário são calculados pelo app com os valores da TACO (e da tabela do IBGE no diário), nunca estimados pela IA.
+
+### ibge2011-composicao
+
+**Pesquisa de Orçamentos Familiares 2008-2009: Tabelas de Composição Nutricional dos Alimentos Consumidos no Brasil**  
+IBGE, Coordenação de Trabalho e Rendimento (2011). Instituto Brasileiro de Geografia e Estatística, Rio de Janeiro. https://biblioteca.ibge.gov.br/visualizacao/livros/liv50002.pdf (planilhas em ftp.ibge.gov.br, pasta da POF 2008-2009)
+
+- Tipo: tabela
+- Achado: energia, macronutrientes e fibra por 100 g dos 1.971 alimentos e preparos relatados por brasileiros na POF 2008-2009 (pratos, pães, industrializados, frituras e outros preparos).
+- Uso no app: completa a TACO no diário de alimentos (`mobile/src/data/ibge.ts`, gerado por `mobile/scripts/gerar-ibge.js` a partir da planilha original). O cardápio da IA continua só com a TACO.
+- Limitações: parte dos valores foi estimada pelo IBGE a partir de outras tabelas (TACO, USDA, NDSR) e de receitas padronizadas; marcas e porções reais variam.
 
 ## Para adicionar uma fonte
 

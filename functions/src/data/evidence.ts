@@ -274,7 +274,20 @@ export const EVIDENCE: Evidence[] = [
     tipo: 'tabela',
     tema: 'alimentos',
     achado: 'Composição de nutrientes de alimentos consumidos no Brasil, por 100 g.',
-    usoNoApp: 'Calorias e macros de cada alimento do cardápio são calculados pelo app com os valores da TACO, nunca estimados pela IA.',
+    usoNoApp: 'Calorias e macros de cada alimento do cardápio e do diário são calculados pelo app com os valores da TACO (e da tabela do IBGE, ibge2011-composicao, no diário), nunca estimados pela IA.',
+  },
+  {
+    id: 'ibge2011-composicao',
+    titulo: 'Pesquisa de Orçamentos Familiares 2008-2009: Tabelas de Composição Nutricional dos Alimentos Consumidos no Brasil',
+    autores: 'IBGE, Coordenação de Trabalho e Rendimento',
+    ano: 2011,
+    fonte: 'Instituto Brasileiro de Geografia e Estatística (IBGE), Rio de Janeiro',
+    url: 'https://biblioteca.ibge.gov.br/visualizacao/livros/liv50002.pdf',
+    tipo: 'tabela',
+    tema: 'alimentos',
+    achado: 'Energia, macronutrientes e fibra por 100 g dos 1.971 alimentos e preparos relatados por brasileiros na POF 2008-2009 (pratos, pães, industrializados, frituras e outros preparos).',
+    usoNoApp: 'Completa a TACO no diário de alimentos (busca e cálculo das calorias e macros de cada item). O cardápio da IA continua só com a TACO.',
+    limitacoes: 'Parte dos valores foi estimada pelo IBGE a partir de outras tabelas (TACO, USDA, NDSR) e de receitas padronizadas; marcas e porções reais variam.',
   },
 ];
 

@@ -4,13 +4,14 @@ import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconeBotao, Row, T } from '@/components/ui';
-import { CATEGORIAS, FOODS, searchFoods, type Food } from '@/data/taco';
+import { CATEGORIAS, type Food } from '@/data/taco';
+import { buscarAlimentos, type Alimento } from '@/lib/alimentos';
 import { foodMacros } from '@/lib/diet';
 import { c, radius, space, type } from '@/theme/tokens';
 
 // Adicionar alimento ao diário. Duas etapas:
-// 1. Busca na TACO inteira (591 alimentos com energia analisada), com filtro
-//    por categoria. Cada linha mostra as calorias de 100 g.
+// 1. Busca na TACO e na tabela do IBGE dos alimentos consumidos no Brasil
+//    (lib/alimentos.ts, uns 2.000 itens), com filtro por categoria. Cada linha mostra as calorias de 100 g.
 // 2. Quantidade: gramas grandes no meio, atalhos e as calorias e macros já
 //    calculados (foodMacros) antes de adicionar.
 
@@ -106,14 +107,10 @@ export function FoodPicker({
   const insets = useSafeAreaInsets();
   const [busca, setBusca] = useState('');
   const [cat, setCat] = useState<number>();
-  const [escolhido, setEscolhido] = useState<Food | null>(null);
+  const [escolhido, setEscolhido] = useState<Alimento | null>(null);
   const [gramas, setGramas] = useState('100');
 
-  const lista = useMemo(() => {
-    if (!cat) return searchFoods(busca);
-    const base = busca.trim() ? searchFoods(busca, 600) : FOODS.filter((f) => f.kcal > 0);
-    return base.filter((f) => f.cat === cat).slice(0, 60);
-  }, [busca, cat]);
+  const lista = useMemo(() => buscarAlimentos(busca, { cat, max: 80 }), [busca, cat]);
   const categorias = useMemo(() => Object.entries(CATEGORIAS).map(([k, v]) => ({ id: Number(k), nome: v })), []);
 
   const g = Number(gramas.replace(',', '.'));
@@ -237,7 +234,7 @@ export function FoodPicker({
                 <T muted center>Digite uma quantidade entre 1 e 2.000 g.</T>
               )}
 
-              <T variant="small" faint center>{`Em 100 g: ${fmt(escolhido.kcal)} kcal. Valores da Tabela Brasileira de Composição de Alimentos (TACO, Unicamp).`}</T>
+              <T variant="small" faint center>{`Em 100 g: ${fmt(escolhido.kcal)} kcal. Valores ${escolhido.fonte === 'ibge' ? 'da tabela do IBGE dos alimentos consumidos no Brasil (POF 2008-2009)' : 'da Tabela Brasileira de Composição de Alimentos (TACO, Unicamp)'}.`}</T>
             </ScrollView>
 
             <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>
@@ -321,8 +318,8 @@ export function FoodPicker({
               ) : (
                 <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.xxl }}>
                   <Ionicons name="search" size={32} color={c.textFaint} />
-                  <T variant="heading" center>Nada com esse nome na TACO</T>
-                  <T muted center>Tente uma palavra mais geral, como "carne" em vez de "bife".</T>
+                  <T variant="heading" center>Nada com esse nome</T>
+                  <T muted center>Tente uma palavra mais geral, como "pão" ou "frango".</T>
                 </View>
               )}
             </ScrollView>
