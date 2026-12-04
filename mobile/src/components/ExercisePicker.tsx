@@ -147,7 +147,7 @@ export function ExercisePicker({
             accessibilityLabel={criando ? 'Voltar para a lista' : 'Fechar'}
             onPress={() => (criando ? setCriando(false) : fechar())}
             hitSlop={8}
-            style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center' }}
           >
             <Ionicons name={criando ? 'arrow-back' : 'close'} size={22} color={c.text} />
           </Pressable>

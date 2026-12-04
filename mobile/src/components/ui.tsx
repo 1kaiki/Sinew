@@ -205,6 +205,35 @@ export function Linha({
   );
 }
 
+/** Ícone que funciona como botão, com área de toque de 44x44. */
+export function IconeBotao({
+  icon,
+  label,
+  onPress,
+  cor = c.textMuted,
+  tamanho = 22,
+  desativado,
+}: {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  onPress: () => void;
+  cor?: string;
+  tamanho?: number;
+  desativado?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={desativado}
+      onPress={onPress}
+      style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
+    >
+      <Ionicons name={icon} size={tamanho} color={desativado ? c.border : cor} />
+    </Pressable>
+  );
+}
+
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'light' | 'stage';
 
 export function Button({
@@ -377,7 +406,8 @@ export function Stepper({
   size?: 'md' | 'lg';
 }) {
   const lg = size === 'lg';
-  const box = lg ? 58 : 40;
+  // 44 é o mínimo de área de toque recomendado pela Apple (REGRA DO APP).
+  const box = lg ? 58 : 44;
   const btn = (icon: 'remove' | 'add', fn: () => void) => (
     <Pressable
       accessibilityRole="button"
@@ -386,7 +416,6 @@ export function Stepper({
         Haptics.selectionAsync().catch(() => {});
         fn();
       }}
-      hitSlop={6}
       style={({ pressed }) => ({
         width: box,
         height: box,
@@ -539,7 +568,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: c.surfaceAlt,
     borderRadius: radius.lg,
-    paddingVertical: space.xs,
-    paddingHorizontal: space.xs,
+    paddingVertical: 2,
+    paddingHorizontal: 2,
   },
 });

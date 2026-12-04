@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BodyPair } from '@/components/BodyMap';
-import { Button, Card, Grupo, Header, Pill, Row, Screen, Stage, T } from '@/components/ui';
+import { Button, Card, Grupo, Header, IconeBotao, Pill, Row, Screen, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
 import { saveRoutine, saveRoutines, useRoutines, useSessions } from '@/lib/db';
@@ -113,8 +113,8 @@ export default function Treinos() {
             <Card key={r.id} style={{ paddingVertical: space.md }}>
               <Row>
                 <T variant="heading" style={{ flex: 1, fontSize: 20 }}>{r.nome}</T>
-                <Ionicons name="arrow-up" size={24} accessibilityLabel="Subir" color={i === 0 ? c.border : c.text} onPress={() => mover(i, -1)} />
-                <Ionicons name="arrow-down" size={24} accessibilityLabel="Descer" color={i === routines.length - 1 ? c.border : c.text} onPress={() => mover(i, 1)} />
+                <IconeBotao icon="arrow-up" label="Subir" tamanho={24} cor={c.text} desativado={i === 0} onPress={() => mover(i, -1)} />
+                <IconeBotao icon="arrow-down" label="Descer" tamanho={24} cor={c.text} desativado={i === routines.length - 1} onPress={() => mover(i, 1)} />
               </Row>
             </Card>
           ))

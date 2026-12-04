@@ -6,7 +6,7 @@ import { Alert } from '@/lib/alert';
 
 import { BodyPair } from '@/components/BodyMap';
 import { ExercisePicker } from '@/components/ExercisePicker';
-import { BackHeader, Button, Card, Input, Row, Screen, Segmented, Stage, Stepper, T } from '@/components/ui';
+import { BackHeader, Button, Card, IconeBotao, Input, Row, Screen, Segmented, Stage, Stepper, T } from '@/components/ui';
 import { EXERCISES, MUSCLE_LABEL } from '@/data/exercises';
 import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
@@ -214,14 +214,14 @@ export default function EditRoutine() {
                 <T variant="heading" numberOfLines={2}>{e.nome}</T>
                 <T muted>{MUSCLE_LABEL[e.grupo]}</T>
               </View>
-              <Row style={{ gap: space.lg }}>
-                <Ionicons name="arrow-up" accessibilityLabel="Subir" size={22} color={i === 0 ? c.border : c.textMuted} onPress={() => move(i, -1)} />
-                <Ionicons name="arrow-down" accessibilityLabel="Descer" size={22} color={i === routine.exercicios.length - 1 ? c.border : c.textMuted} onPress={() => move(i, 1)} />
-                <Ionicons
-                  name="close"
-                  accessibilityLabel="Remover exercício"
-                  size={24}
-                  color={c.bad}
+              <Row style={{ gap: 0, marginRight: -10 }}>
+                <IconeBotao icon="arrow-up" label="Subir" desativado={i === 0} onPress={() => move(i, -1)} />
+                <IconeBotao icon="arrow-down" label="Descer" desativado={i === routine.exercicios.length - 1} onPress={() => move(i, 1)} />
+                <IconeBotao
+                  icon="close"
+                  label="Remover exercício"
+                  tamanho={24}
+                  cor={c.bad}
                   onPress={() => {
                     setRoutine({ ...routine, exercicios: routine.exercicios.filter((_, j) => j !== i) });
                     setAberto(Math.max(0, i - 1));
