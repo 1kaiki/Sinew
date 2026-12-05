@@ -5,7 +5,7 @@ import { Alert } from '@/lib/alert';
 import Svg, { Circle } from 'react-native-svg';
 
 import { FoodPicker } from '@/components/FoodPicker';
-import { BackHeader, Button, Card, Divider, Input, Row, Screen, Segmented, Stage, T } from '@/components/ui';
+import { Button, Card, Divider, Header, Input, Row, Screen, Segmented, Stage, T } from '@/components/ui';
 import { suggestMeals } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { deleteDietPlan, saveDietPlan, saveFoodLog, useBodyMetrics, useDietPlan, useFoodLog, useFoodLogs } from '@/lib/db';
@@ -516,7 +516,7 @@ export default function Dieta() {
   if (atual && user && !editando) {
     return (
       <Screen>
-        <BackHeader title="Dieta" para="/perfil" />
+        <Header subtitle={`Meta de ${fmt(atual.caloriasMeta)} kcal por dia`} title="Dieta" />
         <Segmented
           value={aba}
           onChange={setAba}
@@ -535,9 +535,8 @@ export default function Dieta() {
 
   return (
     <Screen footer={<Button title="Calcular minha meta" onPress={calcular} disabled={!pronto} />}>
-      <BackHeader title="Dieta" para="/perfil" right={atual ? <Button variant="ghost" small title="Cancelar" onPress={() => setEditando(false)} /> : undefined} />
+      <Header subtitle="Dieta" title={atual ? 'Refazer a meta' : 'Monte sua meta'} right={atual ? <Button variant="ghost" small title="Cancelar" onPress={() => setEditando(false)} /> : undefined} />
       <View style={{ gap: space.xs }}>
-        <T variant="title" style={{ fontSize: 34 }}>Monte sua meta</T>
         <T muted>Calorias e macros saem de fórmula com fonte. Depois o app corrige a meta pelo seu peso real, semana a semana.</T>
       </View>
 

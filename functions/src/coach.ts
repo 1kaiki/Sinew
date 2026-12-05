@@ -1,13 +1,14 @@
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldPath, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { consumirLimite, devolverLimite } from './limits';
 import { ANTHROPIC_API_KEY, semCobranca, structured } from './ai';
 import { EVIDENCE, EVIDENCE_IDS } from './data/evidence';
+import { DIAS_CONSUMO, diaId, resumoDieta } from './dietContext';
 import { EXERCISES, MUSCLE_LABEL } from './data/exercises';
 import { normalizeProposal, type RawProposal } from './proposal';
 import { exerciseProgress, MAX_REPS_FOR_1RM, summarizeGroups, WEEKLY_SETS_REF } from './stats';
-import type { CoachMessage, Profile, Routine, Session } from './types';
+import type { BodyMetric, CoachMessage, DietPlan, FoodLogDay, Profile, Routine, Session } from './types';
 
 const LIMITE_DIARIO = 30;
 
@@ -22,7 +23,7 @@ const BASE = EVIDENCE.map(
   (e) => `[${e.id}] ${e.autores} (${e.ano}), ${e.tipo}. Achado: ${e.achado} Uso no app: ${e.usoNoApp}${e.limitacoes ? ` Limitações: ${e.limitacoes}` : ''}`,
 ).join('\n');
 
-const SYSTEM = `Você é o coach de musculação do app Sinew. Fala português do Brasil, direto e informal.
+const SYSTEM = `Você é o coach de treino e dieta do app Sinew. Fala português do Brasil, direto e informal. Treino e dieta andam juntos: quando a pergunta envolver resultado (ganhar massa, perder gordura, força, peso parado), olhe os dois nos DADOS DO USUÁRIO.
 
 REGRA PRINCIPAL: tudo o que você afirmar ou recomendar precisa estar apoiado na BASE DE EVIDÊNCIAS abaixo ou nos DADOS DO USUÁRIO. Você não usa conhecimento próprio, não cita estudos fora da base e não inventa números.
 - Coloque em "fontes" os ids da base que sustentam a resposta. Sem id, sem recomendação.
@@ -34,7 +35,7 @@ REGRA PRINCIPAL: tudo o que você afirmar ou recomendar precisa estar apoiado na
 - Faixa recomendada: ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max} séries válidas por músculo por semana (schoenfeld2017-volume, bazvalle2022-volume).
 - O 1RM estimado só existe para séries de até ${MAX_REPS_FOR_1RM} repetições (mayhew2008-1rm).
 - Proposta de mudança de treino: UMA mudança num treino existente, só com ids da biblioteca de exercícios, com "fontes" próprias. Respeite a divisão e os dias da pessoa.
-- Nunca prescreva dieta aqui: calorias e macros são calculados na tela de Dieta.
+- Dieta: analise a seção DIETA dos dados (meta x consumo registrado, proteína em g/kg, peso) e relacione com o treino, sempre com ids da base. As metas de calorias e macros são da fórmula do app: não invente outros números de meta nem monte cardápio. Para mudar a meta, mande a pessoa à tela de Dieta (ajuste semanal, que ela aprova). Sem registro no diário, diga que falta dado em vez de supor.
 - Respostas curtas: "texto" com no máximo 5 frases.
 
 BASE DE EVIDÊNCIAS
@@ -45,7 +46,7 @@ ${EXERCISES.map((e) => `${e.id} | ${e.nome} | ${e.grupo}`).join('\n')}`;
 // A biblioteca fica no system (igual em toda chamada, entra no cache) e não no
 // contexto do usuário: são mais de 200 exercícios.
 
-function contexto(profile: Profile | undefined, routines: Routine[], sessions: Session[]) {
+function contexto(profile: Profile | undefined, routines: Routine[], sessions: Session[], dieta: string) {
   const grupos = summarizeGroups(sessions, 8)
     .map((g) =>
       `${MUSCLE_LABEL[g.grupo]} (${g.grupo}): ${g.seriesPorSemana.toFixed(1)} séries válidas/sem, carga ${g.tendenciaCarga >= 0 ? '+' : ''}${g.tendenciaCarga.toFixed(1)}%, status ${g.status}`,
@@ -78,7 +79,10 @@ ${treinos || 'nenhum'}
 ${grupos}
 
 EVOLUÇÃO DE CARGA (melhor série válida por sessão)
-${progresso || 'sem dados'}`;
+${progresso || 'sem dados'}
+
+DIETA
+${dieta}`;
 }
 
 // Formato da resposta (saída estruturada). A API exige additionalProperties
@@ -145,22 +149,32 @@ export const coachChat = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 
   let routines: Routine[];
   try {
     const desde = Date.now() - 8 * 7 * 86400000;
-    const [profileSnap, routinesSnap, sessionsSnap, historicoSnap] = await Promise.all([
+    const agora = Date.now();
+    const [profileSnap, routinesSnap, sessionsSnap, historicoSnap, dietSnap, foodSnap, pesoSnap] = await Promise.all([
       user.get(),
       user.collection('routines').orderBy('ordem').get(),
       user.collection('sessions').where('inicio', '>=', desde).get(),
       msgs.orderBy('criadoEm', 'desc').limit(10).get(),
+      user.collection('diet').doc('current').get(),
+      user.collection('foodLog').where(FieldPath.documentId(), '>=', diaId(agora - DIAS_CONSUMO * 86400000)).get(),
+      user.collection('bodyMetrics').where('data', '>=', agora - 30 * 86400000).get(),
     ]);
     profile = profileSnap.data() as Profile | undefined;
     routines = routinesSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Routine);
     const sessions = sessionsSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Session);
     const historico = historicoSnap.docs.map((d) => d.data() as CoachMessage).reverse();
+    const dieta = resumoDieta(
+      dietSnap.data() as DietPlan | undefined,
+      foodSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as FoodLogDay),
+      pesoSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as BodyMetric),
+      agora,
+    );
 
     out = await structured<CoachOutput & { proposta?: RawProposal }>({
       system: SYSTEM,
       schema: SCHEMA,
       messages: [
-        { role: 'user', content: `CONTEXTO DO USUÁRIO\n${contexto(profile, routines, sessions)}` },
+        { role: 'user', content: `CONTEXTO DO USUÁRIO\n${contexto(profile, routines, sessions, dieta)}` },
         { role: 'assistant', content: 'Entendido. Vou usar esses dados.' },
         ...historico.map((m) => ({
           role: m.papel === 'usuario' ? ('user' as const) : ('assistant' as const),

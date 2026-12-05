@@ -25,7 +25,8 @@ const SUGESTOES = [
   'Quero desenvolver mais meu ombro',
   'Quais são meus pontos fracos?',
   'Minha carga travou no supino, o que faço?',
-  'Monte uma semana mais equilibrada',
+  'Minha dieta está ajudando meu treino?',
+  'Estou comendo proteína suficiente?',
 ];
 
 const fmt = (n: number) => n.toFixed(n % 1 ? 1 : 0).replace('.', ',');
@@ -180,7 +181,7 @@ export default function Coach() {
                 </Pressable>
               ) : null}
             </Row>
-            <T muted style={{ fontSize: 16 }}>Lê seus treinos e sugere ajustes com base em estudos. Você aprova tudo.</T>
+            <T muted style={{ fontSize: 16 }}>Lê seus treinos e a sua dieta e sugere ajustes com base em estudos. Você aprova tudo.</T>
           </View>
 
           {msgs.length === 0 ? (

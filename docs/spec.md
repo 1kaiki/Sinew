@@ -30,9 +30,9 @@ Princípios: minimalista, rápido entre séries, offline no relógio, várias co
 | Treino pelo celular | Mesmo fluxo do relógio, para quem não tem smartwatch. A meta muda a cada série (carga e reps do editor). "Trocar exercício" escolhe o próximo entre os que faltam (máquina ocupada); os concluídos saem da lista e o resumo avisa o que ficou de fora. |
 | Histórico | Sessões com cada série. |
 | Corpo | Mapa do corpo frente/costas (masculino ou feminino) em dois modos: Planejado (séries por semana do treino salvo) e Feito (séries válidas feitas por semana), foco por músculo com curva de 1RM estimado e projeção pelo ritmo do usuário, evolução (8 semanas atrás, agora e seguindo o plano). Só números: o app nunca desenha previsão de aparência. |
-| Coach (IA) | Chat com diagnóstico e proposta de mudança aplicável com um toque. |
-| Dieta | Sexo, idade, altura, peso, meta, objetivo, atividade, refeições, restrições → calorias e macros por fórmula + refeições sugeridas pela IA. Diário de alimentos com a TACO e a tabela do IBGE dos alimentos consumidos no Brasil (cerca de 2.000 itens, com pratos, pães e preparos), busca por nomes regionais, filtro por categoria e quantidade por medida caseira (1 ovo, 2 pães, 1 fatia) ou em gramas. |
-| Perfil | Foto de perfil, dados, dieta, pareamento do relógio, medidas, ajustes, conta e privacidade (trocar senha, exportar e apagar dados), sair. |
+| Coach (IA) | Chat com diagnóstico e proposta de mudança aplicável com um toque. Lê o treino e a dieta juntos: meta da fórmula, consumo registrado nos últimos 14 dias, proteína em g/kg e peso dos últimos 30 dias (functions/src/dietContext.ts). Não muda a meta nem monta cardápio. |
+| Dieta (aba própria na barra de baixo) | Sexo, idade, altura, peso, meta, objetivo, atividade, refeições, restrições → calorias e macros por fórmula + refeições sugeridas pela IA. Diário de alimentos com a TACO e a tabela do IBGE dos alimentos consumidos no Brasil (cerca de 2.000 itens, com pratos, pães e preparos), busca por nomes regionais, filtro por categoria e quantidade por medida caseira (1 ovo, 2 pães, 1 fatia) ou em gramas. |
+| Perfil | Foto de perfil, dados, pareamento do relógio, medidas, ajustes, conta e privacidade (trocar senha, exportar e apagar dados), sair. |
 
 ## Coach de treino
 

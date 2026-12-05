@@ -6,7 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { Divider, Grupo, Linha, Metric, Row, Screen, Stage, T } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { useAuth } from '@/lib/auth';
-import { saveProfilePhoto, useBodyMetrics, useDevices, useDietPlan, useSessions } from '@/lib/db';
+import { saveProfilePhoto, useBodyMetrics, useDevices, useSessions } from '@/lib/db';
 import { ageFrom } from '@/lib/diet';
 import { diaRelativo, tempoDesde } from '@/lib/format';
 import { escolherFotoDePerfil } from '@/lib/foto';
@@ -20,7 +20,6 @@ const NIVEL = { iniciante: 'iniciante', intermediario: 'intermediário', avancad
 
 export default function Perfil() {
   const { user, profile, logout } = useAuth();
-  const dieta = useDietPlan(user?.uid);
   const { items: sessions } = useSessions(user?.uid, 120);
   const { items: medidas } = useBodyMetrics(user?.uid);
   const { items: devices } = useDevices(user?.uid);
@@ -85,12 +84,6 @@ export default function Perfil() {
       </Stage>
 
       <Grupo>
-        <Linha
-          icon="nutrition-outline"
-          titulo="Dieta"
-          sub={dieta ? `${dieta.caloriasMeta.toLocaleString('pt-BR')} kcal e ${dieta.proteinaG} g de proteína por dia` : 'Calcule sua meta de calorias e macros'}
-          onPress={() => router.push('/perfil/dieta')}
-        />
         <Linha
           icon="analytics-outline"
           titulo="Peso e medidas"

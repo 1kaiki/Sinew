@@ -130,3 +130,32 @@ describe('normalizeProposal (proposta do coach)', () => {
     expect(normalizeProposal({ ...base, fontes, adicionar: [{ exerciseId: 'nao-existe', seriesPrep: 1, seriesValidas: 3, repsAlvo: 12 }] }, [treino])).toBeUndefined();
   });
 });
+
+import { diaId, resumoDieta } from '../../functions/src/dietContext';
+import type { DietPlan, FoodLogDay } from '../../functions/src/types';
+
+describe('dieta no contexto do coach', () => {
+  const agora = Date.UTC(2026, 11, 4, 15); // 12h em Brasília
+  const plano = { caloriasMeta: 2500, proteinaG: 160, carboG: 300, gorduraG: 70, objetivo: 'ganhar', pesoKg: 80, pesoMetaKg: 84, refeicoesPorDia: 4, proteinaPorRefeicaoG: 40, semanasEstimadas: 16 } as DietPlan;
+  const dia = (diasAtras: number, kcal: number, proteinaG: number): FoodLogDay => ({
+    id: diaId(agora - diasAtras * 86400000),
+    itens: [{ tacoId: 1, nome: 'x', gramas: 100, kcal, proteinaG, carboG: 0, gorduraG: 0, refeicao: 0 }],
+  });
+
+  it('usa o dia de Brasília (o servidor roda em UTC)', () => {
+    expect(diaId(Date.UTC(2026, 11, 5, 2))).toBe('2026-12-04'); // 23h do dia 4 em Brasília
+  });
+
+  it('mostra meta, média do consumo e proteína, sem contar hoje nem dias incompletos', () => {
+    const txt = resumoDieta(plano, [dia(0, 9999, 999), dia(1, 2400, 150), dia(2, 2600, 170), dia(3, 600, 20)], [], agora);
+    expect(txt).toContain('2500 kcal/dia');
+    expect(txt).toContain('2 de 14 dias');
+    expect(txt).toContain('média 2500 kcal/dia (100% da meta)');
+    expect(txt).toContain('proteína 160 g/dia (2 g/kg)');
+  });
+
+  it('avisa quando não há plano ou registro', () => {
+    expect(resumoDieta(undefined, [], [], agora)).toMatch(/Sem plano/);
+    expect(resumoDieta(plano, [], [], agora)).toMatch(/nenhum dia com registro/);
+  });
+});
