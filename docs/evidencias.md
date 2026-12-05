@@ -20,6 +20,7 @@ Todo número que o app calcula e toda resposta da IA se apoiam nas fontes abaixo
 | Gordura | 25% das calorias | helms2014-dieta |
 | Piso de calorias | 1200 kcal (mulheres) / 1500 kcal (homens) | aha2013-minimo |
 | Calorias dos alimentos | Tabela TACO e, no diário, a tabela do IBGE dos alimentos consumidos no Brasil, calculadas pelo app | taco2011, ibge2011-composicao |
+| Medidas caseiras do diário | Peso de 1 unidade, 1 fatia, 1 colher etc. pela tabela de medidas do IBGE | ibge2011-medidas |
 | Proteína por refeição | Meta do dia ÷ refeições; aviso abaixo de 0,4 g/kg ou com menos de 4 refeições | schoenfeld2018-refeicao |
 | Cardápio | Gramas ajustadas por refeição para bater calorias e proteína, com valores da TACO | taco2011, schoenfeld2018-refeicao |
 | Ritmo alvo no ajuste semanal | −0,7% do peso/semana (perder); +0,375%/semana (ganhar, meio de 0,25–0,5%) | garthe2011-perda, helms2014-dieta, iraki2019-ganho |
@@ -260,6 +261,16 @@ IBGE, Coordenação de Trabalho e Rendimento (2011). Instituto Brasileiro de Geo
 - Achado: energia, macronutrientes e fibra por 100 g dos 1.971 alimentos e preparos relatados por brasileiros na POF 2008-2009 (pratos, pães, industrializados, frituras e outros preparos).
 - Uso no app: completa a TACO no diário de alimentos (`mobile/src/data/ibge.ts`, gerado por `mobile/scripts/gerar-ibge.js` a partir da planilha original). O cardápio da IA continua só com a TACO.
 - Limitações: parte dos valores foi estimada pelo IBGE a partir de outras tabelas (TACO, USDA, NDSR) e de receitas padronizadas; marcas e porções reais variam.
+
+### ibge2011-medidas
+
+**Pesquisa de Orçamentos Familiares 2008-2009: Tabela de Medidas Referidas para os Alimentos Consumidos no Brasil**  
+IBGE, Coordenação de Trabalho e Rendimento (2011). Instituto Brasileiro de Geografia e Estatística, Rio de Janeiro. https://biblioteca.ibge.gov.br/visualizacao/livros/liv50000.pdf (planilha em ftp.ibge.gov.br, pasta da POF 2008-2009)
+
+- Tipo: tabela
+- Achado: peso em gramas das medidas caseiras relatadas na POF 2008-2009 (unidade, fatia, colher, copo, concha...) para cada alimento e preparo.
+- Uso no app: anotar o diário por medida (1 ovo, 2 pães, 1 fatia de mussarela), convertida para gramas antes das contas. Gerada junto com `mobile/src/data/ibge.ts`; medidas emprestadas de outro alimento ficam de fora.
+- Limitações: pesos médios; o tamanho real de uma unidade varia. A opção em gramas continua para quem pesa.
 
 ## Para adicionar uma fonte
 

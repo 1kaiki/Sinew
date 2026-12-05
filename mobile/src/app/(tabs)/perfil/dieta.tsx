@@ -151,7 +151,7 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
             {daRefeicao.map((it) => (
               <Row key={`${it.tacoId}-${itens.indexOf(it)}`} style={{ gap: space.sm }}>
                 <T style={{ flex: 1 }} numberOfLines={1}>{it.nome}</T>
-                <T muted variant="small">{`${it.gramas} g, ${fmt(it.kcal)} kcal`}</T>
+                <T muted variant="small">{`${it.porcao ? `${it.porcao} (${it.gramas} g)` : `${it.gramas} g`}, ${fmt(it.kcal)} kcal`}</T>
                 <Ionicons name="close" size={18} color={c.textFaint} accessibilityLabel="Remover" onPress={() => salvar(itens.filter((x) => x !== it))} />
               </Row>
             ))}
@@ -177,8 +177,8 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
         titulo={picker !== null ? nomes[picker] : ''}
         faltaKcal={falta}
         onClose={() => setPicker(null)}
-        onAdd={(f, g) => {
-          if (picker !== null) salvar([...itens, { ...itemFrom(f, g), refeicao: picker }]);
+        onAdd={(f, g, porcao) => {
+          if (picker !== null) salvar([...itens, { ...itemFrom(f, g), ...(porcao ? { porcao } : {}), refeicao: picker }]);
         }}
       />
     </>

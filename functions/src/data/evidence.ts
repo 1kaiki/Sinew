@@ -289,6 +289,19 @@ export const EVIDENCE: Evidence[] = [
     usoNoApp: 'Completa a TACO no diário de alimentos (busca e cálculo das calorias e macros de cada item). O cardápio da IA continua só com a TACO.',
     limitacoes: 'Parte dos valores foi estimada pelo IBGE a partir de outras tabelas (TACO, USDA, NDSR) e de receitas padronizadas; marcas e porções reais variam.',
   },
+  {
+    id: 'ibge2011-medidas',
+    titulo: 'Pesquisa de Orçamentos Familiares 2008-2009: Tabela de Medidas Referidas para os Alimentos Consumidos no Brasil',
+    autores: 'IBGE, Coordenação de Trabalho e Rendimento',
+    ano: 2011,
+    fonte: 'Instituto Brasileiro de Geografia e Estatística (IBGE), Rio de Janeiro',
+    url: 'https://biblioteca.ibge.gov.br/visualizacao/livros/liv50000.pdf',
+    tipo: 'tabela',
+    tema: 'alimentos',
+    achado: 'Peso em gramas das medidas caseiras relatadas na POF 2008-2009 (unidade, fatia, colher, copo, concha...) para cada alimento e preparo.',
+    usoNoApp: 'Deixa anotar o diário por medida (1 ovo, 2 pães, 1 fatia de mussarela) e converte para gramas antes de calcular calorias e macros.',
+    limitacoes: 'Pesos médios: o tamanho real de uma unidade ou de uma colher varia; para precisão, use a balança (opção em gramas).',
+  },
 ];
 
 export const EVIDENCE_IDS = new Set(EVIDENCE.map((e) => e.id));

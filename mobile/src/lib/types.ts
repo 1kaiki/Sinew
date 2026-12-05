@@ -174,11 +174,13 @@ export interface DietPlan extends DietInput {
   atualizadoEm: number;
 }
 
-/** Um alimento registrado no diário. Valores calculados pela TACO. */
+/** Um alimento registrado no diário. Valores calculados pela TACO ou pela tabela do IBGE. */
 export interface FoodLogItem extends Macros {
   tacoId: number;
   nome: string;
   gramas: number;
+  /** Como a pessoa anotou, quando foi por medida caseira (ex.: "2 unidades"). */
+  porcao?: string;
   /** Índice da refeição no dia (0 = primeira). */
   refeicao: number;
 }

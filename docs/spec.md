@@ -31,7 +31,7 @@ Princípios: minimalista, rápido entre séries, offline no relógio, várias co
 | Histórico | Sessões com cada série. |
 | Corpo | Mapa do corpo frente/costas (masculino ou feminino) em dois modos: Planejado (séries por semana do treino salvo) e Feito (séries válidas feitas por semana), foco por músculo com curva de 1RM estimado e projeção pelo ritmo do usuário, evolução (8 semanas atrás, agora e seguindo o plano). Só números: o app nunca desenha previsão de aparência. |
 | Coach (IA) | Chat com diagnóstico e proposta de mudança aplicável com um toque. |
-| Dieta | Sexo, idade, altura, peso, meta, objetivo, atividade, refeições, restrições → calorias e macros por fórmula + refeições sugeridas pela IA. Diário de alimentos com a TACO e a tabela do IBGE dos alimentos consumidos no Brasil (cerca de 2.000 itens, com pratos, pães e preparos), busca por nomes regionais e filtro por categoria. |
+| Dieta | Sexo, idade, altura, peso, meta, objetivo, atividade, refeições, restrições → calorias e macros por fórmula + refeições sugeridas pela IA. Diário de alimentos com a TACO e a tabela do IBGE dos alimentos consumidos no Brasil (cerca de 2.000 itens, com pratos, pães e preparos), busca por nomes regionais, filtro por categoria e quantidade por medida caseira (1 ovo, 2 pães, 1 fatia) ou em gramas. |
 | Perfil | Foto de perfil, dados, dieta, pareamento do relógio, medidas, ajustes, conta e privacidade (trocar senha, exportar e apagar dados), sair. |
 
 ## Coach de treino
