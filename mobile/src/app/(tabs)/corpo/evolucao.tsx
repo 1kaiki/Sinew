@@ -5,11 +5,9 @@ import { BodyOne, Legend } from '@/components/BodyMap';
 import { BackHeader, Row, Screen, Segmented, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import {
-  plannedWeeklySets,
+  plannedSummaries,
   projectE1rm,
   regionProgress,
-  REGIONS,
-  statusByVolume,
   statusParts,
   summarizeRegions,
   type RegionSummary,
@@ -38,10 +36,7 @@ export default function Evolucao() {
     const agora = summarizeRegions(sessions, 4, now);
     const antes = summarizeRegions(sessions, 4, now - 8 * SEMANA);
     const dias = profile?.diasPorSemana ?? routines.length;
-    const plano: RegionSummary[] = REGIONS.map((region) => {
-      const series = plannedWeeklySets(routines, dias, region);
-      return { region, seriesPorSemana: series, tendenciaCarga: 0, status: statusByVolume(series) };
-    });
+    const plano = plannedSummaries(routines, dias);
     return { antes, agora, plano };
   }, [sessions, routines, profile?.diasPorSemana]);
 

@@ -4,11 +4,13 @@ import { SEED_ROUTINES } from '@/data/seed';
 import {
   findRegion,
   noRegiao,
+  origemDasSeries,
   plannedWeeklySets,
   projectE1rm,
   regionForSlug,
   regionWeight,
   routineParts,
+  routinesWorking,
   statusByVolume,
   summarizeRegions,
   weeksSinceRecord,
@@ -109,6 +111,20 @@ describe('treino planejado no corpo', () => {
     const p = plannedSummaries(rotinas, 4).find((r) => r.region.id === 'peito')!;
     expect(p.seriesPorSemana).toBe(14);
     expect(p.status).toBe('ok');
+  });
+
+  it('tríceps recebe meia série do supino e a remada conta para o bíceps', () => {
+    // Supino reto e inclinado têm tríceps de apoio: (4 + 3) x 2 = 14 de apoio = 7 séries.
+    const t = plannedSummaries(rotinas, 4).find((r) => r.region.id === 'triceps')!;
+    expect(t).toMatchObject({ diretas: 0, apoio: 14, seriesPorSemana: 7 });
+    expect(origemDasSeries(t)).toContain('14 de apoio');
+    expect(routinesWorking(rotinas, findRegion('triceps')!).map((r) => r.nome)).toEqual(['Upper 1', 'Upper 2']);
+
+    const costas = [{ id: 'c', nome: 'Pull', ordem: 0, exercicios: [ex('remada-curvada', 'costas', 4), ex('rosca-direta-barra', 'biceps', 3)] }] as unknown as Rotina[];
+    const b = plannedSummaries(costas, 2).find((r) => r.region.id === 'biceps')!;
+    // 1 treino, 2x por semana: rosca 3 x 2 = 6 diretas; remada 4 x 2 = 8 de apoio (= 4).
+    expect(b).toMatchObject({ diretas: 6, apoio: 8, seriesPorSemana: 10 });
+    expect(origemDasSeries(b)).toBe('6 diretas e 8 de apoio. Apoio conta meia série.');
   });
 
   it('lista exercícios e acha a carga principal (por lado conta em dobro)', () => {

@@ -9,7 +9,7 @@ import { ExercisePicker } from '@/components/ExercisePicker';
 import { BackHeader, Button, Card, Input, Row, Screen, Segmented, Stage, Stepper, T } from '@/components/ui';
 import { findExercise, MUSCLE_LABEL } from '@/data/exercises';
 import { useAuth } from '@/lib/auth';
-import { plannedWeeklySets, REGIONS, statusByVolume, statusParts, type RegionSummary } from '@/lib/body';
+import { plannedSummaries, REGIONS, statusParts, type RegionSummary } from '@/lib/body';
 import {
   deleteCustomExercise,
   deleteDivision,
@@ -97,10 +97,7 @@ export default function Montar() {
   // Volume semanal planejado de cada músculo, com os treinos novos.
   const plano: RegionSummary[] = useMemo(() => {
     const todos = substituir ? treinos : [...atuais, ...treinos];
-    return REGIONS.map((region) => {
-      const s = plannedWeeklySets(todos, Number(dias), region);
-      return { region, seriesPorSemana: s, tendenciaCarga: 0, status: statusByVolume(s) };
-    });
+    return plannedSummaries(todos, Number(dias));
   }, [treinos, atuais, substituir, dias]);
   const abaixo = plano.filter((p) => p.seriesPorSemana > 0 && p.seriesPorSemana < WEEKLY_SETS_REF.min);
   const acima = plano.filter((p) => p.seriesPorSemana > WEEKLY_SETS_REF.max);

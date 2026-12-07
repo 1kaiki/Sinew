@@ -10,10 +10,12 @@ import { useAuth } from '@/lib/auth';
 import {
   findRegion,
   noRegiao,
+  origemDasSeries,
   pronome,
   projectE1rm,
   regionParts,
   regionProgress,
+  regionWeight,
   routinesWorking,
   statusColor,
   STATUS_LABEL,
@@ -54,15 +56,19 @@ export default function Foco() {
   const nome = region.nome.toLowerCase();
   const para = `para ${region.artigo} ${nome}`;
 
-  // Exercícios dos treinos atuais em que este músculo é o principal.
-  const exercicios = new Map<string, { nome: string; treinos: string[] }>();
+  // Exercícios dos treinos atuais que trabalham este músculo: primeiro os
+  // diretos, depois os de apoio (contam meia série, pelland2026-volume).
+  const porId = new Map<string, { nome: string; treinos: string[]; apoio: boolean }>();
   for (const r of trabalham) {
-    for (const e of r.exercicios.filter((x) => region.grupos.includes(x.grupo))) {
-      const cur = exercicios.get(e.exerciseId) ?? { nome: e.nome, treinos: [] };
+    for (const e of r.exercicios) {
+      const w = regionWeight(e, region);
+      if (w === 0) continue;
+      const cur = porId.get(e.exerciseId) ?? { nome: e.nome, treinos: [], apoio: w < 1 };
       if (!cur.treinos.includes(r.nome)) cur.treinos.push(r.nome);
-      exercicios.set(e.exerciseId, cur);
+      porId.set(e.exerciseId, cur);
     }
   }
+  const exercicios = [...porId.entries()].sort((a, b) => Number(a[1].apoio) - Number(b[1].apoio));
   const ultimaSerie = (exerciseId: string) => {
     for (const s of sessions) {
       const validas = s.sets.filter((x) => x.exerciseId === exerciseId && x.tipo === 'valida');
@@ -95,6 +101,7 @@ export default function Foco() {
               {`${resumo.seriesPorSemana.toFixed(resumo.seriesPorSemana % 1 ? 1 : 0).replace('.', ',')} séries`}
             </T>
             <T tone="stageMuted">{`por semana (ideal ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max})`}</T>
+            {origemDasSeries(resumo) ? <T variant="small" tone="stageMuted">{origemDasSeries(resumo)}</T> : null}
             <Metric stage value={`${trabalham.length} de ${routines.length}`} label={`treinos trabalham ${pronome(region)}`} style={{ marginTop: space.sm }} />
           </View>
           <BodyPair
@@ -128,8 +135,8 @@ export default function Foco() {
 
       <Card style={{ gap: 0 }}>
         <T variant="heading" style={{ fontSize: 20, marginBottom: space.md }}>Exercícios que você faz</T>
-        {exercicios.size === 0 ? <T muted>Nenhum treino seu tem este músculo como principal.</T> : null}
-        {[...exercicios.entries()].map(([id, e]) => {
+        {exercicios.length === 0 ? <T muted>Nenhum exercício dos seus treinos trabalha este músculo.</T> : null}
+        {exercicios.map(([id, e]) => {
           const u = ultimaSerie(id);
           return (
             <View key={id}>
@@ -137,7 +144,7 @@ export default function Foco() {
               <Row style={{ justifyContent: 'space-between', paddingVertical: space.md }}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T variant="heading">{e.nome}</T>
-                  <T muted>{`em ${e.treinos.join(', ')}`}</T>
+                  <T muted>{`${e.apoio ? 'Apoio, conta meia série. ' : ''}Em ${e.treinos.join(', ')}`}</T>
                 </View>
                 <T muted style={{ fontSize: 17 }}>{u ? `${formatCarga(u.cargaKg, u.porLado)} × ${u.reps}` : '—'}</T>
               </Row>

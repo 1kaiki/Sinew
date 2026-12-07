@@ -20,7 +20,7 @@ export const EXERCISES: Exercise[] = [
   e('supino-reto-maquina', 'Supino reto máquina', 'peito', 'maquina', ['triceps', 'ombro-anterior']),
   e('supino-inclinado-maquina', 'Supino inclinado máquina', 'peito', 'maquina', ['ombro-anterior', 'triceps']),
   e('supino-reto-barra', 'Supino reto barra', 'peito', 'barra', ['triceps', 'ombro-anterior']),
-  e('supino-inclinado-halter', 'Supino inclinado halter', 'peito', 'halter', ['ombro-anterior']),
+  e('supino-inclinado-halter', 'Supino inclinado halter', 'peito', 'halter', ['ombro-anterior', 'triceps']),
   e('crucifixo-maquina', 'Crucifixo máquina', 'peito', 'maquina'),
   e('crossover', 'Crossover polia', 'peito', 'polia'),
   e('supino-reto-halter', 'Supino reto halter', 'peito', 'halter', ['triceps', 'ombro-anterior']),

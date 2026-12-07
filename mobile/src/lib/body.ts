@@ -91,7 +91,12 @@ export function regionWeight(set: Pick<SessionSet, 'exerciseId' | 'grupo'>, regi
 
 export interface RegionSummary {
   region: Region;
+  /** Diretas valem 1 e de apoio valem 0,5 (pelland2026-volume): diretas + apoio / 2. */
   seriesPorSemana: number;
+  /** Séries por semana em que o músculo é o principal. */
+  diretas: number;
+  /** Séries por semana em que o músculo só ajuda (cada uma conta meia). */
+  apoio: number;
   tendenciaCarga: number;
   status: GroupStatus;
 }
@@ -104,8 +109,8 @@ export function summarizeRegions(sessions: Session[], semanas = 4, now = Date.no
   const meio = desde + (now - desde) / 2;
 
   return REGIONS.map((region) => {
-    const series = validas.reduce((a, x) => a + regionWeight(x, region), 0);
-    if (series === 0) return { region, seriesPorSemana: 0, tendenciaCarga: 0, status: 'sem-dados' as const };
+    const { diretas, apoio, series } = contarSeries(validas.map((x) => ({ set: x, n: 1 })), region);
+    if (series === 0) return { region, seriesPorSemana: 0, diretas: 0, apoio: 0, tendenciaCarga: 0, status: 'sem-dados' as const };
     const seriesPorSemana = series / semanas;
     const principais = validas.filter((x) => region.grupos.includes(x.grupo) && x.reps <= MAX_REPS_FOR_1RM);
     const media = (xs: SessionSet[]) =>
@@ -116,8 +121,32 @@ export function summarizeRegions(sessions: Session[], semanas = 4, now = Date.no
     let status: GroupStatus = 'ok';
     if (seriesPorSemana < WEEKLY_SETS_REF.min || tendenciaCarga < -TREND_THRESHOLD_PCT) status = 'fraco';
     else if (tendenciaCarga > TREND_THRESHOLD_PCT) status = 'forte';
-    return { region, seriesPorSemana, tendenciaCarga, status };
+    return { region, seriesPorSemana, diretas: diretas / semanas, apoio: apoio / semanas, tendenciaCarga, status };
   });
+}
+
+const umaCasa = (n: number) => (Math.round(n * 10) / 10).toString().replace('.', ',');
+
+/**
+ * De onde vem o número de séries: "8 diretas e 6 de apoio. Apoio conta
+ * meia série". Vazio quando não há série de apoio (o número já é só de diretas).
+ */
+export function origemDasSeries(r: Pick<RegionSummary, 'diretas' | 'apoio'>) {
+  if (r.apoio <= 0) return '';
+  const d = r.diretas > 0 ? `${umaCasa(r.diretas)} ${r.diretas === 1 ? 'direta' : 'diretas'} e ` : '';
+  return `${d}${umaCasa(r.apoio)} de apoio. Apoio conta meia série.`;
+}
+
+/** Soma séries diretas e de apoio de uma região (n = quantas séries cada item vale). */
+function contarSeries(itens: { set: Pick<SessionSet, 'exerciseId' | 'grupo'>; n: number }[], region: Region) {
+  let diretas = 0;
+  let apoio = 0;
+  for (const { set, n } of itens) {
+    const w = regionWeight(set, region);
+    if (w === 1) diretas += n;
+    else if (w > 0) apoio += n;
+  }
+  return { diretas, apoio, series: diretas + apoio * INDIRECT_SET_WEIGHT };
 }
 
 export const STATUS_LABEL: Record<GroupStatus, string> = {
@@ -186,13 +215,15 @@ export function routineRegions(exercicios: Pick<RoutineExercise, 'grupo'>[]) {
  * por semana (N = número de treinos). Mesmos pesos de regionWeight.
  */
 export function plannedWeeklySets(routines: Routine[], diasPorSemana: number, region: Region) {
-  if (routines.length === 0) return 0;
+  return plannedSplit(routines, diasPorSemana, region).series;
+}
+
+/** Igual a plannedWeeklySets, separando diretas e de apoio. */
+export function plannedSplit(routines: Routine[], diasPorSemana: number, region: Region) {
+  if (routines.length === 0) return { diretas: 0, apoio: 0, series: 0 };
   const vezes = diasPorSemana / routines.length;
-  const total = routines.reduce(
-    (a, r) => a + r.exercicios.reduce((b, e) => b + e.seriesValidas * regionWeight(e, region), 0),
-    0,
-  );
-  return total * vezes;
+  const r = contarSeries(routines.flatMap((t) => t.exercicios.map((e) => ({ set: e, n: e.seriesValidas }))), region);
+  return { diretas: r.diretas * vezes, apoio: r.apoio * vezes, series: r.series * vezes };
 }
 
 /** Status só pelo volume (para o plano, onde ainda não há carga registrada). */
@@ -201,8 +232,9 @@ export function statusByVolume(seriesPorSemana: number): GroupStatus {
   return seriesPorSemana < WEEKLY_SETS_REF.min ? 'fraco' : 'ok';
 }
 
+/** Treinos que trabalham a região, como principal ou como apoio. */
 export function routinesWorking(routines: Routine[], region: Region) {
-  return routines.filter((r) => r.exercicios.some((e) => region.grupos.includes(e.grupo)));
+  return routines.filter((r) => r.exercicios.some((e) => regionWeight(e, region) > 0));
 }
 
 /** Progresso de carga dos exercícios em que a região é a principal. */
@@ -271,8 +303,8 @@ export function projectE1rm(pontos: { data: number; e1rm: number }[], now = Date
 /** Situação de cada região pelo treino salvo: séries válidas por semana do plano. */
 export function plannedSummaries(routines: Routine[], diasPorSemana: number): RegionSummary[] {
   return REGIONS.map((region) => {
-    const s = plannedWeeklySets(routines, diasPorSemana, region);
-    return { region, seriesPorSemana: s, tendenciaCarga: 0, status: statusByVolume(s) };
+    const { diretas, apoio, series } = plannedSplit(routines, diasPorSemana, region);
+    return { region, seriesPorSemana: series, diretas, apoio, tendenciaCarga: 0, status: statusByVolume(series) };
   });
 }
 

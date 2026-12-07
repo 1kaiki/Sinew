@@ -8,6 +8,7 @@ import { MelhoreTreino } from '@/components/MelhoreTreino';
 import { Header, Metric, Row, Screen, Segmented, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import {
+  origemDasSeries,
   plannedExercises,
   plannedLoad,
   plannedSummaries,
@@ -146,6 +147,8 @@ export default function Corpo() {
             />
           )}
         </Row>
+
+        {origemDasSeries(sel) ? <T variant="small" tone="stageMuted">{origemDasSeries(sel)}</T> : null}
 
         {m === 'feito' && selPlano.seriesPorSemana > 0 ? (
           <T variant="small" tone="stageMuted">{`No seu plano: ${num(selPlano.seriesPorSemana)} ${selPlano.seriesPorSemana === 1 ? 'série' : 'séries'} por semana.`}</T>

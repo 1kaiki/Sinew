@@ -42,7 +42,7 @@ Princípios: minimalista, rápido entre séries, offline no relógio, várias co
 4. Recomendação com o porquê.
 5. Proposta estruturada (adicionar/remover exercícios num treino existente). Só é aplicada se o usuário aprovar (`applyCoachProposal`).
 
-Pontos fortes e fracos são calculados sem IA (`stats.ts`): faixa recomendada de 10 a 20 séries válidas por músculo por semana, com músculo secundário contando 0,5. Abaixo de 10 ou carga caindo = fraco; carga subindo = forte. Todas as regras e fontes estão em `docs/evidencias.md`.
+Pontos fortes e fracos são calculados sem IA (`stats.ts`): faixa recomendada de 10 a 20 séries válidas por músculo por semana, com músculo secundário contando 0,5 (remada conta meia série para o bíceps, supino para o tríceps). As telas Corpo e Músculo em foco mostram de onde vem o número ("6 diretas e 8 de apoio") e listam também os exercícios de apoio. Abaixo de 10 ou carga caindo = fraco; carga subindo = forte. Todas as regras e fontes estão em `docs/evidencias.md`.
 
 **Regra de evidência:** o coach só afirma o que está na base de evidências (`functions/src/data/evidence.ts`) ou nos dados do usuário, cita os ids e o backend descarta ids que não existem. As fontes ficam no código e não aparecem na tela; só aparece o aviso quando a resposta não tem base. Fora da base, responde que não há evidência e indica um profissional.
 
