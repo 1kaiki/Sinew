@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { combinaExercicio, termosDaBusca } from '@/lib/buscaExercicio';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, SectionList, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -90,13 +91,13 @@ export function ExercisePicker({
   const noTreino = useMemo(() => new Set(jaNoTreino), [jaNoTreino]);
 
   const { secoes, total } = useMemo(() => {
-    const q = slug(busca);
+    const termos = termosDaBusca(busca);
     const todos: Item[] = [...proprios.map((e) => ({ ...e, proprio: true })), ...EXERCISES.map((e) => ({ ...e, proprio: false }))];
     const filtrados = todos.filter(
       (e) =>
         (!filtroGrupo || e.grupo === filtroGrupo) &&
         (!filtroEquip || e.equipamento === filtroEquip) &&
-        (!q || slug(e.nome).includes(q) || slug(MUSCLE_LABEL[e.grupo]).includes(q) || slug(EQUIPAMENTO_LABEL[e.equipamento] ?? '').includes(q)),
+        combinaExercicio(e, termos),
     );
     const porGrupo = GRUPOS.map((g) => ({ grupo: g, title: MUSCLE_LABEL[g], data: filtrados.filter((e) => e.grupo === g) })).filter((s) => s.data.length);
     return { secoes: porGrupo, total: filtrados.length };
