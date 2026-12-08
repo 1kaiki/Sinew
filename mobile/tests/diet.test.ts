@@ -67,3 +67,13 @@ describe('dieta (fórmulas com fonte)', () => {
     expect(MIN_DIET_AGE).toBe(18);
   });
 });
+
+import { waterGoalMl } from '@/lib/diet';
+
+describe('meta de água (efsa2010-agua)', () => {
+  it('80% da ingestão adequada, ou a meta escolhida', () => {
+    expect(waterGoalMl('masculino')).toBe(2000);
+    expect(waterGoalMl('feminino')).toBe(1600);
+    expect(waterGoalMl('feminino', 2500)).toBe(2500);
+  });
+});

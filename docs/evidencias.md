@@ -21,6 +21,7 @@ Todo número que o app calcula e toda resposta da IA se apoiam nas fontes abaixo
 | Piso de calorias | 1200 kcal (mulheres) / 1500 kcal (homens) | aha2013-minimo |
 | Calorias dos alimentos | Tabela TACO e, no diário, a tabela do IBGE dos alimentos consumidos no Brasil, calculadas pelo app | taco2011, ibge2011-composicao |
 | Medidas caseiras do diário | Peso de 1 unidade, 1 fatia, 1 colher etc. pela tabela de medidas do IBGE | ibge2011-medidas |
+| Meta de água | 2,0 L (homens) / 1,6 L (mulheres) para beber: 80% da ingestão adequada, o resto vem da comida; a pessoa pode mudar | efsa2010-agua |
 | Proteína por refeição | Meta do dia ÷ refeições; aviso abaixo de 0,4 g/kg ou com menos de 4 refeições | schoenfeld2018-refeicao |
 | Cardápio | Gramas ajustadas por refeição para bater calorias e proteína, com valores da TACO | taco2011, schoenfeld2018-refeicao |
 | Ritmo alvo no ajuste semanal | −0,7% do peso/semana (perder); +0,375%/semana (ganhar, meio de 0,25–0,5%) | garthe2011-perda, helms2014-dieta, iraki2019-ganho |
@@ -278,3 +279,13 @@ IBGE, Coordenação de Trabalho e Rendimento (2011). Instituto Brasileiro de Geo
 2. Adicionar em `functions/src/data/evidence.ts` e copiar para `mobile/src/data/evidence.ts`.
 3. Atualizar a constante no código com o id da fonte no comentário.
 4. Atualizar esta página.
+
+### efsa2010-agua
+
+**Scientific Opinion on Dietary reference values for water**  
+EFSA Panel on Dietetic Products, Nutrition, and Allergies (NDA) (2010). EFSA Journal 8(3):1459. https://doi.org/10.2903/j.efsa.2010.1459
+
+- Tipo: diretriz
+- Achado: ingestão adequada de água total para adultos em clima ameno e atividade moderada: 2,5 L por dia para homens e 2,0 L para mulheres, somando água, outras bebidas e a água dos alimentos. A comida responde por cerca de 20% desse total.
+- Uso no app: meta de água para beber no dia de 80% da ingestão adequada (2,0 L para homens, 1,6 L para mulheres). A pessoa pode mudar a meta na tela de Dieta.
+- Limitações: valor de referência para a população; calor, suor no treino e tamanho do corpo aumentam a necessidade. Não é limite máximo nem prescrição individual.

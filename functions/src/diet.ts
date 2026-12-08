@@ -1,5 +1,5 @@
 // Cópia de mobile/src/lib/diet.ts — mantenha as duas iguais.
-import type { ActivityLevel, DietInput, DietPlan } from './types';
+import type { ActivityLevel, DietInput, DietPlan, Sex } from './types';
 
 // Calorias e macros saem SÓ de fórmulas com fonte (ids em data/evidence.ts).
 // A IA nunca decide estas metas: ela só monta o cardápio dentro delas, e o
@@ -75,6 +75,19 @@ export const TREND_WINDOW_DAYS = 28;
 /** Ganho: meio da faixa de 0,25–0,5% do peso por semana (iraki2019-ganho). */
 export const GAIN_RATE_PER_WEEK = 0.00375;
 /** Mifflin-St Jeor (frankenfield2005-tmb). */
+/**
+ * Água: ingestão adequada total por dia (efsa2010-agua), somando bebidas e a
+ * água da comida. Cerca de 20% vem da comida, então a meta de beber é 80%.
+ */
+export const WATER_AI_ML = { masculino: 2500, feminino: 2000 } as const;
+export const WATER_FROM_DRINKS = 0.8;
+
+/** Meta de água para beber no dia, em ml (2.000 para homens, 1.600 para mulheres), ou a que a pessoa escolheu. */
+export function waterGoalMl(sexo: Sex | undefined, escolhida?: number) {
+  if (escolhida && escolhida > 0) return escolhida;
+  return Math.round(WATER_AI_ML[sexo ?? 'masculino'] * WATER_FROM_DRINKS);
+}
+
 export function basalKcal(i: Pick<DietInput, 'sexo' | 'pesoKg' | 'alturaCm' | 'idade'>) {
   const base = 10 * i.pesoKg + 6.25 * i.alturaCm - 5 * i.idade;
   return Math.round(i.sexo === 'masculino' ? base + 5 : base - 161);

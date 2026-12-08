@@ -9,7 +9,7 @@ import { FoodPicker } from '@/components/FoodPicker';
 import { Button, Card, Divider, Header, Input, Row, Screen, Segmented, Stage, T } from '@/components/ui';
 import { suggestMeals } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { deleteDietPlan, saveDietPlan, saveFoodLog, useBodyMetrics, useDietPlan, useFoodLog, useFoodLogs } from '@/lib/db';
+import { deleteDietPlan, saveAgua, saveDietPlan, saveFoodLog, useAgua, useBodyMetrics, useDietPlan, useFoodLog, useFoodLogs } from '@/lib/db';
 import {
   ACTIVITY_LABEL,
   ageFrom,
@@ -19,6 +19,7 @@ import {
   MIN_TREND_DAYS,
   MIN_WEIGH_INS,
   PROTEIN_PER_MEAL_G_PER_KG,
+  waterGoalMl,
   weeklyAdjustment,
 } from '@/lib/diet';
 import { acharAlimento } from '@/lib/alimentos';
@@ -90,6 +91,177 @@ function Anel({ pct, children }: { pct: number; children: ReactNode }) {
   );
 }
 
+// ---------- Água ----------
+
+/** Recipientes comuns (volume da embalagem ou do copo). */
+const RECIPIENTES = [
+  { ml: 200, nome: 'Copo', icone: 'cafe-outline' as const },
+  { ml: 300, nome: 'Copo grande', icone: 'cafe-outline' as const },
+  { ml: 500, nome: 'Garrafinha', icone: 'water-outline' as const },
+  { ml: 1000, nome: 'Garrafa 1 L', icone: 'water-outline' as const },
+  { ml: 1500, nome: 'Garrafa 1,5 L', icone: 'water-outline' as const },
+];
+const AZUL_AGUA = '#2BA3E0';
+const litros = (ml: number) => `${(ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L`;
+const mlOuL = (ml: number) => (ml >= 1000 ? litros(ml) : `${ml} ml`);
+
+/**
+ * Água do dia: botões de copo e garrafa, "outro" para digitar, desfazer o
+ * último. Meta de beber pela EFSA (waterGoalMl, efsa2010-agua) ou a escolhida.
+ */
+function Agua({ uid, dia, plan }: { uid: string; dia: string; plan: DietPlan }) {
+  const agua = useAgua(uid, dia);
+  const total = agua.reduce((a, n) => a + n, 0);
+  const meta = waterGoalMl(plan.sexo, plan.aguaMetaMl);
+  const [outro, setOutro] = useState(false);
+  const [valor, setValor] = useState('');
+  const [mudarMeta, setMudarMeta] = useState(false);
+  const [novaMeta, setNovaMeta] = useState('');
+  const pct = Math.min(1, total / meta);
+
+  const gravar = (lista: number[]) => saveAgua(uid, dia, lista).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
+  const somar = (ml: number) => {
+    if (ml > 0 && ml <= 5000) gravar([...agua, Math.round(ml)]);
+  };
+  const salvarMeta = () => {
+    const l = Number(novaMeta.replace(',', '.'));
+    if (!(l >= 0.5 && l <= 8)) return Alert.alert('Meta inválida', 'Digite entre 0,5 e 8 litros.');
+    saveDietPlan(uid, { ...plan, aguaMetaMl: Math.round(l * 1000), atualizadoEm: Date.now() }).catch(() => {});
+    setMudarMeta(false);
+  };
+
+  return (
+    <Card style={{ gap: space.md }}>
+      <Row style={{ gap: space.md }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#E3F3FC', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="water" size={22} color={AZUL_AGUA} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T variant="heading" style={{ fontSize: 18 }}>Água</T>
+          <T muted variant="small">{total >= meta ? 'Meta do dia batida' : `Faltam ${mlOuL(meta - total)}`}</T>
+        </View>
+        <Row style={{ alignItems: 'baseline', gap: 4 }}>
+          <T variant="big" style={{ fontSize: 24 }}>{litros(total)}</T>
+          <T muted>{`de ${litros(meta)}`}</T>
+        </Row>
+      </Row>
+
+      <View style={{ height: 10, borderRadius: 5, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
+        <View style={{ width: `${pct * 100}%`, height: 10, borderRadius: 5, backgroundColor: AZUL_AGUA }} />
+      </View>
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {RECIPIENTES.map((r) => (
+          <Pressable
+            key={r.ml}
+            accessibilityRole="button"
+            accessibilityLabel={`Adicionar ${r.nome}, ${mlOuL(r.ml)}`}
+            onPress={() => somar(r.ml)}
+            style={({ pressed }) => ({
+              flexGrow: 1,
+              flexBasis: '30%',
+              minHeight: 56,
+              borderRadius: radius.md,
+              backgroundColor: c.surfaceAlt,
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingVertical: space.xs,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <T variant="heading" style={{ fontSize: 15 }}>{`+${mlOuL(r.ml)}`}</T>
+            <T variant="small" muted>{r.nome}</T>
+          </Pressable>
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setOutro((v) => !v)}
+          style={({ pressed }) => ({
+            flexGrow: 1,
+            flexBasis: '30%',
+            minHeight: 56,
+            borderRadius: radius.md,
+            borderWidth: 1,
+            borderStyle: 'dashed',
+            borderColor: c.border,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <T variant="heading" style={{ fontSize: 15 }} accent>Outro</T>
+          <T variant="small" muted>digitar ml</T>
+        </Pressable>
+      </View>
+
+      {outro ? (
+        <Row style={{ gap: space.sm }}>
+          <View style={{ flex: 1 }}>
+            <Input value={valor} onChangeText={(t) => setValor(t.replace(/[^0-9]/g, '').slice(0, 4))} keyboardType="number-pad" placeholder="Quantos ml? Ex.: 750" />
+          </View>
+          <Button
+            small
+            title="Adicionar"
+            disabled={!Number(valor)}
+            onPress={() => {
+              somar(Number(valor));
+              setValor('');
+              setOutro(false);
+            }}
+          />
+        </Row>
+      ) : null}
+
+      <Row style={{ justifyContent: 'space-between' }}>
+        {agua.length ? (
+          <Pressable accessibilityRole="button" onPress={() => gravar(agua.slice(0, -1))} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <T variant="small" muted style={{ fontWeight: '600' }}>{`Desfazer o último (${mlOuL(agua[agua.length - 1])})`}</T>
+          </Pressable>
+        ) : (
+          <View />
+        )}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setNovaMeta((meta / 1000).toLocaleString('pt-BR'));
+            setMudarMeta((v) => !v);
+          }}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <T variant="small" accent style={{ fontWeight: '600' }}>Mudar a meta</T>
+        </Pressable>
+      </Row>
+
+      {mudarMeta ? (
+        <View style={{ gap: space.sm }}>
+          <Row style={{ gap: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <Input value={novaMeta} onChangeText={(t) => setNovaMeta(t.replace(/[^0-9,.]/g, '').slice(0, 4))} keyboardType="decimal-pad" placeholder="Litros por dia" />
+            </View>
+            <Button small title="Salvar" onPress={salvarMeta} />
+          </Row>
+          <T variant="small" muted>
+            {`A referência é ${litros(waterGoalMl(plan.sexo))} por dia para beber (o resto da água vem da comida). Treino pesado e calor pedem mais.`}
+          </T>
+          {plan.aguaMetaMl ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                const { aguaMetaMl: _, ...sem } = plan;
+                saveDietPlan(uid, { ...sem, atualizadoEm: Date.now() }).catch(() => {});
+                setMudarMeta(false);
+              }}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <T variant="small" accent style={{ fontWeight: '600' }}>Voltar para a referência</T>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
 // ---------- Hoje ----------
 
 function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
@@ -141,6 +313,8 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
           <Barra label="Gordura" valor={total.gorduraG} meta={plan.gorduraG} cor={COR.gordura} />
         </Row>
       </Stage>
+
+      <Agua uid={uid} dia={id} plan={plan} />
 
       {nomes.map((nome, ri) => {
         const daRefeicao = itens.filter((i) => i.refeicao === ri);

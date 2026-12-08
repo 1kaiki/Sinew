@@ -166,9 +166,17 @@ export async function deleteDietPlan(uid: string) {
 }
 
 /** Diário do dia (id = AAAA-MM-DD). Grava a lista inteira de itens. */
+// O dia do diário guarda os alimentos (itens) e a água (agua). Cada gravação
+// usa merge para mexer só no próprio campo.
 export async function saveFoodLog(uid: string, dia: string, itens: FoodLogItem[]) {
-  if (DEMO) return demoStore.put('foodLog', { id: dia, itens });
-  await setDoc(doc(sub(uid, 'foodLog'), dia), { itens: itens.map(sem) });
+  if (DEMO) return demoStore.put('foodLog', { ...demoStore.doc('foodLog', dia), id: dia, itens });
+  await setDoc(doc(sub(uid, 'foodLog'), dia), { itens: itens.map(sem) }, { merge: true });
+}
+
+/** Grava a água do dia: um número por registro, em ml. */
+export async function saveAgua(uid: string, dia: string, agua: number[]) {
+  if (DEMO) return demoStore.put('foodLog', { itens: [], ...demoStore.doc('foodLog', dia), id: dia, agua });
+  await setDoc(doc(sub(uid, 'foodLog'), dia), { agua }, { merge: true });
 }
 
 // ---------- coach ----------
@@ -334,6 +342,25 @@ export function useFoodLog(uid: string | undefined, dia: string) {
     `foodLog:${dia}`,
     () => doc(sub(uid!, 'foodLog'), dia),
     (d) => (d.itens as FoodLogItem[]) ?? [],
+  );
+  return DEMO ? demo : (real ?? []);
+}
+
+/** Água do dia (ml por registro). Mesma cópia local do diário (lib/offline.ts). */
+export function useAgua(uid: string | undefined, dia: string) {
+  const ler = () => ((demoStore.doc('foodLog', dia) as { agua?: number[] } | undefined)?.agua ?? []);
+  const [demo, setDemo] = useState<number[]>(DEMO ? ler() : []);
+  useEffect(() => {
+    if (!DEMO) return;
+    setDemo(ler());
+    return demoStore.subscribe(() => setDemo(ler()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dia]);
+  const real = useDocComCache<number[]>(
+    DEMO ? undefined : uid,
+    `agua:${dia}`,
+    () => doc(sub(uid!, 'foodLog'), dia),
+    (d) => (d.agua as number[]) ?? [],
   );
   return DEMO ? demo : (real ?? []);
 }

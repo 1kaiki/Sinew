@@ -206,6 +206,11 @@ export const demoStore = {
     perfilAtual = p;
     avisar();
   },
+  /** Documento de uma coleção pelo id (cópia rasa), ou undefined. */
+  doc: (name: string, id: string) => {
+    const d = colecoes[name]?.find((x) => x.id === id);
+    return d ? { ...d } : undefined;
+  },
   foodLog: (dia: string) => ((colecoes.foodLog.find((x) => x.id === dia)?.itens as FoodLogItem[]) ?? []),
   subscribe(f: () => void) {
     ouvintes.add(f);

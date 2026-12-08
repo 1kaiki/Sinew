@@ -16,7 +16,7 @@ export interface Evidence {
   fonte: string;
   url: string;
   tipo: 'meta-analise' | 'revisao-sistematica' | 'revisao' | 'posicionamento' | 'diretriz' | 'tabela' | 'estudo';
-  tema: 'volume' | 'frequencia' | 'descanso' | 'falha' | 'carga' | 'progressao' | 'proteina' | 'energia' | 'gordura' | 'metabolismo' | 'forca' | 'suplemento' | 'alimentos';
+  tema: 'volume' | 'frequencia' | 'descanso' | 'falha' | 'carga' | 'progressao' | 'proteina' | 'energia' | 'gordura' | 'metabolismo' | 'forca' | 'suplemento' | 'alimentos' | 'agua';
   achado: string;
   usoNoApp: string;
   limitacoes?: string;
@@ -301,6 +301,19 @@ export const EVIDENCE: Evidence[] = [
     achado: 'Peso em gramas das medidas caseiras relatadas na POF 2008-2009 (unidade, fatia, colher, copo, concha...) para cada alimento e preparo.',
     usoNoApp: 'Deixa anotar o diário por medida (1 ovo, 2 pães, 1 fatia de mussarela) e converte para gramas antes de calcular calorias e macros.',
     limitacoes: 'Pesos médios: o tamanho real de uma unidade ou de uma colher varia; para precisão, use a balança (opção em gramas).',
+  },
+  {
+    id: 'efsa2010-agua',
+    titulo: 'Scientific Opinion on Dietary reference values for water',
+    autores: 'EFSA Panel on Dietetic Products, Nutrition, and Allergies (NDA)',
+    ano: 2010,
+    fonte: 'EFSA Journal 8(3):1459',
+    url: 'https://doi.org/10.2903/j.efsa.2010.1459',
+    tipo: 'diretriz',
+    tema: 'agua',
+    achado: 'Ingestão adequada de água total para adultos em clima ameno e atividade moderada: 2,5 L por dia para homens e 2,0 L para mulheres, somando água, outras bebidas e a água dos alimentos. A comida responde por cerca de 20% desse total.',
+    usoNoApp: 'Meta de água para beber no dia: 80% da ingestão adequada (2,0 L para homens e 1,6 L para mulheres), porque o resto vem da comida. A pessoa pode mudar a meta.',
+    limitacoes: 'É um valor de referência para a população; calor, suor no treino e tamanho do corpo aumentam a necessidade. Não é limite máximo nem prescrição individual.',
   },
 ];
 

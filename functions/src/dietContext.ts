@@ -1,3 +1,4 @@
+import { waterGoalMl } from './diet';
 import type { BodyMetric, DietPlan, FoodLogDay } from './types';
 
 // Resumo da dieta para o contexto do coach: a meta calculada na tela de Dieta
@@ -49,6 +50,19 @@ export function resumoDieta(plan: DietPlan | undefined, dias: FoodLogDay[], pesa
     );
   } else {
     linhas.push(`Consumo: nenhum dia com registro completo nos últimos ${DIAS_CONSUMO} dias.`);
+  }
+
+  // Água: dias anteriores a hoje com algum registro (meta de beber pela efsa2010-agua).
+  const metaAgua = waterGoalMl(plan.sexo, plan.aguaMetaMl);
+  const diasAgua = dias
+    .filter((d) => d.id >= desde && d.id < hoje && d.agua?.length)
+    .map((d) => (d.agua ?? []).reduce((a, n) => a + n, 0));
+  if (diasAgua.length) {
+    const mediaAgua = diasAgua.reduce((a, n) => a + n, 0) / diasAgua.length;
+    const bateu = diasAgua.filter((ml) => ml >= metaAgua).length;
+    linhas.push(`Água registrada (${diasAgua.length} de ${DIAS_CONSUMO} dias): média ${r1(mediaAgua / 1000)} L/dia, meta de beber ${r1(metaAgua / 1000)} L. Bateu a meta em ${bateu} desses dias.`);
+  } else {
+    linhas.push(`Água: nenhum registro nos últimos ${DIAS_CONSUMO} dias (meta de beber ${r1(metaAgua / 1000)} L/dia).`);
   }
 
   const pesos = pesagens.filter((p) => p.data >= agora - 30 * DIA && p.data <= agora).sort((a, b) => a.data - b.data);

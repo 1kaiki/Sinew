@@ -167,6 +167,8 @@ export interface DietPlan extends DietInput {
   /** Ids da base de evidências (data/evidence.ts) usados em cada número. */
   fontes: string[];
   cardapio?: Cardapio;
+  /** Meta de água escolhida pela pessoa (ml). Sem ela, vale waterGoalMl em diet.ts. */
+  aguaMetaMl?: number;
   /** Histórico dos ajustes semanais aprovados. */
   ajustes?: { data: number; kcal: number; ritmoKgSemana: number }[];
   atualizadoEm: number;
@@ -187,6 +189,8 @@ export interface FoodLogItem extends Macros {
 export interface FoodLogDay {
   id: string;
   itens: FoodLogItem[];
+  /** Água bebida no dia, um número por registro (ml), na ordem em que foi anotada. */
+  agua?: number[];
 }
 
 export interface Macros {
