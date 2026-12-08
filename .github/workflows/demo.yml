@@ -39,6 +39,15 @@ jobs:
         run: npx expo export --platform web --output-dir demo-dist
         env:
           EXPO_PUBLIC_DEMO: '1'
+      # public/index.html e manifest.json usam caminhos na raiz (certo no Firebase Hosting).
+      # No Pages a raiz é /Sinew/, então a demo troca esses caminhos.
+      - name: Caminhos da fonte, ícones e manifest
+        run: |
+          sed -i -e 's#"/fonts/#"/Sinew/fonts/#g' -e "s#'/fonts/#'/Sinew/fonts/#g" \
+                 -e 's#href="/apple-touch-icon.png"#href="/Sinew/apple-touch-icon.png"#' \
+                 -e 's#href="/manifest.json"#href="/Sinew/manifest.json"#' \
+                 -e "s#fetch('/index.html'#fetch('/Sinew/index.html'#" demo-dist/index.html
+          sed -i -e 's#"/"#"/Sinew/"#g' -e 's#"/icon-#"/Sinew/icon-#g' demo-dist/manifest.json
       # O Pages não conhece as rotas do app: 404.html abre o app e ele mostra a tela certa.
       - run: cp demo-dist/index.html demo-dist/404.html
       - uses: actions/upload-pages-artifact@v3
