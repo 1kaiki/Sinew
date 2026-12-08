@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, Tabs, useSegments, type Href } from 'expo-router';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
@@ -57,7 +58,14 @@ export default function TabsLayout() {
       <Tabs.Screen name="treinos" options={{ title: 'Treinos', tabBarIcon: icon('barbell-outline') }} />
       <Tabs.Screen name="corpo" options={{ title: 'Corpo', tabBarIcon: icon('accessibility-outline') }} />
       <Tabs.Screen name="dieta" options={{ title: 'Dieta', tabBarIcon: icon('nutrition-outline') }} />
-      <Tabs.Screen name="coach" options={{ title: 'Coach', tabBarIcon: icon('sparkles-outline') }} />
+      <Tabs.Screen
+        name="coach"
+        options={{
+          title: 'Coach',
+          // Apito de treinador (MaterialCommunityIcons, mesmo traço fino dos outros).
+          tabBarIcon: ({ color }) => <MaterialCommunityIcons name="whistle-outline" color={color as string} size={27} />,
+        }}
+      />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icon('person-outline') }} />
     </Tabs>
   );

@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Alert } from '@/lib/alert';
@@ -15,13 +16,15 @@ import {
   computeDiet,
   mealNames,
   MIN_DIET_AGE,
+  MIN_TREND_DAYS,
+  MIN_WEIGH_INS,
   PROTEIN_PER_MEAL_G_PER_KG,
   weeklyAdjustment,
 } from '@/lib/diet';
 import { acharAlimento } from '@/lib/alimentos';
 import { diaId, itemFrom, mediaConsumo, sumMacros, swapOptions } from '@/lib/foods';
 import type { ActivityLevel, CardapioItem, DietGoal, DietPlan, FoodLogItem, Sex } from '@/lib/types';
-import { c, space } from '@/theme/tokens';
+import { c, radius, space } from '@/theme/tokens';
 
 // Dieta. Três partes:
 //  - Hoje: diário do dia com a TACO inteira, quanto falta de calorias e
@@ -195,32 +198,6 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
 
 // ---------- Plano ----------
 
-function Donut({ plan }: { plan: DietPlan }) {
-  const size = 128;
-  const stroke = 18;
-  const r = (size - stroke) / 2;
-  const len = 2 * Math.PI * r;
-  const kcal = { proteina: plan.proteinaG * 4, carbo: plan.carboG * 4, gordura: plan.gorduraG * 9 };
-  const total = kcal.proteina + kcal.carbo + kcal.gordura || 1;
-  let offset = 0;
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        {(Object.keys(kcal) as (keyof typeof kcal)[]).map((k) => {
-          const parte = (kcal[k] / total) * len;
-          const el = (
-            <Circle key={k} cx={size / 2} cy={size / 2} r={r} stroke={COR[k]} strokeWidth={stroke} fill="none" strokeDasharray={`${Math.max(0, parte - 3)} ${len}`} strokeDashoffset={-offset} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-          );
-          offset += parte;
-          return el;
-        })}
-      </Svg>
-      <T variant="big" tone="stage" style={{ fontSize: 26 }}>{fmt(plan.caloriasMeta)}</T>
-      <T variant="small" tone="stageMuted">kcal por dia</T>
-    </View>
-  );
-}
-
 function Plano({ plan, uid, onRefazer }: { plan: DietPlan; uid: string; onRefazer: () => void }) {
   const { items: medidas } = useBodyMetrics(uid);
   const { items: diario } = useFoodLogs(uid, 15);
@@ -244,96 +221,137 @@ function Plano({ plan, uid, onRefazer }: { plan: DietPlan; uid: string; onRefaze
     }).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
   }
 
-  const prazo = plan.semanasEstimadas ? `, chega em ${kg(plan.pesoMetaKg)} kg em umas ${plan.semanasEstimadas} semanas` : '';
-  const frase =
-    plan.objetivo === 'perder'
-      ? `Você gasta cerca de ${fmt(plan.gastoTotalKcal)} kcal. Comendo ${fmt(plan.gastoTotalKcal - plan.caloriasMeta)} a menos${prazo}.`
-      : plan.objetivo === 'ganhar'
-        ? `Você gasta cerca de ${fmt(plan.gastoTotalKcal)} kcal. Comendo ${fmt(plan.caloriasMeta - plan.gastoTotalKcal)} a mais${prazo}.`
-        : `Você gasta cerca de ${fmt(plan.gastoTotalKcal)} kcal. Comendo isso, mantém o peso.`;
+  const diferenca = Math.round(plan.gastoTotalKcal - plan.caloriasMeta);
+  const objetivo =
+    plan.objetivo === 'manter'
+      ? 'Para manter o seu peso'
+      : `Para chegar a ${kg(plan.pesoMetaKg)} kg${plan.semanasEstimadas ? ` em umas ${plan.semanasEstimadas} semanas` : ''}`;
+  const protOk = plan.proteinaPorRefeicaoG >= protMin && plan.refeicoesPorDia >= 4;
 
   return (
     <>
+      {/* A meta e de onde ela vem */}
       <Stage style={{ padding: space.xl, gap: space.lg }}>
-        <Row style={{ gap: space.lg }}>
-          <Donut plan={plan} />
-          <View style={{ flex: 1, gap: space.md }}>
-            {[
-              { k: 'proteina' as const, label: 'Proteína', g: plan.proteinaG },
-              { k: 'carbo' as const, label: 'Carbo', g: plan.carboG },
-              { k: 'gordura' as const, label: 'Gordura', g: plan.gorduraG },
-            ].map((m) => (
-              <Row key={m.k} style={{ justifyContent: 'space-between', gap: space.sm }}>
-                <Row style={{ gap: space.sm, flex: 1 }}>
-                  <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: COR[m.k] }} />
-                  <T tone="stageMuted">{m.label}</T>
-                </Row>
-                <T variant="heading" tone="stage">{`${m.g} g`}</T>
-              </Row>
-            ))}
+        <View style={{ gap: 2 }}>
+          <T tone="stageMuted">Coma por dia</T>
+          <Row style={{ alignItems: 'baseline', gap: space.sm }}>
+            <T variant="display" tone="stage" style={{ fontSize: 52, lineHeight: 58 }}>{fmt(plan.caloriasMeta)}</T>
+            <T variant="heading" tone="stageMuted">kcal</T>
+          </Row>
+          <T tone="stage" style={{ fontSize: 17 }}>{objetivo}</T>
+        </View>
+
+        <Row style={{ backgroundColor: c.stage2, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.sm, justifyContent: 'space-around' }}>
+          <View style={{ alignItems: 'center' }}>
+            <T variant="heading" tone="stage">{fmt(plan.gastoTotalKcal)}</T>
+            <T variant="small" tone="stageMuted">você gasta</T>
+          </View>
+          <T variant="heading" tone="stageMuted">{diferenca > 0 ? '−' : '+'}</T>
+          <View style={{ alignItems: 'center' }}>
+            <T variant="heading" tone="stage">{fmt(Math.abs(diferenca))}</T>
+            <T variant="small" tone="stageMuted">{plan.objetivo === 'perder' ? 'para emagrecer' : plan.objetivo === 'ganhar' ? 'para ganhar' : 'de diferença'}</T>
+          </View>
+          <T variant="heading" tone="stageMuted">=</T>
+          <View style={{ alignItems: 'center' }}>
+            <T variant="heading" style={{ color: '#8FA6FF' }}>{fmt(plan.caloriasMeta)}</T>
+            <T variant="small" tone="stageMuted">sua meta</T>
           </View>
         </Row>
-        <Divider dark />
-        <T tone="stageMuted" style={{ fontSize: 16, lineHeight: 22 }}>{frase}</T>
         {plan.ajusteKcal ? (
-          <T variant="small" tone="stageMuted">{`Inclui ${plan.ajusteKcal > 0 ? '+' : '−'}${fmt(Math.abs(plan.ajusteKcal))} kcal dos ajustes pelo seu peso real.`}</T>
+          <T variant="small" tone="stageMuted">{`Já inclui ${plan.ajusteKcal > 0 ? '+' : '−'}${fmt(Math.abs(plan.ajusteKcal))} kcal dos ajustes pelo seu peso real.`}</T>
         ) : null}
       </Stage>
 
-      <Card style={{ gap: space.sm }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T variant="heading" style={{ fontSize: 19 }}>Ajuste da semana</T>
-          <Ionicons name="pulse-outline" size={22} color={c.accent} />
+      {/* Macros: três números grandes */}
+      <Card style={{ gap: space.md }}>
+        <T variant="heading" style={{ fontSize: 19 }}>Divida assim</T>
+        <Row style={{ alignItems: 'flex-start', gap: space.md }}>
+          {[
+            { k: 'proteina' as const, label: 'Proteína', g: plan.proteinaG },
+            { k: 'carbo' as const, label: 'Carboidrato', g: plan.carboG },
+            { k: 'gordura' as const, label: 'Gordura', g: plan.gorduraG },
+          ].map((m) => (
+            <View key={m.k} style={{ flex: 1, gap: 6 }}>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: COR[m.k] }} />
+              <T variant="big" style={{ fontSize: 26 }}>{`${m.g} g`}</T>
+              <T muted>{m.label}</T>
+            </View>
+          ))}
         </Row>
+        <Divider />
+        <Row style={{ gap: space.md, alignItems: 'flex-start' }}>
+          <Ionicons name={protOk ? 'checkmark-circle' : 'alert-circle-outline'} size={22} color={protOk ? c.good : c.warn} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T variant="heading">{`${plan.proteinaPorRefeicaoG} g de proteína em cada refeição`}</T>
+            <T muted variant="small">
+              {protOk
+                ? `${plan.refeicoesPorDia} refeições por dia. O mínimo indicado é ${protMin} g por refeição.`
+                : `O indicado é pelo menos ${protMin} g por refeição, em 4 ou mais refeições.`}
+            </T>
+          </View>
+        </Row>
+      </Card>
+
+      {/* Ajuste da semana */}
+      <Card style={{ gap: space.md }}>
+        <View style={{ gap: 2 }}>
+          <T variant="heading" style={{ fontSize: 19 }}>Ajuste da semana</T>
+          <T muted>A fórmula é uma estimativa. Pelo seu peso real, o app diz se a meta precisa mudar.</T>
+        </View>
         {ajuste.status === 'poucos-dados' ? (
-          <T muted style={{ lineHeight: 21 }}>
-            {`A fórmula erra de pessoa para pessoa. Pese-se pelo menos 3 vezes em 2 semanas e o app compara o seu ritmo real com o alvo para corrigir a meta. Agora: ${ajuste.pesagens} ${ajuste.pesagens === 1 ? 'pesagem' : 'pesagens'} em ${ajuste.dias} dias.`}
-          </T>
+          <>
+            {[
+              { feito: Math.min(ajuste.pesagens, MIN_WEIGH_INS), total: MIN_WEIGH_INS, texto: `Pese-se ${MIN_WEIGH_INS} vezes`, sub: `${Math.min(ajuste.pesagens, MIN_WEIGH_INS)} de ${MIN_WEIGH_INS} pesagens` },
+              { feito: Math.min(ajuste.dias, MIN_TREND_DAYS), total: MIN_TREND_DAYS, texto: 'Ao longo de 2 semanas', sub: `${Math.min(ajuste.dias, MIN_TREND_DAYS)} de ${MIN_TREND_DAYS} dias entre a primeira e a última` },
+            ].map((p) => (
+              <Row key={p.texto} style={{ gap: space.md }}>
+                <Ionicons name={p.feito >= p.total ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={p.feito >= p.total ? c.good : c.textFaint} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <T variant="heading">{p.texto}</T>
+                    <T variant="small" muted>{`${p.feito}/${p.total}`}</T>
+                  </Row>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
+                    <View style={{ width: `${(p.feito / p.total) * 100}%`, height: 6, borderRadius: 3, backgroundColor: c.accent }} />
+                  </View>
+                  <T variant="small" muted>{p.sub}</T>
+                </View>
+              </Row>
+            ))}
+            <Button title="Registrar peso de hoje" onPress={() => router.push('/perfil/medidas')} />
+          </>
         ) : (
           <>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T muted>Seu ritmo real</T>
-              <T variant="heading">{kgSem(ajuste.ritmoKgSemana)}</T>
+            <Row style={{ gap: space.md }}>
+              <View style={{ flex: 1, backgroundColor: c.surfaceAlt, borderRadius: radius.md, padding: space.md }}>
+                <T variant="big" style={{ fontSize: 22 }}>{kgSem(ajuste.ritmoKgSemana).replace(' kg/sem', ' kg')}</T>
+                <T variant="small" muted>por semana, seu ritmo</T>
+              </View>
+              <View style={{ flex: 1, backgroundColor: c.surfaceAlt, borderRadius: radius.md, padding: space.md }}>
+                <T variant="big" style={{ fontSize: 22 }}>{kgSem(ajuste.alvoKgSemana).replace(' kg/sem', ' kg')}</T>
+                <T variant="small" muted>por semana, o alvo</T>
+              </View>
             </Row>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T muted>Alvo do objetivo</T>
-              <T variant="heading">{kgSem(ajuste.alvoKgSemana)}</T>
-            </Row>
-            {ajuste.gastoRealKcal ? (
-              <Row style={{ justifyContent: 'space-between' }}>
-                <T muted>Seu gasto real estimado</T>
-                <T variant="heading">{`${fmt(ajuste.gastoRealKcal)} kcal`}</T>
-              </Row>
-            ) : null}
-            <Divider />
             {ajuste.status === 'no-rumo' ? (
-              <T style={{ color: c.good, fontWeight: '700' }}>No rumo. Mantém a meta.</T>
+              <Row style={{ gap: space.sm }}>
+                <Ionicons name="checkmark-circle" size={22} color={c.good} />
+                <T variant="heading" style={{ color: c.good }}>No rumo. Continue com a mesma meta.</T>
+              </Row>
             ) : (
               <>
-                <T style={{ lineHeight: 21 }}>
-                  {`Sugestão: ${ajuste.ajusteKcal > 0 ? 'subir' : 'baixar'} ${fmt(Math.abs(ajuste.ajusteKcal))} kcal, de ${fmt(plan.caloriasMeta)} para ${fmt(plan.caloriasMeta + ajuste.ajusteKcal)} por dia.`}
+                <T variant="heading">
+                  {`${ajuste.ajusteKcal > 0 ? 'Suba' : 'Baixe'} ${fmt(Math.abs(ajuste.ajusteKcal))} kcal: de ${fmt(plan.caloriasMeta)} para ${fmt(plan.caloriasMeta + ajuste.ajusteKcal)} por dia.`}
                 </T>
                 <Button title="Aplicar ajuste" onPress={aplicar} />
               </>
             )}
             <T variant="small" faint>
               {ajuste.gastoRealKcal
-                ? `Pelo diário (${consumo.dias} dias, média de ${fmt(consumo.mediaKcal)} kcal) e pela variação do peso.`
-                : 'Pela variação do peso. Com o diário preenchido em 5 dias ou mais, a conta usa o que você comeu de verdade.'}
+                ? `Conta feita com o seu diário (${consumo.dias} dias, média de ${fmt(consumo.mediaKcal)} kcal) e o seu peso. Gasto real estimado: ${fmt(ajuste.gastoRealKcal)} kcal.`
+                : 'Conta feita pelo seu peso. Preenchendo o diário em 5 dias ou mais, ela usa o que você comeu de verdade.'}
             </T>
           </>
         )}
-      </Card>
-
-      <Card style={{ gap: space.xs }}>
-        <T variant="heading" style={{ fontSize: 19 }}>Proteína por refeição</T>
-        <T muted style={{ lineHeight: 21 }}>
-          {`${plan.proteinaPorRefeicaoG} g em cada uma das ${plan.refeicoesPorDia} refeições. ${
-            plan.proteinaPorRefeicaoG >= protMin && plan.refeicoesPorDia >= 4
-              ? `Fica acima de ${protMin} g (0,4 g/kg), o indicado por refeição.`
-              : `O indicado é pelo menos ${protMin} g (0,4 g/kg) em 4 ou mais refeições.`
-          }`}
-        </T>
       </Card>
 
       <T variant="small" muted>Estimativa por fórmula, corrigida pelo seu peso real. Não substitui acompanhamento com nutricionista.</T>
