@@ -1,21 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Alert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BodyPair } from '@/components/BodyMap';
 import { SemEvidencia } from '@/components/Fontes';
-import { Button, Card, Row, ScreenStatusBar, Stage, T } from '@/components/ui';
+import { Button, Card, Row, ScreenStatusBar, T } from '@/components/ui';
 import { findExercise } from '@/data/exercises';
 import { useAuth } from '@/lib/auth';
 import { applyProposal, askCoach } from '@/lib/api';
-import { regionOfGroup, regionParts, REGIONS, statusColor, summarizeRegions, type Region, type RegionSummary } from '@/lib/body';
+import { regionOfGroup, REGIONS, summarizeRegions, type Region, type RegionSummary } from '@/lib/body';
 import { clearCoach, useCoachMessages, useSessions } from '@/lib/db';
 import { slug } from '@/lib/format';
-import type { CoachMessage, Sex } from '@/lib/types';
-import { body, c, radius, space, type } from '@/theme/tokens';
+import { WEEKLY_SETS_REF } from '@/lib/stats';
+import type { CoachMessage } from '@/lib/types';
+import { c, radius, space, type } from '@/theme/tokens';
 
 // Coach (docs/telas/13-Coach.png). A IA responde só com base na base de
 // evidências e nos treinos do usuário (functions/src/coach.ts). Mudança de
@@ -46,26 +47,39 @@ function regioesDaConversa(pergunta: string, m: CoachMessage): Region[] {
 }
 
 /** "Como está hoje": os números do usuário, calculados no app (não pela IA). */
-function ComoEsta({ regioes, resumo, sexo }: { regioes: Region[]; resumo: RegionSummary[]; sexo?: Sex }) {
+function ComoEsta({ regioes, resumo }: { regioes: Region[]; resumo: RegionSummary[] }) {
   const linhas = regioes.map((r) => resumo.find((x) => x.region.id === r.id)).filter((x) => x !== undefined);
   if (linhas.length === 0) return null;
-  const cor = (s: RegionSummary) => (s.status === 'sem-dados' ? body.stage.abaixo : statusColor(s.status, body.stage));
-  const pinta = (side: 'front' | 'back') => linhas.flatMap((l) => regionParts(l.region, side, cor(l)));
+  const teto = WEEKLY_SETS_REF.max * 1.25;
   return (
-    <Stage style={{ paddingVertical: space.lg }}>
-      <Row>
-        <BodyPair sexo={sexo} scale={0.26} gap={0} front={pinta('front')} back={pinta('back')} />
-        <View style={{ flex: 1, gap: space.sm }}>
-          <T variant="label" tone="stageMuted" style={{ fontSize: 13 }}>Como está hoje</T>
-          {linhas.map((l) => (
-            <Row key={l.region.id} style={{ justifyContent: 'space-between' }}>
-              <T tone="stage" numberOfLines={1} style={{ flex: 1 }}>{l.region.id === 'ombro' ? 'Ombro (frente/lado)' : l.region.id === 'ombro-posterior' ? 'Ombro (trás)' : l.region.nome}</T>
-              <T variant="heading" style={{ color: cor(l) }}>{`${fmt(l.seriesPorSemana)}/sem`}</T>
-            </Row>
-          ))}
-        </View>
+    <Card style={{ gap: space.sm }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T variant="small" muted style={{ fontWeight: '600' }}>Como está hoje</T>
+        <T variant="small" muted>{`séries/sem, ideal ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max}`}</T>
       </Row>
-    </Stage>
+      {linhas.map((l) => {
+        const abaixo = l.status === 'fraco' || l.status === 'sem-dados';
+        return (
+          <Row key={l.region.id} style={{ gap: space.md }}>
+            <T numberOfLines={1} style={{ width: 120, fontSize: 15, color: abaixo ? '#8A5A00' : c.text }}>{l.region.id === 'ombro' ? 'Ombro frente/lado' : l.region.id === 'ombro-posterior' ? 'Ombro trás' : l.region.nome}</T>
+            <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
+              <View style={{ position: 'absolute', left: `${(WEEKLY_SETS_REF.min / teto) * 100}%`, width: `${((WEEKLY_SETS_REF.max - WEEKLY_SETS_REF.min) / teto) * 100}%`, top: 0, bottom: 0, backgroundColor: '#DCE1EA' }} />
+              <View style={{ width: `${(Math.min(l.seriesPorSemana, teto) / teto) * 100}%`, height: 8, borderRadius: 4, backgroundColor: abaixo ? '#E8A020' : c.accent }} />
+            </View>
+            <T variant="heading" style={{ width: 32, textAlign: 'right', fontSize: 15, color: abaixo ? '#8A5A00' : c.text }}>{fmt(l.seriesPorSemana)}</T>
+          </Row>
+        );
+      })}
+    </Card>
+  );
+}
+
+/** Avatar do coach (apito) ao lado das respostas. */
+function AvatarCoach() {
+  return (
+    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.stage, alignItems: 'center', justifyContent: 'center' }}>
+      <MaterialCommunityIcons name="whistle-outline" size={19} color="#fff" />
+    </View>
   );
 }
 
@@ -90,12 +104,12 @@ function Proposal({ m }: { m: CoachMessage }) {
 
   return (
     <Card highlight={status === 'pendente'} style={{ gap: space.sm }}>
-      <T variant="label" accent style={{ fontSize: 14 }}>{`Proposta para o ${p.routineNome}`}</T>
+      <T variant="small" accent style={{ fontWeight: '700' }}>{`Proposta para o ${p.routineNome}`}</T>
       {p.adicionar.map((e) => (
-        <T key={e.exerciseId} style={{ fontSize: 16 }}>
+        <View key={e.exerciseId}>
           <T variant="heading" style={{ fontSize: 16 }}>{`+ ${e.nome}`}</T>
-          {`, ${e.seriesPrep}+${e.seriesValidas} séries de ${e.repsAlvo} reps`}
-        </T>
+          <T variant="small" muted>{`${e.seriesPrep ? `${e.seriesPrep} ${e.seriesPrep === 1 ? 'aquecimento' : 'aquecimentos'} + ` : ''}${e.seriesValidas} ${e.seriesValidas === 1 ? 'válida' : 'válidas'} de ${e.repsAlvo}`}</T>
+        </View>
       ))}
       {p.removerExerciseIds.map((id) => (
         <T key={id} muted style={{ fontSize: 16 }}>{`− ${findExercise(id)?.nome ?? id}`}</T>
@@ -103,7 +117,7 @@ function Proposal({ m }: { m: CoachMessage }) {
       <T muted>{p.motivo}</T>
       {status === 'pendente' ? (
         <Row>
-          <Button small title="Aplicar no treino" loading={loading === 'aplicar'} disabled={!!loading} onPress={() => agir('aplicar')} style={{ flex: 1.4, height: 52 }} />
+          <Button small title="Aplicar" loading={loading === 'aplicar'} disabled={!!loading} onPress={() => agir('aplicar')} style={{ flex: 1.4, height: 52 }} />
           <Button small variant="secondary" title="Agora não" loading={loading === 'recusar'} disabled={!!loading} onPress={() => agir('recusar')} style={{ flex: 1, height: 52 }} />
         </Row>
       ) : (
@@ -164,25 +178,26 @@ export default function Coach() {
           contentContainerStyle={{ padding: space.lg + 4, gap: space.lg }}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={{ gap: 2, marginTop: space.lg }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T variant="title" style={{ fontSize: 34 }}>Coach</T>
-              {msgs.length ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() =>
-                    Alert.alert('Apagar a conversa?', 'As mudanças já aplicadas nos treinos continuam.', [
-                      { text: 'Cancelar', style: 'cancel' },
-                      { text: 'Apagar', style: 'destructive', onPress: () => user && clearCoach(user.uid).catch(() => {}) },
-                    ])
-                  }
-                >
-                  <T muted>Limpar</T>
-                </Pressable>
-              ) : null}
-            </Row>
-            <T muted style={{ fontSize: 16 }}>Lê seus treinos e a sua dieta e sugere ajustes com base em estudos. Você aprova tudo.</T>
-          </View>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: space.lg }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T muted>Lê seus treinos e a sua dieta</T>
+              <T variant="title" style={{ fontSize: 32 }}>Coach</T>
+            </View>
+            {msgs.length ? (
+              <Button
+                small
+                variant="secondary"
+                title="Limpar"
+                onPress={() =>
+                  Alert.alert('Apagar a conversa?', 'As mudanças já aplicadas nos treinos continuam.', [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'Apagar', style: 'destructive', onPress: () => user && clearCoach(user.uid).catch(() => {}) },
+                  ])
+                }
+              />
+            ) : null}
+          </Row>
+          {msgs.length === 0 ? <T muted style={{ fontSize: 16 }}>Sugere ajustes com base em estudos. Nada muda no treino sem você aprovar.</T> : null}
 
           {msgs.length === 0 ? (
             <View style={{ gap: space.sm }}>
@@ -205,13 +220,18 @@ export default function Coach() {
             }
             const anterior = msgs[i - 1]?.papel === 'usuario' ? msgs[i - 1].texto : '';
             return (
-              <View key={m.id} style={{ alignSelf: 'stretch', gap: space.md }}>
-                <ComoEsta regioes={regioesDaConversa(anterior, m)} resumo={resumo} sexo={profile?.sexo} />
-                {m.diagnostico ? <T muted style={{ fontSize: 16, lineHeight: 23 }}>{m.diagnostico}</T> : null}
-                <T style={{ fontSize: 17, lineHeight: 25 }}>{m.texto}</T>
-                <Proposal m={m} />
-                {m.semEvidencia ? <SemEvidencia /> : null}
-              </View>
+              <Row key={m.id} style={{ alignItems: 'flex-start', gap: space.sm }}>
+                <AvatarCoach />
+                <View style={{ flex: 1, gap: space.sm }}>
+                  <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, borderTopLeftRadius: 6, padding: space.md, gap: space.xs }}>
+                    {m.diagnostico ? <T muted style={{ fontSize: 15, lineHeight: 21 }}>{m.diagnostico}</T> : null}
+                    <T style={{ fontSize: 16, lineHeight: 23 }}>{m.texto}</T>
+                  </View>
+                  <ComoEsta regioes={regioesDaConversa(anterior, m)} resumo={resumo} />
+                  <Proposal m={m} />
+                  {m.semEvidencia ? <SemEvidencia /> : null}
+                </View>
+              </Row>
             );
           })}
           {pendente ? (
@@ -223,27 +243,38 @@ export default function Coach() {
           {erro ? <T variant="small" tone="bad">{erro}</T> : null}
         </ScrollView>
 
-        <Row style={{ paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.md }}>
-          <TextInput
-            value={texto}
-            onChangeText={setTexto}
-            placeholder="O que você quer melhorar?"
-            placeholderTextColor={c.textFaint}
-            maxLength={500}
-            style={[type.body, { flex: 1, minWidth: 0, fontSize: 17, color: c.text, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, paddingHorizontal: space.xl, height: 56 }]}
-            onSubmitEditing={() => enviar(texto)}
-            returnKeyType="send"
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Enviar"
-            onPress={() => enviar(texto)}
-            disabled={enviando || !texto.trim()}
-            style={{ backgroundColor: c.accent, borderRadius: 30, width: 60, height: 60, alignItems: 'center', justifyContent: 'center', opacity: enviando || !texto.trim() ? 0.5 : 1 }}
-          >
-            <Ionicons name="arrow-forward" size={26} color={c.onAccent} />
-          </Pressable>
-        </Row>
+        <View style={{ paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm }}>
+          {msgs.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} keyboardShouldPersistTaps="handled">
+              {SUGESTOES.slice(0, 4).map((x) => (
+                <Pressable key={x} accessibilityRole="button" onPress={() => enviar(x)} disabled={enviando} style={({ pressed }) => ({ backgroundColor: c.surfaceAlt, borderRadius: radius.pill, paddingHorizontal: space.md, height: 36, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+                  <T variant="small" style={{ fontWeight: '600' }}>{x}</T>
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
+          <Row style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, paddingLeft: space.lg, paddingRight: 6, gap: space.sm }}>
+            <TextInput
+              value={texto}
+              onChangeText={setTexto}
+              placeholder="Pergunte ao coach"
+              placeholderTextColor={c.textFaint}
+              maxLength={500}
+              style={[type.body, { flex: 1, minWidth: 0, fontSize: 17, color: c.text, height: 54 }]}
+              onSubmitEditing={() => enviar(texto)}
+              returnKeyType="send"
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Enviar"
+              onPress={() => enviar(texto)}
+              disabled={enviando || !texto.trim()}
+              style={{ backgroundColor: c.accent, borderRadius: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: enviando || !texto.trim() ? 0.5 : 1 }}
+            >
+              <Ionicons name="arrow-up" size={22} color={c.onAccent} />
+            </Pressable>
+          </Row>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

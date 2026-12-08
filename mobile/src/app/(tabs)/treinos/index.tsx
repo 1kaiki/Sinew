@@ -4,24 +4,16 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BodyPair } from '@/components/BodyMap';
-import { Button, Card, Grupo, Header, IconeBotao, Pill, Row, Screen, Stage, T } from '@/components/ui';
+import { Button, Card, Grupo, Header, IconeBotao, Linha, Pill, Row, Screen, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
-import { saveRoutine, saveRoutines, useRoutines, useSessions } from '@/lib/db';
-import { Alert } from '@/lib/alert';
-import { diaRelativo, totalSeries } from '@/lib/format';
-import { copiaDeTreino } from '@/lib/routines';
+import { saveRoutines, useRoutines, useSessions } from '@/lib/db';
+import { diaRelativo, duracaoEsperada, totalSeries } from '@/lib/format';
 import { nextRoutineId } from '@/lib/stats';
-import type { Routine } from '@/lib/types';
-import { body, c, space } from '@/theme/tokens';
+import { body, c, radius, space } from '@/theme/tokens';
 
 // Lista de treinos (docs/telas/09-Treinos.png). O próximo da sequência fica
 // no palco escuro; cada cartão mostra no corpo o que o treino trabalha.
-
-function contagem(r: Routine) {
-  const series = r.exercicios.reduce((a, e) => a + totalSeries(e), 0);
-  return `${r.exercicios.length} exercícios, ${series} séries`;
-}
 
 function Play({ id, light }: { id: string; light?: boolean }) {
   return (
@@ -45,18 +37,12 @@ function Play({ id, light }: { id: string; light?: boolean }) {
   );
 }
 
-/** "Duplicar" discreto embaixo do texto do treino (não aperta o nome). */
-function Duplicar({ onPress, light }: { onPress: () => void; light?: boolean }) {
+/** Chip escuro com um número do treino de hoje (exercícios, séries, tempo). */
+function ChipPalco({ texto }: { texto: string }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Duplicar treino"
-      onPress={onPress}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}
-    >
-      <Ionicons name="copy-outline" size={16} color={light ? c.stageMuted : c.textMuted} />
-      <T variant="small" style={{ fontWeight: '600', color: light ? c.stageMuted : c.textMuted }}>Duplicar</T>
-    </Pressable>
+    <View style={{ backgroundColor: c.stage2, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6 }}>
+      <T variant="small" tone="stage" style={{ fontWeight: '600' }}>{texto}</T>
+    </View>
   );
 }
 
@@ -66,21 +52,9 @@ export default function Treinos() {
   const { items: sessions } = useSessions(user?.uid, 60);
   const hojeId = nextRoutineId(routines.map((r) => r.id), sessions);
   const [organizando, setOrganizando] = useState(false);
-
-  function duplicar(r: Routine) {
-    if (!user) return;
-    const copia = copiaDeTreino(r, routines);
-    Alert.alert('Duplicar treino?', `Cria "${copia.nome}" com os mesmos exercícios, séries e cargas de ${r.nome}.`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Duplicar',
-        onPress: () => {
-          saveRoutine(user.uid, copia).catch(() => {});
-          router.push(`/treino/${copia.id}`);
-        },
-      },
-    ]);
-  }
+  // Os outros treinos na ordem em que vêm depois do de hoje.
+  const k0 = routines.findIndex((r) => r.id === hojeId);
+  const seguintes = k0 < 0 ? routines : [...routines.slice(k0 + 1), ...routines.slice(0, k0)];
 
   // Troca a posição de dois treinos na divisão (campo ordem).
   function mover(i: number, d: number) {
@@ -130,76 +104,78 @@ export default function Treinos() {
       {!organizando
         ? routines
             .filter((r) => r.id === hojeId)
-            .map((r) => (
-              <Stage key={r.id} onPress={() => router.push(`/treino/${r.id}`)} style={{ paddingVertical: space.lg }}>
-                <Row>
-                  <BodyPair
-                    sexo={profile?.sexo}
-                    scale={0.24}
-                    gap={0}
-                    palette="stage"
-                    front={routineParts(r.exercicios, 'front', body.stage)}
-                    back={routineParts(r.exercicios, 'back', body.stage)}
-                  />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <View style={{ alignSelf: 'flex-start', marginBottom: 2 }}>
-                      <Pill text="Hoje" />
+            .map((r) => {
+              const min = duracaoEsperada(r.id, sessions);
+              const ultima = sessions.find((s) => s.routineId === r.id);
+              return (
+                <Stage key={r.id} style={{ gap: space.md }}>
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <Pill text="Hoje" />
+                    <T variant="small" tone="stageMuted">{ultima ? `Feito ${diaRelativo(ultima.inicio)}` : 'Ainda não feito'}</T>
+                  </Row>
+                  <Row style={{ alignItems: 'flex-end', gap: space.sm }}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <T variant="hero" tone="stage" style={{ fontSize: 36, lineHeight: 40 }} numberOfLines={2}>{r.nome}</T>
+                      {r.descricao ? <T tone="stageMuted" numberOfLines={2}>{r.descricao}</T> : null}
+                      <Row style={{ gap: 6, marginTop: space.sm, flexWrap: 'wrap' }}>
+                        <ChipPalco texto={`${r.exercicios.length} exercícios`} />
+                        <ChipPalco texto={`${r.exercicios.reduce((a, e) => a + totalSeries(e), 0)} séries`} />
+                        {min ? <ChipPalco texto={`~${min} min`} /> : null}
+                      </Row>
                     </View>
-                    <T variant="big" tone="stage" style={{ fontSize: 26 }} numberOfLines={2}>{r.nome}</T>
-                    {r.descricao ? <T tone="stage" numberOfLines={2}>{r.descricao}</T> : null}
-                    <T variant="small" tone="stageMuted">{contagem(r)}</T>
-                    <Duplicar light onPress={() => duplicar(r)} />
-                  </View>
-                  <Play id={r.id} light />
-                </Row>
-              </Stage>
-            ))
+                    <BodyPair
+                      sexo={profile?.sexo}
+                      scale={0.24}
+                      gap={0}
+                      palette="stage"
+                      front={routineParts(r.exercicios, 'front', body.stage)}
+                      back={routineParts(r.exercicios, 'back', body.stage)}
+                    />
+                  </Row>
+                  <Button title={`Começar ${r.nome}`} onPress={() => router.push(`/treinar/${r.id}`)} />
+                  <Pressable accessibilityRole="button" onPress={() => router.push(`/treino/${r.id}`)} style={{ alignItems: 'center', minHeight: 40, justifyContent: 'center' }}>
+                    <T tone="stageMuted" style={{ fontWeight: '600' }}>Editar treino</T>
+                  </Pressable>
+                </Stage>
+              );
+            })
         : null}
 
-      {!organizando && routines.some((r) => r.id !== hojeId) ? (
-        <Grupo>
-          {routines
-            .filter((r) => r.id !== hojeId)
-            .map((r) => {
-              const ultima = sessions.find((s) => s.routineId === r.id);
+      {!organizando && seguintes.length ? (
+        <>
+          <T variant="small" muted style={{ fontWeight: '600', marginBottom: -space.sm }}>Próximos na divisão</T>
+          <Grupo>
+            {seguintes.map((r, k) => {
+              const min = duracaoEsperada(r.id, sessions);
+              const series = r.exercicios.reduce((a, e) => a + totalSeries(e), 0);
               return (
                 <Pressable
                   key={r.id}
                   accessibilityRole="button"
+                  accessibilityLabel={`Editar ${r.nome}`}
                   onPress={() => router.push(`/treino/${r.id}`)}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, paddingRight: space.lg, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, paddingLeft: space.lg, paddingRight: space.md, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}
                 >
-                  <BodyPair
-                    sexo={profile?.sexo}
-                    scale={0.18}
-                    gap={0}
-                    palette="light"
-                    front={routineParts(r.exercicios, 'front', body.light)}
-                    back={routineParts(r.exercicios, 'back', body.light)}
-                  />
+                  <View style={{ width: 34, height: 34, borderRadius: radius.md, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                    <T variant="heading" style={{ color: c.accent, fontSize: 15 }}>{String(k + 2)}</T>
+                  </View>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <T variant="big" style={{ fontSize: 20 }} numberOfLines={1}>{r.nome}</T>
-                    {r.descricao ? <T numberOfLines={2}>{r.descricao}</T> : null}
-                    <T variant="small" muted>{`${contagem(r)}. ${ultima ? `Feito ${diaRelativo(ultima.inicio)}` : 'Ainda não feito'}.`}</T>
-                    <Duplicar onPress={() => duplicar(r)} />
+                    <T variant="heading" style={{ fontSize: 17 }} numberOfLines={1}>{r.nome}</T>
+                    <T variant="small" muted numberOfLines={2}>{[r.descricao, `${series} séries`, min ? `~${min} min` : ''].filter(Boolean).join('. ')}</T>
                   </View>
                   <Play id={r.id} />
                 </Pressable>
               );
             })}
+          </Grupo>
+        </>
+      ) : null}
+
+      {!organizando && routines.length > 0 ? (
+        <Grupo>
+          {sessions.length > 0 ? <Linha icon="time-outline" titulo="Histórico de treinos" onPress={() => router.push('/treinos/historico')} /> : null}
+          <Linha icon="git-branch-outline" titulo="Montar outra divisão" onPress={() => router.push('/montar')} />
         </Grupo>
-      ) : null}
-
-      {routines.length > 0 && !organizando ? (
-        <Pressable accessibilityRole="link" onPress={() => router.push('/montar')} style={{ alignItems: 'center', paddingVertical: space.xs }}>
-          <T variant="heading" accent>Montar outra divisão</T>
-        </Pressable>
-      ) : null}
-
-      {sessions.length > 0 ? (
-        <Pressable accessibilityRole="link" onPress={() => router.push('/treinos/historico')} style={{ alignItems: 'center', paddingVertical: space.sm }}>
-          <T variant="heading" accent>Ver histórico de treinos</T>
-        </Pressable>
       ) : null}
     </Screen>
   );

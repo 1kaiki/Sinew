@@ -70,6 +70,8 @@ export default function Corpo() {
   const exercicios = useMemo(() => plannedExercises(routines, sel.region), [routines, sel.region]);
   const carga = useMemo(() => plannedLoad(routines, sel.region), [routines, sel.region]);
   const semTreinoFeito = sessions.length === 0;
+  // Lista do mais atrasado ao mais treinado (só músculos com série no período ou no plano).
+  const atrasados = [...resumo].filter((r) => r.seriesPorSemana > 0).sort((a, b) => a.seriesPorSemana - b.seriesPorSemana).slice(0, 6);
 
   return (
     <Screen dark>
@@ -89,16 +91,30 @@ export default function Corpo() {
         }
       />
 
-      <Segmented
-        dark
-        value={m}
-        onChange={(v) => setModo(v)}
-        options={[
-          { value: 'plano', label: 'Planejado' },
-          { value: 'feito', label: 'Feito' },
-        ]}
-      />
-      {m === 'feito' ? <Segmented dark value={semanas} onChange={setSemanas} options={[...PERIODOS]} /> : null}
+      <Row style={{ gap: space.sm }}>
+        <View style={{ flex: 1 }}>
+          <Segmented
+            dark
+            value={m}
+            onChange={(v) => setModo(v)}
+            options={[
+              { value: 'plano', label: 'Planejado' },
+              { value: 'feito', label: 'Feito' },
+            ]}
+          />
+        </View>
+        {m === 'feito' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Período: ${semanas} semanas. Toque para trocar`}
+            onPress={() => setSemanas(PERIODOS[(PERIODOS.findIndex((x) => x.value === semanas) + 1) % PERIODOS.length].value)}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, height: 48, paddingHorizontal: space.md, borderRadius: radius.lg, backgroundColor: c.stage2, opacity: pressed ? 0.7 : 1 })}
+          >
+            <T variant="heading" tone="stage">{`${semanas} sem`}</T>
+            <Ionicons name="swap-vertical" size={16} color={c.stageMuted} />
+          </Pressable>
+        ) : null}
+      </Row>
 
       <BodyPair
         sexo={profile?.sexo}
@@ -184,10 +200,34 @@ export default function Corpo() {
         </Pressable>
       </View>
 
+      {atrasados.length ? (
+        <View style={{ backgroundColor: c.stage2, borderRadius: radius.xl, padding: space.lg, gap: space.md }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T variant="heading" tone="stage">Do mais atrasado</T>
+            <T variant="small" tone="stageMuted">{`séries/sem, ideal ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max}`}</T>
+          </Row>
+          {atrasados.map((r) => {
+            const abaixo = r.status === 'fraco' || r.status === 'sem-dados';
+            const teto = WEEKLY_SETS_REF.max * 1.25;
+            return (
+              <Pressable key={r.region.id} accessibilityRole="button" onPress={() => setEscolhido(r.region.id)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 32, opacity: pressed ? 0.6 : 1 })}>
+                <T style={{ width: 128, fontSize: 15, color: abaixo ? '#F5C26B' : c.stageText }} numberOfLines={1}>{r.region.nome}</T>
+                <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: '#26304A', overflow: 'hidden' }}>
+                  <View style={{ position: 'absolute', left: `${(WEEKLY_SETS_REF.min / teto) * 100}%`, width: `${((WEEKLY_SETS_REF.max - WEEKLY_SETS_REF.min) / teto) * 100}%`, top: 0, bottom: 0, backgroundColor: '#33405C' }} />
+                  <View style={{ width: `${(Math.min(r.seriesPorSemana, teto) / teto) * 100}%`, height: 8, borderRadius: 4, backgroundColor: abaixo ? '#E8A020' : '#4D74FF' }} />
+                </View>
+                <T variant="heading" tone="stage" style={{ width: 34, textAlign: 'right', fontSize: 15 }}>{num(r.seriesPorSemana)}</T>
+              </Pressable>
+            );
+          })}
+          <T variant="small" tone="stageMuted">A faixa mais clara é o ideal. Toque num músculo para ver os números dele.</T>
+        </View>
+      ) : null}
+
       {m === 'plano' ? <MelhoreTreino uid={user?.uid} profile={profile} routines={routines} max={2} /> : null}
 
       <T tone="stageMuted" center>
-        {semTreinoFeito ? 'Depois do primeiro treino o corpo começa a ganhar cor.' : 'Toque em qualquer músculo pra ver os números dele'}
+        {semTreinoFeito ? 'Depois do primeiro treino o corpo começa a ganhar cor.' : atrasados.length ? '' : 'Toque em qualquer músculo pra ver os números dele'}
       </T>
     </Screen>
   );

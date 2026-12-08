@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
-import { Divider, Grupo, Linha, Metric, Row, Screen, Stage, T } from '@/components/ui';
+import { Grupo, Linha, Row, Screen, Stage, T } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { useAuth } from '@/lib/auth';
 import { saveProfilePhoto, useBodyMetrics, useDevices, useSessions } from '@/lib/db';
@@ -11,7 +11,7 @@ import { ageFrom } from '@/lib/diet';
 import { diaRelativo, tempoDesde } from '@/lib/format';
 import { escolherFotoDePerfil } from '@/lib/foto';
 import { weekStreak } from '@/lib/stats';
-import { c, space } from '@/theme/tokens';
+import { c, space, radius } from '@/theme/tokens';
 
 // Perfil (docs/telas/12-Perfil.png).
 
@@ -57,7 +57,7 @@ export default function Perfil() {
           <View style={{ flex: 1, gap: 2 }}>
             <T variant="title" tone="stage">{nome}</T>
             {profile ? (
-              <T tone="stageMuted" style={{ fontSize: 16 }}>{`${OBJETIVO[profile.objetivo]}, ${NIVEL[profile.nivel]}, ${profile.diasPorSemana} treinos por semana`}</T>
+              <T tone="stageMuted" style={{ fontSize: 15 }}>{`${OBJETIVO[profile.objetivo]}, ${NIVEL[profile.nivel]}, ${profile.diasPorSemana} treinos por semana`}</T>
             ) : null}
             {trocandoFoto ? (
               <T variant="small" tone="stageMuted">Salvando foto…</T>
@@ -72,17 +72,24 @@ export default function Perfil() {
             )}
           </View>
         </Row>
-        <Divider dark />
         {profile ? (
-          <Row style={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
-            <Metric stage value={String(ageFrom(profile.nascimento))} label="anos" />
-            <Metric stage value={String(profile.alturaCm)} label="cm" />
-            <Metric stage value={String(peso).replace('.', ',')} label="kg" />
-            <Metric stage value={String(weekStreak(sessions))} label={'semanas\nseguidas'} />
+          <Row style={{ gap: space.sm, alignItems: 'stretch' }}>
+            {[
+              { v: String(peso).replace('.', ','), l: 'kg' },
+              { v: String(profile.alturaCm), l: 'cm' },
+              { v: String(ageFrom(profile.nascimento)), l: 'anos' },
+              { v: String(weekStreak(sessions)), l: 'semanas seguidas' },
+            ].map((x) => (
+              <View key={x.l} style={{ flex: 1, backgroundColor: c.stage2, borderRadius: radius.md, paddingVertical: space.md, paddingHorizontal: 4, alignItems: 'center' }}>
+                <T variant="big" tone="stage" style={{ fontSize: 20 }}>{x.v}</T>
+                <T variant="small" tone="stageMuted" center>{x.l}</T>
+              </View>
+            ))}
           </Row>
         ) : null}
       </Stage>
 
+      <T variant="small" muted style={{ fontWeight: '600', marginBottom: -space.sm }}>Corpo e aparelhos</T>
       <Grupo>
         <Linha
           icon="analytics-outline"
@@ -98,6 +105,7 @@ export default function Perfil() {
         />
       </Grupo>
 
+      <T variant="small" muted style={{ fontWeight: '600', marginBottom: -space.sm }}>Conta</T>
       <Grupo>
         <Linha icon="options-outline" titulo="Ajustes" sub="Seus dados, objetivo e séries padrão" onPress={() => router.push('/ajustes')} />
         <Linha icon="lock-closed-outline" titulo="Conta e privacidade" sub="E-mail, senha, exportar ou apagar dados" onPress={() => router.push('/conta')} />
