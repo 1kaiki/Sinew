@@ -12,6 +12,8 @@ import { BodyPair } from '@/components/BodyMap';
 import { porExercicio } from '@/components/SessionParts';
 import { Button, Card, Divider, Metric, Row, Screen, ScreenStatusBar, Stage, Stepper, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { CargaVisual } from '@/components/CargaVisual';
+import { montagem } from '@/lib/anilhas';
 import { routineParts } from '@/lib/body';
 import { saveSession, useRoutines, useSessions } from '@/lib/db';
 import { formatCarga, formatDuration, formatKg, formatVolume } from '@/lib/format';
@@ -305,6 +307,9 @@ function Resumo({
   );
 }
 
+/** O exercício tem desenho de montagem (barra, halter, máquina, peso do corpo)? */
+const temDesenho = (exerciseId: string) => montagem(exerciseId, 0).tipo !== 'simples';
+
 export default function Treinar() {
   useKeepAwake();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -570,9 +575,23 @@ export default function Treinar() {
                       : 'Já veio com a meta. Mude só se foi diferente.'}
                 </T>
               </View>
+              {temDesenho(passo.ex.exerciseId) ? <CargaVisual exerciseId={passo.ex.exerciseId} cargaKg={carga} porLado={passo.ex.cargaPorLado} /> : null}
               <Stepper dark size="lg" value={formatKg(carga)} label={passo.ex.cargaPorLado ? 'carga de cada lado' : 'carga'} onMinus={() => setCarga(Math.max(0, +(carga - passoCarga(passo.ex.exerciseId)).toFixed(2)))} onPlus={() => setCarga(+(carga + passoCarga(passo.ex.exerciseId)).toFixed(2))} />
               <Stepper dark size="lg" value={String(reps)} label="repetições" onMinus={() => setReps(Math.max(0, reps - 1))} onPlus={() => setReps(reps + 1)} />
               <T tone="stageMuted" center>{`Tempo da série: ${formatDuration((serieFim - serieInicio) / 1000)}`}</T>
+            </View>
+          ) : temDesenho(passo.ex.exerciseId) ? (
+            <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space.sm, paddingVertical: space.md }}>
+              <T tone="stageMuted" style={{ fontSize: 17 }}>Meta desta série</T>
+              <Row style={{ alignItems: 'baseline', gap: space.sm }}>
+                <T variant="hero" tone="stage" style={{ fontSize: 64, lineHeight: 68 }}>{formatKg(passo.meta.cargaKg).replace(' kg', '')}</T>
+                <T variant="big" tone="stageMuted">{`kg × ${passo.meta.reps}`}</T>
+              </Row>
+              {passo.ex.cargaPorLado ? <T tone="stageMuted">de cada lado</T> : null}
+              <CargaVisual exerciseId={passo.ex.exerciseId} cargaKg={passo.meta.cargaKg} porLado={passo.ex.cargaPorLado} />
+              {difereDaMeta && antesAgora ? (
+                <T tone="stageMuted" style={{ fontSize: 14 }}>{`Última vez: ${formatCarga(antesAgora.cargaKg, passo.ex.cargaPorLado)} × ${antesAgora.reps}`}</T>
+              ) : null}
             </View>
           ) : (
             <Ring pct={0}>

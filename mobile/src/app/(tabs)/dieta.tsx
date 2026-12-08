@@ -292,28 +292,28 @@ function LinhaItem({ it, apagado, onRemover }: { it: FoodLogItem; apagado?: bool
   );
 }
 
-/** Botão "Comi" de cada refeição: vazio ou verde com check. */
+/** Círculo de marcar a refeição como comida (44 pt): vazio ou verde com check. */
 function BotaoComi({ feita, onPress, desativado }: { feita: boolean; onPress: () => void; desativado?: boolean }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="checkbox"
       accessibilityState={{ checked: feita, disabled: desativado }}
-      accessibilityLabel={feita ? 'Desmarcar refeição' : 'Marcar refeição como comida'}
+      accessibilityLabel={feita ? 'Comi. Toque para desmarcar' : 'Marcar como comida'}
       disabled={desativado}
       onPress={onPress}
       style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
+        width: 44,
         height: 44,
-        paddingHorizontal: space.md,
-        borderRadius: radius.pill,
-        backgroundColor: feita ? c.good : c.surfaceAlt,
+        borderRadius: 22,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: feita ? c.good : 'transparent',
+        borderWidth: feita ? 0 : 2.5,
+        borderColor: c.border,
         opacity: desativado ? 0.4 : pressed ? 0.7 : 1,
       })}
     >
-      <Ionicons name={feita ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={feita ? '#fff' : c.textMuted} />
-      <T variant="small" style={{ fontWeight: '700', color: feita ? '#fff' : c.text }}>Comi</T>
+      {feita ? <Ionicons name="checkmark" size={24} color="#fff" /> : null}
     </Pressable>
   );
 }
@@ -394,14 +394,20 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
         const podeSalvarPadrao = !r.doPadrao && r.itens.length > 0 && !igualAoPadrao(r.itens, padrao);
         return (
           <Card key={nome} style={{ gap: space.sm, borderColor: r.concluida ? c.good : c.border, borderWidth: r.concluida ? 1.5 : 1 }}>
-            <Row style={{ justifyContent: 'space-between', gap: space.sm }}>
+            <Row style={{ gap: space.md }}>
+              <BotaoComi feita={r.concluida} desativado={!r.concluida && r.itens.length === 0} onPress={() => gravar(marcar(dia, plan.padroes, r.indice, !r.concluida))} />
               <View style={{ flex: 1 }}>
-                <T variant="heading" style={{ fontSize: 18 }}>{nome}</T>
+                <T variant="heading" style={{ fontSize: 17 }}>{nome}</T>
                 <T muted variant="small">
-                  {r.itens.length === 0 ? 'Nada anotado' : `${fmt(m.kcal)} kcal${r.doPadrao ? ', seu padrão' : ''}`}
+                  {r.itens.length === 0 ? 'Nada anotado' : r.concluida ? 'Comida' : r.doPadrao ? 'Seu padrão' : 'Ainda não comeu'}
                 </T>
               </View>
-              <BotaoComi feita={r.concluida} desativado={!r.concluida && r.itens.length === 0} onPress={() => gravar(marcar(dia, plan.padroes, r.indice, !r.concluida))} />
+              {r.itens.length ? (
+                <Row style={{ alignItems: 'baseline', gap: 3 }}>
+                  <T variant="heading" style={{ fontSize: 17, color: r.concluida ? c.text : c.textMuted }}>{fmt(m.kcal)}</T>
+                  <T muted variant="small">kcal</T>
+                </Row>
+              ) : null}
             </Row>
             {r.itens.length ? (
               <Row style={{ gap: space.sm }}>

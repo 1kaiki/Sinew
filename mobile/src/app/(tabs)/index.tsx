@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -9,7 +10,10 @@ import { MelhoreTreino } from '@/components/MelhoreTreino';
 import { Button, Card, Metric, Row, Screen, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { routineParts, summarizeRegions } from '@/lib/body';
-import { useRoutines, useSessions } from '@/lib/db';
+import { useAgua, useDietPlan, useFoodLog, useRoutines, useSessions } from '@/lib/db';
+import { itensComidos, waterGoal } from '@/lib/diet';
+import { diaId, sumMacros } from '@/lib/foods';
+import { marcadas } from '@/lib/refeicoes';
 import { loadPending, type PendingWorkout } from '@/lib/pending';
 import { dataExtenso, diaRelativo, duracaoEsperada, totalSeries } from '@/lib/format';
 import { nextRoutineId, sessionMinutes, sessionVolume, WEEKLY_SETS_REF } from '@/lib/stats';
@@ -45,6 +49,8 @@ function formatKgTotal(kg: number) {
 
 function TreinoDeHoje({ routine, sessions, sexo, emAndamento }: { routine: Routine; sessions: Session[]; sexo?: 'masculino' | 'feminino'; emAndamento?: number }) {
   const min = duracaoEsperada(routine.id, sessions);
+  // Quantas vezes entraram na conta do tempo (as últimas 5 desse treino).
+  const vezes = Math.min(5, sessions.filter((s) => s.routineId === routine.id).length);
   const series = routine.exercicios.reduce((a, e) => a + totalSeries(e), 0);
   return (
     <Stage style={{ padding: space.xl, gap: space.lg }}>
@@ -58,6 +64,9 @@ function TreinoDeHoje({ routine, sessions, sexo, emAndamento }: { routine: Routi
             <Metric stage value={String(series)} label="séries" />
             {min ? <Metric stage value={`~${min}`} label="min" /> : null}
           </Row>
+          {min ? (
+            <T variant="small" tone="stageMuted">{vezes === 1 ? 'Tempo da sua última vez.' : `Tempo das suas últimas ${vezes} vezes.`}</T>
+          ) : null}
         </View>
         <BodyPair
           sexo={sexo}
@@ -70,6 +79,87 @@ function TreinoDeHoje({ routine, sessions, sexo, emAndamento }: { routine: Routi
       <Button variant="light" title={emAndamento ? 'Continuar treino' : 'Começar treino'} onPress={() => router.push(`/treinar/${routine.id}`)} />
       <T tone="stageMuted" center>{emAndamento ? `${emAndamento} ${emAndamento === 1 ? 'série feita' : 'séries feitas'} até agora` : 'ou abra o Sinew no relógio'}</T>
     </Stage>
+  );
+}
+
+/** Calorias que faltam e água de hoje, se a pessoa tem dieta. Toque leva à Dieta. */
+function HojeNaDieta({ uid }: { uid?: string }) {
+  const plan = useDietPlan(uid);
+  const hoje = diaId();
+  const dia = useFoodLog(uid, hoje);
+  const agua = useAgua(uid, hoje);
+  const { items: sessoes } = useSessions(uid, 5);
+  if (!plan) return null;
+  const comeu = sumMacros(itensComidos({ itens: dia.itens, concluidas: marcadas(dia) })).kcal;
+  const falta = Math.round(plan.caloriasMeta - comeu);
+  const pct = Math.max(0, Math.min(1, comeu / plan.caloriasMeta));
+  const treinou = sessoes.some((x) => diaId(new Date(x.inicio)) === hoje);
+  const metaAgua = waterGoal(plan, treinou).ml;
+  const bebeu = agua.reduce((a, n) => a + n, 0);
+  const litros = (ml: number) => `${(ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`;
+  const caixa = { flex: 1, backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: space.lg, gap: space.sm } as const;
+  return (
+    <Row style={{ gap: space.md, alignItems: 'stretch' }}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/dieta')} style={({ pressed }) => [caixa, { opacity: pressed ? 0.7 : 1 }]}>
+        <T variant="big" style={{ fontSize: 24 }}>{Math.abs(falta).toLocaleString('pt-BR')}</T>
+        <T muted variant="small">{falta >= 0 ? 'kcal faltam hoje' : 'kcal acima da meta'}</T>
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt }}>
+          <View style={{ width: `${pct * 100}%`, height: 6, borderRadius: 3, backgroundColor: c.accent }} />
+        </View>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/dieta')} style={({ pressed }) => [caixa, { opacity: pressed ? 0.7 : 1 }]}>
+        <Row style={{ alignItems: 'baseline', gap: 4 }}>
+          <T variant="big" style={{ fontSize: 24 }}>{litros(bebeu)}</T>
+          <T muted variant="small">{`de ${litros(metaAgua)}`}</T>
+        </Row>
+        <T muted variant="small">água hoje</T>
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt }}>
+          <View style={{ width: `${Math.min(1, bebeu / metaAgua) * 100}%`, height: 6, borderRadius: 3, backgroundColor: '#2BA3E0' }} />
+        </View>
+      </Pressable>
+    </Row>
+  );
+}
+
+/**
+ * Séries válidas por semana dos músculos treinados (média das últimas 4
+ * semanas), do mais atrasado para o mais treinado, com a faixa de 10 a 20
+ * marcada. Barras finas: a tela Corpo tem o mapa completo.
+ */
+function SeriesNaSemana({ sessions }: { sessions: Session[] }) {
+  const lista = useMemo(
+    () =>
+      summarizeRegions(sessions)
+        .filter((r) => r.status !== 'sem-dados')
+        .sort((a, b) => a.seriesPorSemana - b.seriesPorSemana)
+        .slice(0, 5),
+    [sessions],
+  );
+  if (!lista.length) return null;
+  const teto = WEEKLY_SETS_REF.max * 1.25;
+  const pos = (n: number) => `${(Math.min(n, teto) / teto) * 100}%` as const;
+  return (
+    <Card onPress={() => router.push('/corpo')} style={{ gap: space.md }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T variant="heading" style={{ fontSize: 18 }}>Séries por semana</T>
+        <T muted variant="small">{`ideal ${WEEKLY_SETS_REF.min} a ${WEEKLY_SETS_REF.max}`}</T>
+      </Row>
+      {lista.map((r) => {
+        const abaixo = r.status === 'fraco';
+        const n = Math.round(r.seriesPorSemana * 10) / 10;
+        return (
+          <Row key={r.region.id} style={{ gap: space.md }}>
+            <T style={{ width: 128, fontSize: 15, color: abaixo ? '#8A5A00' : c.text, fontWeight: abaixo ? '600' : '400' }} numberOfLines={1}>{r.region.nome}</T>
+            <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
+              <View style={{ position: 'absolute', left: pos(WEEKLY_SETS_REF.min), width: `${((WEEKLY_SETS_REF.max - WEEKLY_SETS_REF.min) / teto) * 100}%`, top: 0, bottom: 0, backgroundColor: '#DCE1EA' }} />
+              <View style={{ width: pos(r.seriesPorSemana), height: 8, borderRadius: 4, backgroundColor: abaixo ? '#E8A020' : c.accent }} />
+            </View>
+            <T variant="heading" style={{ width: 34, textAlign: 'right', fontSize: 15, color: abaixo ? '#8A5A00' : c.text }}>{n.toLocaleString('pt-BR')}</T>
+          </Row>
+        );
+      })}
+      <T muted variant="small">Média das últimas 4 semanas. A faixa mais escura é o ideal. Toque para ver o corpo todo.</T>
+    </Card>
   );
 }
 
@@ -157,6 +247,10 @@ export default function Home() {
         </Row>
       </Card>
 
+      <HojeNaDieta uid={user?.uid} />
+
+      <SeriesNaSemana sessions={sessions} />
+
       <MelhoreTreino uid={user?.uid} profile={profile} routines={routines} />
 
       {ultima ? (
@@ -181,7 +275,7 @@ export default function Home() {
         >
           <Row style={{ alignItems: 'flex-start' }}>
             <View style={{ width: 44, height: 44, borderRadius: radius.md, backgroundColor: '#FBE3B5', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="sparkles-outline" size={22} color="#B7791F" />
+              <MaterialCommunityIcons name="whistle-outline" size={24} color="#8A5A00" />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <T variant="heading">{`${atrasado.region.nome} ficando pra trás`}</T>
