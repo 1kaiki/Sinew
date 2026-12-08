@@ -315,6 +315,19 @@ export const EVIDENCE: Evidence[] = [
     usoNoApp: 'Meta de água para beber no dia: 80% da ingestão adequada (2,0 L para homens e 1,6 L para mulheres), porque o resto vem da comida. A pessoa pode mudar a meta.',
     limitacoes: 'É um valor de referência para a população; calor, suor no treino e tamanho do corpo aumentam a necessidade. Não é limite máximo nem prescrição individual.',
   },
+  {
+    id: 'rotulos-bebidas',
+    titulo: 'Informação nutricional dos rótulos (Open Food Facts)',
+    autores: 'Fabricantes; base aberta Open Food Facts',
+    ano: 2026,
+    fonte: 'Open Food Facts, base colaborativa feita a partir das embalagens',
+    url: 'https://world.openfoodfacts.org/product/7891991016124',
+    tipo: 'tabela',
+    tema: 'alimentos',
+    achado: 'Por 100 ml: guaraná Antarctica zero açúcar, 0 kcal e 0 g de carboidrato; energético Monster Ultra sem açúcar, cerca de 3 kcal, sem gordura nem proteína.',
+    usoNoApp: 'Só para bebidas que não existem na TACO nem na tabela do IBGE (refrigerante zero de guaraná, energético sem açúcar). A tela avisa que o valor é do rótulo.',
+    limitacoes: 'Dado de rótulo, não de análise de laboratório; muda com sabor, país e lote. O carboidrato do energético foi calculado pelas calorias.',
+  },
 ];
 
 export const EVIDENCE_IDS = new Set(EVIDENCE.map((e) => e.id));

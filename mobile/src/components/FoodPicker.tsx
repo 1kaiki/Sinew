@@ -303,7 +303,7 @@ export function FoodPicker({
                 <T muted center>{med ? `Digite quantas você ${escolhido.liquido ? 'bebeu' : 'comeu'}.` : `Digite uma quantidade entre 1 e 3.000 ${u}.`}</T>
               )}
 
-              <T variant="small" faint center>{`Em 100 ${u}: ${fmt(escolhido.kcal)} kcal. Valores ${escolhido.fonte === 'ibge' ? 'da tabela do IBGE dos alimentos consumidos no Brasil (POF 2008-2009)' : 'da Tabela Brasileira de Composição de Alimentos (TACO, Unicamp)'}.`}</T>
+              <T variant="small" faint center>{`Em 100 ${u}: ${fmt(escolhido.kcal)} kcal. ${escolhido.fonte === 'rotulo' ? 'Valores do rótulo do fabricante; podem mudar com o sabor e o lote.' : `Valores ${escolhido.fonte === 'ibge' ? 'da tabela do IBGE dos alimentos consumidos no Brasil (POF 2008-2009)' : 'da Tabela Brasileira de Composição de Alimentos (TACO, Unicamp)'}.`}`}</T>
             </ScrollView>
 
             <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>

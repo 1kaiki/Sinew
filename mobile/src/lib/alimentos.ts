@@ -16,7 +16,7 @@ export interface MedidaCaseira {
 }
 
 export interface Alimento extends Food {
-  fonte: 'taco' | 'ibge';
+  fonte: 'taco' | 'ibge' | 'rotulo';
   medidas: MedidaCaseira[];
   /** Bebida pronta: a tela mostra ml em vez de g (1 ml = 1 g, REGRA DO APP). */
   liquido: boolean;
@@ -99,7 +99,36 @@ const DO_IBGE: Alimento[] = IBGE.map(([id, nome, cat, kcal, proteinaG, carboG, g
   busca: semAcento(`${nome} ${extra} ${comBebida(medidas(med), nome, cat).map((m) => m.nome).join(' ')}`),
 }));
 
-export const ALIMENTOS: Alimento[] = [...DA_TACO, ...DO_IBGE];
+// ---------- do rótulo ----------
+// Bebidas sem versão nas tabelas oficiais (rotulos-bebidas): valores por
+// 100 ml do rótulo, lidos na Open Food Facts. Mudam com sabor e lote.
+
+const ROTULO: [number, string, number, number, number, number, string][] = [
+  // id, nome, kcal, proteína, carboidrato, gordura, palavras extras da busca
+  [990000001, 'Refrigerante de guaraná zero açúcar (Antarctica)', 0, 0, 0, 0, 'zero diet light antarctica'],
+  // Carboidrato pelas calorias (3 kcal ÷ 4 kcal/g), sem gordura nem proteína. REGRA DO APP.
+  [990000002, 'Bebida energética sem açúcar (Monster Ultra)', 3, 0, 0.8, 0, 'zero diet light monster ultra energetico'],
+];
+const DO_ROTULO: Alimento[] = ROTULO.map(([id, nome, kcal, proteinaG, carboG, gorduraG, extra]) => {
+  const med = medidasDeBebida(nome, 8);
+  return {
+    tacoId: id,
+    nome,
+    cat: 8,
+    kcal,
+    proteinaG,
+    carboG,
+    gorduraG,
+    fibraG: 0,
+    cardapio: false,
+    fonte: 'rotulo',
+    medidas: med,
+    liquido: true,
+    busca: semAcento(`${nome} ${extra} ${med.map((m) => m.nome).join(' ')}`),
+  };
+});
+
+export const ALIMENTOS: Alimento[] = [...DA_TACO, ...DO_IBGE, ...DO_ROTULO];
 const POR_ID = new Map(ALIMENTOS.map((a) => [a.tacoId, a]));
 
 export function acharAlimento(id: number) {

@@ -94,3 +94,16 @@ describe('bebidas', () => {
     expect(ALIMENTOS.filter((a) => /em pó/.test(a.nome)).every((a) => !a.medidas.some((m) => /lata|jarra/.test(m.nome)))).toBe(true);
   });
 });
+
+describe('bebidas do rótulo', () => {
+  it('acha guaraná zero e monster sem açúcar, marcados como rótulo', () => {
+    const g = buscarAlimentos('guarana zero')[0];
+    expect(g.nome).toMatch(/guaraná zero/i);
+    expect(g).toMatchObject({ fonte: 'rotulo', kcal: 0, liquido: true });
+    for (const q of ['monster sem açúcar', 'monster zero', 'energetico zero']) {
+      const m = buscarAlimentos(q)[0];
+      expect(m.nome).toMatch(/Monster Ultra/);
+      expect(m.medidas.map((x) => x.nome)).toContain('lata de 473 ml');
+    }
+  });
+});
