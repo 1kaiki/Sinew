@@ -159,3 +159,4 @@ describe('dieta no contexto do coach', () => {
     expect(resumoDieta(plano, [], [], agora)).toMatch(/nenhum dia com registro/);
   });
 });
+

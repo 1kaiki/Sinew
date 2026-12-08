@@ -1,6 +1,7 @@
 import { httpsCallable } from 'firebase/functions';
 
 import { DEMO, demoStore } from './demo';
+import { traduzir } from './erros';
 import { functions } from './firebase';
 import type { Cardapio, CoachProposal, DietPlan } from './types';
 
@@ -27,21 +28,6 @@ async function chamar<I, O>(nome: string, dados: I, opcoes?: { timeout?: number 
   } catch (e) {
     throw new Error(traduzir(e));
   }
-}
-
-function traduzir(e: unknown) {
-  const code = String((e as { code?: string })?.code ?? '');
-  const msg = String((e as Error)?.message ?? e);
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'Sem internet agora. Tente de novo quando a conexão voltar.';
-  // "internal" sem detalhe, "not-found" ou "unavailable": o servidor não
-  // respondeu (functions ainda não publicadas, fora do ar ou sem conexão).
-  const semDetalhe = /^internal/i.test(msg) || msg === code.replace('functions/', '');
-  if (code === 'functions/not-found' || code === 'functions/unavailable' || (code === 'functions/internal' && semDetalhe)) {
-    return 'O servidor do Sinew não respondeu. Coach, cardápio, relógio e exportar/apagar conta precisam das Cloud Functions publicadas (plano Blaze).';
-  }
-  if (code === 'functions/deadline-exceeded') return 'Demorou demais para responder. Tente de novo.';
-  if (code === 'functions/unauthenticated') return 'Sua sessão expirou. Saia e entre de novo.';
-  return msg;
 }
 
 export interface CoachReply {
