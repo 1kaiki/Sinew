@@ -42,6 +42,18 @@ export function setWeightFor(set: Pick<SessionSet, 'exerciseId' | 'grupo'>, grup
   return ex?.secundarios?.includes(grupo) ? INDIRECT_SET_WEIGHT : 0;
 }
 
+/**
+ * REGRA DO APP: de quanto em quanto a carga sobe nos botões de + e −.
+ * Halter, barra, anilha e kettlebell vão de 1 em 1 kg (12, 13, 14), porque
+ * academias têm halteres de quilo em quilo e anilhas de 1 kg. Máquina e polia
+ * vão de 2,5 kg, o menor salto comum das placas. Exercício próprio ou
+ * desconhecido vai de 1 em 1 kg, que sempre dá para ajustar.
+ */
+export function passoCarga(exerciseId: string) {
+  const eq = findExercise(exerciseId)?.equipamento;
+  return eq === 'maquina' || eq === 'polia' ? 2.5 : 1;
+}
+
 /** Carga total da série: se foi anotada por lado, vale o dobro. */
 export function cargaTotal(s: { cargaKg: number; porLado?: boolean }) {
   return s.porLado ? s.cargaKg * 2 : s.cargaKg;
@@ -183,8 +195,9 @@ export function nextRoutineId(routineIds: string[], sessions: Session[]) {
 /**
  * Sugestão de progressão de carga (acsm2009-progressao): se as séries
  * válidas da última vez passaram 2+ repetições do alvo, sugerir aumentar.
- * O incremento de 2,5 kg é o menor salto comum em academias (REGRA DO APP),
- * o que para cargas acima de 25 kg fica dentro dos 2–10% do ACSM.
+ * O incremento é o menor salto do equipamento (passoCarga, REGRA DO APP):
+ * 1 kg em halter e barra, 2,5 kg em máquina e polia. Com 1 kg o salto fica
+ * dentro dos 2–10% do ACSM a partir de 10 kg; com 2,5 kg, a partir de 25 kg.
  */
 export function suggestLoadIncrease(ex: RoutineExercise, sessions: Session[]) {
   const ultima = [...sessions]
@@ -197,5 +210,5 @@ export function suggestLoadIncrease(ex: RoutineExercise, sessions: Session[]) {
   const meta = (k: number) => metas[Math.min(k, metas.length - 1)]?.reps ?? ex.repsAlvo;
   if (validas.length === 0 || !validas.every((x, k) => x.reps >= meta(k) + 2)) return null;
   const carga = Math.max(...validas.map((x) => x.cargaKg));
-  return { de: carga, para: carga + 2.5, fonte: 'acsm2009-progressao' };
+  return { de: carga, para: +(carga + passoCarga(ex.exerciseId)).toFixed(2), fonte: 'acsm2009-progressao' };
 }

@@ -118,3 +118,40 @@ describe('carga e reps de cada série', () => {
     expect(suggestLoadIncrease(e, s([14, 9, 8]))).toBeNull();
   });
 });
+
+import { adicionarSerie, removerSerie } from '@/lib/routines';
+import { passoCarga } from '@/lib/stats';
+
+describe('adicionar e tirar série no editor', () => {
+  const base = mudarMeta(ex('supino-reto-halter', 20), 3, { cargaKg: 24, reps: 8 });
+
+  it('adiciona válida igual à última e aquecimento antes das válidas', () => {
+    const mais = adicionarSerie(base, 'valida');
+    expect(mais.seriesValidas).toBe(4);
+    expect(seriesAlvo(mais).at(-1)).toEqual({ tipo: 'valida', cargaKg: 24, reps: 8 });
+    const aq = adicionarSerie(base, 'prep');
+    expect(aq.seriesPrep).toBe(2);
+    expect(seriesAlvo(aq).map((m) => m.tipo)).toEqual(['prep', 'prep', 'valida', 'valida', 'valida']);
+  });
+
+  it('tira a série escolhida e mantém as outras', () => {
+    const menos = removerSerie(base, 1); // 1ª válida
+    expect(menos.seriesValidas).toBe(2);
+    expect(seriesAlvo(menos).map((m) => m.cargaKg)).toEqual([20, 20, 24]);
+    expect(removerSerie(base, 0).seriesPrep).toBe(0);
+  });
+
+  it('nunca fica sem válida', () => {
+    let e = base;
+    for (let k = 0; k < 5; k++) e = removerSerie(e, seriesAlvo(e).length - 1);
+    expect(e.seriesValidas).toBe(1);
+  });
+
+  it('halter e barra de 1 em 1 kg; máquina e polia de 2,5', () => {
+    expect(passoCarga('supino-reto-halter')).toBe(1);
+    expect(passoCarga('supino-reto-barra')).toBe(1);
+    expect(passoCarga('cadeira-extensora')).toBe(2.5);
+    expect(passoCarga('crossover')).toBe(2.5);
+    expect(passoCarga('meu-exercicio-proprio')).toBe(1);
+  });
+});

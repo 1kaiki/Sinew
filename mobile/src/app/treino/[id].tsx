@@ -12,8 +12,8 @@ import { useAuth } from '@/lib/auth';
 import { routineParts } from '@/lib/body';
 import { deleteCustomExercise, deleteRoutine, saveCustomExercise, saveRoutine, useCustomExercises, useRoutines } from '@/lib/db';
 import { formatDuration, formatKg, slug } from '@/lib/format';
-import { aplicarPadrao, comMetas, copiaDeTreino, exercicioNovo, mesmoPadrao, mudarMeta, mudarSeries, padraoEmOutroTreino, resumoMetas } from '@/lib/routines';
-import { seriesAlvo } from '@/lib/stats';
+import { adicionarSerie, aplicarPadrao, comMetas, copiaDeTreino, exercicioNovo, MAX_SERIES, mesmoPadrao, mudarMeta, mudarSeries, padraoEmOutroTreino, removerSerie, resumoMetas } from '@/lib/routines';
+import { passoCarga, seriesAlvo } from '@/lib/stats';
 import type { Exercise, MuscleGroup, Routine, RoutineExercise } from '@/lib/types';
 import { body, c, radius, space, type } from '@/theme/tokens';
 
@@ -51,46 +51,93 @@ function PadraoOutroTreino({ ex, outro, onUsar }: { ex: RoutineExercise; outro?:
   );
 }
 
+/** Linha de texto tocável com "+" (adicionar série). */
+function Adicionar({ texto, onPress }: { texto: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.xs,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderStyle: 'dashed',
+        borderColor: c.border,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Ionicons name="add" size={18} color={c.accent} />
+      <T variant="small" accent style={{ fontWeight: '600' }}>{texto}</T>
+    </Pressable>
+  );
+}
+
 /**
  * Carga e repetições de cada série, uma linha por série: o aquecimento costuma
- * ser mais leve e as válidas podem subir de carga (pirâmide) ou cair.
+ * ser mais leve e as válidas podem subir de carga (pirâmide) ou cair. Cada
+ * série pode ser tirada, e "Adicionar" põe outra igual à última do tipo.
  */
 function MetasDasSeries({ ex, onChange }: { ex: RoutineExercise; onChange: (ex: RoutineExercise) => void }) {
   const metas = seriesAlvo(ex);
   const primeiraValida = metas.findIndex((m) => m.tipo === 'valida');
-  const variam = metas.some((m, k) => m.tipo === 'valida' && (m.cargaKg !== metas[primeiraValida].cargaKg || m.reps !== metas[primeiraValida].reps));
+  const nValidas = metas.filter((m) => m.tipo === 'valida').length;
+  const variam = metas.some((m) => m.tipo === 'valida' && (m.cargaKg !== metas[primeiraValida].cargaKg || m.reps !== metas[primeiraValida].reps));
+  const passo = passoCarga(ex.exerciseId);
+  const kg = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','));
   let nPrep = 0;
   let nValida = 0;
+
+  const linha = (m: (typeof metas)[number], k: number) => {
+    const n = m.tipo === 'prep' ? ++nPrep : ++nValida;
+    const podeTirar = m.tipo === 'prep' || nValidas > 1;
+    const nome = m.tipo === 'prep' ? `Aquecimento ${n}` : `Válida ${n}`;
+    return (
+      <View key={k} style={{ gap: 2 }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T variant="small" style={{ fontWeight: '700', color: m.tipo === 'prep' ? c.textMuted : c.accent }}>{nome}</T>
+          {podeTirar ? (
+            <View style={{ marginVertical: -10, marginRight: -10 }}>
+              <IconeBotao icon="trash-outline" label={`Tirar ${nome.toLowerCase()}`} tamanho={18} onPress={() => onChange(removerSerie(ex, k))} />
+            </View>
+          ) : null}
+        </Row>
+        <Row style={{ alignItems: 'flex-start' }}>
+          <View style={{ flex: 1 }}>
+            <Stepper
+              value={kg(m.cargaKg)}
+              label={ex.cargaPorLado ? 'kg por lado' : 'kg'}
+              onMinus={() => onChange(mudarMeta(ex, k, { cargaKg: menos(m.cargaKg, passo) }))}
+              onPlus={() => onChange(mudarMeta(ex, k, { cargaKg: mais(m.cargaKg, passo) }))}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Stepper
+              value={String(m.reps)}
+              label={m.reps === 1 ? 'rep' : 'reps'}
+              onMinus={() => onChange(mudarMeta(ex, k, { reps: menos(m.reps, 1, 1) }))}
+              onPlus={() => onChange(mudarMeta(ex, k, { reps: mais(m.reps, 1) }))}
+            />
+          </View>
+        </Row>
+      </View>
+    );
+  };
+
+  const prep = metas.map((m, k) => ({ m, k })).filter((x) => x.m.tipo === 'prep');
+  const validas = metas.map((m, k) => ({ m, k })).filter((x) => x.m.tipo === 'valida');
+
   return (
     <View style={{ gap: space.md }}>
       <T variant="field" muted>{ex.cargaPorLado ? 'Carga de cada lado e repetições de cada série' : 'Carga e repetições de cada série'}</T>
-      {metas.map((m, k) => {
-        const n = m.tipo === 'prep' ? ++nPrep : ++nValida;
-        return (
-          <View key={k} style={{ gap: space.xs }}>
-            <T variant="small" style={{ fontWeight: '700', color: m.tipo === 'prep' ? c.textMuted : c.accent }}>
-              {m.tipo === 'prep' ? `Aquecimento ${n}` : `Válida ${n}`}
-            </T>
-            <Row style={{ alignItems: 'flex-start' }}>
-              <View style={{ flex: 1 }}>
-                <Stepper
-                  value={formatKg(m.cargaKg)}
-                  onMinus={() => onChange(mudarMeta(ex, k, { cargaKg: menos(m.cargaKg, 2.5) }))}
-                  onPlus={() => onChange(mudarMeta(ex, k, { cargaKg: mais(m.cargaKg, 2.5) }))}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Stepper
-                  value={`${m.reps} reps`}
-                  onMinus={() => onChange(mudarMeta(ex, k, { reps: menos(m.reps, 1, 1) }))}
-                  onPlus={() => onChange(mudarMeta(ex, k, { reps: mais(m.reps, 1) }))}
-                />
-              </View>
-            </Row>
-          </View>
-        );
-      })}
-      {primeiraValida >= 0 && ex.seriesValidas > 1 && variam ? (
+      {prep.map((x) => linha(x.m, x.k))}
+      {prep.length < MAX_SERIES ? <Adicionar texto="Adicionar aquecimento" onPress={() => onChange(adicionarSerie(ex, 'prep'))} /> : null}
+      {validas.map((x) => linha(x.m, x.k))}
+      {validas.length < MAX_SERIES ? <Adicionar texto="Adicionar válida" onPress={() => onChange(adicionarSerie(ex, 'valida'))} /> : null}
+      {primeiraValida >= 0 && nValidas > 1 && variam ? (
         <Pressable
           accessibilityRole="button"
           onPress={() => onChange(comMetas(ex, metas.map((m) => (m.tipo === 'valida' ? { ...metas[primeiraValida] } : m))))}
@@ -232,10 +279,10 @@ export default function EditRoutine() {
             <PadraoOutroTreino ex={e} outro={padraoEmOutroTreino(routines, routine.id, e.exerciseId)} onUsar={(m) => update(i, aplicarPadrao(e, m))} />
             <Row style={{ alignItems: 'flex-start' }}>
               <Campo label="Aquecimento">
-                <Stepper value={String(e.seriesPrep)} onMinus={() => update(i, mudarSeries(e, menos(e.seriesPrep, 1), e.seriesValidas))} onPlus={() => update(i, mudarSeries(e, mais(e.seriesPrep, 1), e.seriesValidas))} />
+                <Stepper value={String(e.seriesPrep)} onMinus={() => update(i, mudarSeries(e, menos(e.seriesPrep, 1), e.seriesValidas))} onPlus={() => update(i, mudarSeries(e, Math.min(MAX_SERIES, mais(e.seriesPrep, 1)), e.seriesValidas))} />
               </Campo>
               <Campo label="Válidas">
-                <Stepper value={String(e.seriesValidas)} onMinus={() => update(i, mudarSeries(e, e.seriesPrep, menos(e.seriesValidas, 1, 1)))} onPlus={() => update(i, mudarSeries(e, e.seriesPrep, mais(e.seriesValidas, 1)))} />
+                <Stepper value={String(e.seriesValidas)} onMinus={() => update(i, mudarSeries(e, e.seriesPrep, menos(e.seriesValidas, 1, 1)))} onPlus={() => update(i, mudarSeries(e, e.seriesPrep, Math.min(MAX_SERIES, mais(e.seriesValidas, 1))))} />
               </Campo>
             </Row>
             <Segmented

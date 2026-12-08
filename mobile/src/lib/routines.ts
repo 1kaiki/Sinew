@@ -95,6 +95,34 @@ export function mudarSeries(ex: RoutineExercise, seriesPrep: number, seriesValid
   return comMetas(ex, [...completa(prep, seriesPrep, 'prep', base), ...completa(validas, seriesValidas, 'valida', base)]);
 }
 
+/** Máximo de séries de cada tipo num exercício (REGRA DO APP: limite da tela, não recomendação). */
+export const MAX_SERIES = 10;
+
+/**
+ * Tira uma série (posição na ordem de seriesAlvo). As outras mantêm carga e
+ * reps. Sempre sobra pelo menos 1 válida; aquecimento pode ficar em 0.
+ */
+export function removerSerie(ex: RoutineExercise, posicao: number): RoutineExercise {
+  const metas = seriesAlvo(ex);
+  const alvo = metas[posicao];
+  if (!alvo) return ex;
+  if (alvo.tipo === 'valida' && metas.filter((m) => m.tipo === 'valida').length <= 1) return ex;
+  return comMetas(ex, metas.filter((_, k) => k !== posicao));
+}
+
+/**
+ * Põe mais uma série do tipo no fim das do mesmo tipo, com a carga e as reps
+ * da última desse tipo (aquecimento novo sem nenhum antes copia a 1ª válida).
+ */
+export function adicionarSerie(ex: RoutineExercise, tipo: SetType): RoutineExercise {
+  const metas = seriesAlvo(ex);
+  const mesmas = metas.filter((m) => m.tipo === tipo);
+  if (mesmas.length >= MAX_SERIES) return ex;
+  const validas = metas.filter((m) => m.tipo === 'valida');
+  const base = mesmas[mesmas.length - 1] ?? validas[0] ?? { cargaKg: ex.cargaAlvoKg, reps: ex.repsAlvo };
+  return comMetas(ex, [...metas, { tipo, cargaKg: base.cargaKg, reps: base.reps }]);
+}
+
 /** Muda a meta de uma série (posição na ordem de seriesAlvo). */
 export function mudarMeta(ex: RoutineExercise, posicao: number, patch: Partial<SerieAlvo>): RoutineExercise {
   return comMetas(ex, seriesAlvo(ex).map((m, k) => (k === posicao ? { ...m, ...patch } : m)));

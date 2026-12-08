@@ -16,7 +16,7 @@ import { routineParts } from '@/lib/body';
 import { saveSession, useRoutines, useSessions } from '@/lib/db';
 import { formatCarga, formatDuration, formatKg, formatVolume } from '@/lib/format';
 import { clearPending, loadPending, savePending } from '@/lib/pending';
-import { cargaTotal, estimate1RM, MAX_REPS_FOR_1RM } from '@/lib/stats';
+import { cargaTotal, estimate1RM, MAX_REPS_FOR_1RM, passoCarga } from '@/lib/stats';
 import type { Session, SessionSet } from '@/lib/types';
 import { plan, type Planned } from '@/lib/workout';
 import { ultimaVez } from '@/lib/routines';
@@ -570,7 +570,7 @@ export default function Treinar() {
                       : 'Já veio com a meta. Mude só se foi diferente.'}
                 </T>
               </View>
-              <Stepper dark size="lg" value={formatKg(carga)} label={passo.ex.cargaPorLado ? 'carga de cada lado' : 'carga'} onMinus={() => setCarga(Math.max(0, +(carga - 2.5).toFixed(2)))} onPlus={() => setCarga(+(carga + 2.5).toFixed(2))} />
+              <Stepper dark size="lg" value={formatKg(carga)} label={passo.ex.cargaPorLado ? 'carga de cada lado' : 'carga'} onMinus={() => setCarga(Math.max(0, +(carga - passoCarga(passo.ex.exerciseId)).toFixed(2)))} onPlus={() => setCarga(+(carga + passoCarga(passo.ex.exerciseId)).toFixed(2))} />
               <Stepper dark size="lg" value={String(reps)} label="repetições" onMinus={() => setReps(Math.max(0, reps - 1))} onPlus={() => setReps(reps + 1)} />
               <T tone="stageMuted" center>{`Tempo da série: ${formatDuration((serieFim - serieInicio) / 1000)}`}</T>
             </View>

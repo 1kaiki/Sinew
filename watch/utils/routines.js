@@ -18,7 +18,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 9,
-        "repsAlvo": 11
+        "repsAlvo": 11,
+        "passoKg": 1
       },
       {
         "exerciseId": "rosca-alternada-halter",
@@ -29,7 +30,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 12,
-        "repsAlvo": 9
+        "repsAlvo": 9,
+        "passoKg": 1
       },
       {
         "exerciseId": "triceps-triangulo-polia",
@@ -40,7 +42,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 50,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "rosca-direta-polia",
@@ -51,7 +54,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 45,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "triceps-paralela-maquina",
@@ -62,7 +66,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 60,
-        "repsAlvo": 12
+        "repsAlvo": 12,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "desenvolvimento-maquina",
@@ -73,7 +78,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 40,
-        "repsAlvo": 10
+        "repsAlvo": 10,
+        "passoKg": 2.5
       }
     ]
   },
@@ -92,7 +98,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 70,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "puxada-alta-aberta",
@@ -103,7 +110,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 50,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "supino-inclinado-maquina",
@@ -114,7 +122,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 27.5,
-        "repsAlvo": 6
+        "repsAlvo": 6,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "remada-baixa-aberta",
@@ -125,7 +134,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 50,
-        "repsAlvo": 10
+        "repsAlvo": 10,
+        "passoKg": 2.5
       }
     ]
   },
@@ -144,7 +154,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 80,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "cadeira-flexora",
@@ -155,7 +166,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 50,
-        "repsAlvo": 10
+        "repsAlvo": 10,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "adutora",
@@ -166,7 +178,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 80,
-        "repsAlvo": 6
+        "repsAlvo": 6,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "panturrilha-sentado",
@@ -177,7 +190,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 30,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "agachamento-maquina",
@@ -188,7 +202,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 70,
-        "repsAlvo": 12
+        "repsAlvo": 12,
+        "passoKg": 2.5
       }
     ]
   },
@@ -207,7 +222,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 25,
-        "repsAlvo": 6
+        "repsAlvo": 6,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "crucifixo-maquina",
@@ -218,7 +234,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 70,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "remada-maquina",
@@ -229,7 +246,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 50,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "supino-reto-maquina",
@@ -241,7 +259,8 @@ export const SEED_ROUTINES = [
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 0,
         "repsAlvo": 8,
-        "nota": "Definir a carga"
+        "nota": "Definir a carga",
+        "passoKg": 2.5
       },
       {
         "exerciseId": "desenvolvimento-maquina",
@@ -252,7 +271,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 40,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "rosca-alternada-halter",
@@ -263,7 +283,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 12,
-        "repsAlvo": 9
+        "repsAlvo": 9,
+        "passoKg": 1
       },
       {
         "exerciseId": "triceps-triangulo-polia",
@@ -274,7 +295,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 50,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "elevacao-lateral-halter",
@@ -285,7 +307,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 9,
-        "repsAlvo": 11
+        "repsAlvo": 11,
+        "passoKg": 1
       }
     ]
   },
@@ -304,7 +327,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 80,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "cadeira-flexora",
@@ -315,7 +339,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 50,
-        "repsAlvo": 8
+        "repsAlvo": 8,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "stiff",
@@ -327,7 +352,8 @@ export const SEED_ROUTINES = [
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 0,
         "repsAlvo": 10,
-        "nota": "Confirmar o exercício de posterior e a carga"
+        "nota": "Confirmar o exercício de posterior e a carga",
+        "passoKg": 1
       },
       {
         "exerciseId": "agachamento-maquina",
@@ -338,7 +364,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 70,
-        "repsAlvo": 12
+        "repsAlvo": 12,
+        "passoKg": 2.5
       },
       {
         "exerciseId": "panturrilha-leg-45",
@@ -349,7 +376,8 @@ export const SEED_ROUTINES = [
         "descansoPrepSeg": 60,
         "descansoValidaSeg": 120,
         "cargaAlvoKg": 60,
-        "repsAlvo": 6
+        "repsAlvo": 6,
+        "passoKg": 2.5
       }
     ]
   }

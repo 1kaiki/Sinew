@@ -63,6 +63,8 @@ export function buildPlan(routine) {
         descansoSeg: m.tipo === 'prep' ? ex.descansoPrepSeg : ex.descansoValidaSeg,
         cargaKg: m.cargaKg,
         reps: m.reps,
+        // De quanto em quanto a carga muda (vem do servidor; 1 kg se faltar).
+        passoKg: ex.passoKg || 1,
       })
     })
   })

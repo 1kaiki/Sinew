@@ -102,7 +102,7 @@ Page(
           text: '+', text_size: px(36), color: COLOR.text, click_func: onPlus,
         }),
       })
-      ui.carga = stepper(162, () => this.adjust('carga', -2.5), () => this.adjust('carga', 2.5))
+      ui.carga = stepper(162, () => this.adjust('carga', -this.passoKg()), () => this.adjust('carga', this.passoKg()))
       ui.reps = stepper(236, () => this.adjust('reps', -1), () => this.adjust('reps', 1))
 
       ui.hr = w(widget.TEXT, {
@@ -134,6 +134,11 @@ Page(
     // ---------- estado ----------
     step() {
       return this.plan[this.s.i]
+    },
+    /** De quanto em quanto a carga muda: 1 kg em halter e barra, 2,5 kg em máquina e polia. */
+    passoKg() {
+      const st = this.step()
+      return (st && st.passoKg) || 1
     },
     exercise() {
       const st = this.step()

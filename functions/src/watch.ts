@@ -5,6 +5,7 @@ import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import type { Request } from 'firebase-functions/v2/https';
 
 import type { Routine, Session, SessionSet } from './types';
+import { passoCarga } from './stats';
 
 // Ponte com o relógio. O relógio não tem login: o usuário gera um código no
 // app, digita no app Zepp, e o Side Service troca o código por um token de
@@ -117,7 +118,11 @@ export const watchRoutines = onRequest(async (req, res) => {
     return;
   }
   const snap = await getFirestore().collection('users').doc(uid).collection('routines').orderBy('ordem').get();
-  const routines = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Routine);
+  // passoKg: de quanto em quanto a carga muda nos botões do relógio (passoCarga).
+  const routines = snap.docs.map((d) => {
+    const r = { id: d.id, ...d.data() } as Routine;
+    return { ...r, exercicios: (r.exercicios ?? []).map((e) => ({ ...e, passoKg: passoCarga(e.exerciseId) })) };
+  });
   res.json({ routines });
 });
 
