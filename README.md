@@ -1,7 +1,7 @@
 # Sinew
 
 [![CI](https://github.com/1kaiki/Sinew/actions/workflows/ci.yml/badge.svg)](https://github.com/1kaiki/Sinew/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/demo-live-2F5BFF)](https://1kaiki.github.io/Sinew/)
+[![Demo](https://github.com/1kaiki/Sinew/actions/workflows/demo.yml/badge.svg)](https://1kaiki.github.io/Sinew/)
 
 [Versão em português](README.pt-BR.md)
 
