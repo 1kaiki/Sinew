@@ -120,6 +120,21 @@ export function waterGoal(plan: Pick<DietPlan, 'sexo' | 'atividade' | 'pesoKg' |
   return { ml: base + treino, base, atividade: base - de50(referencia), treino, escolhida: false };
 }
 
+// ---------- diário ----------
+
+/** Refeição dos itens que não eram de nenhuma refeição ("comi a mais"). */
+export const EXTRA = -1;
+
+/**
+ * Itens que contam como comidos no dia: os das refeições marcadas e os
+ * extras. Dia anotado antes das refeições marcáveis (sem concluidas) conta tudo.
+ */
+export function itensComidos<I extends { refeicao: number }>(dia: { itens: I[]; concluidas?: number[] }) {
+  if (!dia.concluidas) return dia.itens;
+  const feitas = new Set(dia.concluidas);
+  return dia.itens.filter((i) => i.refeicao === EXTRA || feitas.has(i.refeicao));
+}
+
 export function basalKcal(i: Pick<DietInput, 'sexo' | 'pesoKg' | 'alturaCm' | 'idade'>) {
   const base = 10 * i.pesoKg + 6.25 * i.alturaCm - 5 * i.idade;
   return Math.round(i.sexo === 'masculino' ? base + 5 : base - 161);

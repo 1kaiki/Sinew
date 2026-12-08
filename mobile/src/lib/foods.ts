@@ -1,5 +1,5 @@
 import { findFood, FOODS, type Food } from '@/data/taco';
-import { foodMacros } from './diet';
+import { foodMacros, itensComidos } from './diet';
 import type { CardapioItem, FoodLogItem, Macros } from './types';
 
 // Contas de alimentos no celular, sempre com os valores da TACO (taco2011).
@@ -43,11 +43,11 @@ export function diaId(d = new Date()) {
  * Dia com menos da metade da meta é ignorado: provavelmente o registro ficou
  * incompleto (REGRA DO APP).
  */
-export function mediaConsumo(dias: { id: string; itens: FoodLogItem[] }[], metaKcal: number, hoje = new Date()) {
+export function mediaConsumo(dias: { id: string; itens: FoodLogItem[]; concluidas?: number[] }[], metaKcal: number, hoje = new Date()) {
   const limite = diaId(new Date(hoje.getTime() - 14 * 86400000));
   const validos = dias
     .filter((d) => d.id >= limite && d.id < diaId(hoje))
-    .map((d) => sumMacros(d.itens).kcal)
+    .map((d) => sumMacros(itensComidos(d)).kcal)
     .filter((k) => k >= metaKcal * 0.5);
   if (validos.length === 0) return { mediaKcal: 0, dias: 0 };
   return { mediaKcal: Math.round(validos.reduce((a, k) => a + k, 0) / validos.length), dias: validos.length };

@@ -169,6 +169,8 @@ export interface DietPlan extends DietInput {
   /** Ids da base de evidências (data/evidence.ts) usados em cada número. */
   fontes: string[];
   cardapio?: Cardapio;
+  /** Refeição padrão de cada dia (índice = refeição): aparece todo dia e conta quando marcada como comida. */
+  padroes?: ItemPadrao[][];
   /** Meta de água escolhida pela pessoa (ml). Sem ela, vale a conta de waterGoal em diet.ts. */
   aguaMetaMl?: number;
   /** Histórico dos ajustes semanais aprovados. */
@@ -183,7 +185,7 @@ export interface FoodLogItem extends Macros {
   gramas: number;
   /** Como a pessoa anotou, quando foi por medida caseira (ex.: "2 unidades"). */
   porcao?: string;
-  /** Índice da refeição no dia (0 = primeira). */
+  /** Índice da refeição no dia (0 = primeira). -1 = "comi a mais" (fora das refeições). */
   refeicao: number;
 }
 
@@ -193,6 +195,11 @@ export interface FoodLogDay {
   itens: FoodLogItem[];
   /** Água bebida no dia, um número por registro (ml), na ordem em que foi anotada. */
   agua?: number[];
+  /**
+   * Refeições marcadas como comidas (índices). Só os itens delas e os extras
+   * (refeicao -1) contam no dia. Dia sem o campo (anotado antes) conta tudo.
+   */
+  concluidas?: number[];
 }
 
 export interface Macros {
@@ -203,6 +210,9 @@ export interface Macros {
 }
 
 /** Item do cardápio. Os valores vêm da TACO, calculados pelo backend. */
+/** Item de uma refeição padrão: igual ao do diário, sem a refeição. */
+export type ItemPadrao = Omit<FoodLogItem, 'refeicao'>;
+
 export interface CardapioItem extends Macros {
   tacoId: number;
   nome: string;

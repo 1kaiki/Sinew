@@ -1,4 +1,4 @@
-import { waterGoal } from './diet';
+import { EXTRA, itensComidos, mealNames, waterGoal } from './diet';
 import type { BodyMetric, DietPlan, FoodLogDay } from './types';
 
 // Resumo da dieta para o contexto do coach: a meta calculada na tela de Dieta
@@ -12,6 +12,13 @@ export const DIAS_CONSUMO = 14;
 const MINIMO_DIA_REGISTRADO = 0.5;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Os nomes mais frequentes, do mais comum para o menos. */
+export function contar(nomes: string[]) {
+  const n = new Map<string, number>();
+  for (const x of nomes) n.set(x, (n.get(x) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([nome]) => nome);
+}
 
 /** Dia do diário (AAAA-MM-DD) no horário de Brasília, como o app grava. O servidor roda em UTC. */
 export function diaId(ts: number) {
@@ -33,11 +40,13 @@ export function resumoDieta(plan: DietPlan | undefined, dias: FoodLogDay[], pesa
   // Consumo: dias anteriores a hoje (hoje ainda está em andamento).
   const hoje = diaId(agora);
   const desde = diaId(agora - DIAS_CONSUMO * DIA);
-  const totais = dias
-    .filter((d) => d.id >= desde && d.id < hoje)
-    .map((d) => ({
-      kcal: d.itens.reduce((a, i) => a + (i.kcal || 0), 0),
-      prot: d.itens.reduce((a, i) => a + (i.proteinaG || 0), 0),
+  // Só conta o que foi marcado como comido e os extras (itensComidos).
+  const anteriores = dias.filter((d) => d.id >= desde && d.id < hoje);
+  const totais = anteriores
+    .map((d) => itensComidos(d))
+    .map((itens) => ({
+      kcal: itens.reduce((a, i) => a + (i.kcal || 0), 0),
+      prot: itens.reduce((a, i) => a + (i.proteinaG || 0), 0),
     }))
     .filter((t) => t.kcal >= plan.caloriasMeta * MINIMO_DIA_REGISTRADO);
   if (totais.length) {
@@ -50,6 +59,44 @@ export function resumoDieta(plan: DietPlan | undefined, dias: FoodLogDay[], pesa
     );
   } else {
     linhas.push(`Consumo: nenhum dia com registro completo nos últimos ${DIAS_CONSUMO} dias.`);
+  }
+
+  // Fora das refeições ("comi a mais"): quanto pesa no dia a dia.
+  const comExtra = anteriores.map((d) => d.itens.filter((i) => i.refeicao === EXTRA)).filter((xs) => xs.length);
+  if (comExtra.length) {
+    const kcalExtra = comExtra.map((xs) => xs.reduce((a, i) => a + (i.kcal || 0), 0));
+    const comuns = contar(comExtra.flat().map((i) => i.nome)).slice(0, 5);
+    linhas.push(
+      `Comi a mais (fora das refeições): em ${comExtra.length} de ${DIAS_CONSUMO} dias, média ${Math.round(kcalExtra.reduce((a, k) => a + k, 0) / comExtra.length)} kcal nesses dias. Mais frequentes: ${comuns.join(', ')}.`,
+    );
+  }
+
+  // Refeições padrão (o que aparece todo dia para marcar).
+  const nomes = mealNames(plan.refeicoesPorDia);
+  if (plan.padroes?.some((p) => p?.length)) {
+    linhas.push('Refeições padrão:');
+    nomes.forEach((nome, ri) => {
+      const p = plan.padroes?.[ri] ?? [];
+      if (p.length) linhas.push(`- ${nome}: ${p.map((i) => `${i.nome} ${i.porcao ?? `${i.gramas} g`}`).join('; ')} (${Math.round(p.reduce((a, i) => a + i.kcal, 0))} kcal, ${Math.round(p.reduce((a, i) => a + i.proteinaG, 0))} g proteína)`);
+    });
+  } else {
+    linhas.push('Refeições padrão: nenhuma salva.');
+  }
+
+  // Hoje até agora (o dia ainda está em andamento).
+  const doDia = dias.find((d) => d.id === hoje);
+  if (doDia) {
+    const comidos = itensComidos(doDia);
+    const kcalHoje = comidos.reduce((a, i) => a + (i.kcal || 0), 0);
+    const protHoje = comidos.reduce((a, i) => a + (i.proteinaG || 0), 0);
+    const marcadas = doDia.concluidas ?? [...new Set(doDia.itens.map((i) => i.refeicao).filter((r) => r !== EXTRA))];
+    const pendentes = nomes.filter((_, ri) => !marcadas.includes(ri));
+    const extrasHoje = doDia.itens.filter((i) => i.refeicao === EXTRA);
+    linhas.push(
+      `Hoje até agora: ${Math.round(kcalHoje)} de ${Math.round(plan.caloriasMeta)} kcal, ${Math.round(protHoje)} de ${Math.round(plan.proteinaG)} g de proteína. Refeições comidas: ${marcadas.map((r) => nomes[r]).filter(Boolean).join(', ') || 'nenhuma'}. Ainda não marcadas: ${pendentes.join(', ') || 'nenhuma'}.${extrasHoje.length ? ` Comi a mais: ${extrasHoje.map((i) => `${i.nome} (${Math.round(i.kcal)} kcal)`).join(', ')}.` : ''}${doDia.agua?.length ? ` Água: ${r1(doDia.agua.reduce((a, n) => a + n, 0) / 1000)} L.` : ''}`,
+    );
+  } else {
+    linhas.push('Hoje: nada anotado ainda.');
   }
 
   // Água: dias anteriores a hoje com algum registro (meta de beber pela efsa2010-agua).

@@ -18,11 +18,14 @@ import {
   MIN_DIET_AGE,
   MIN_TREND_DAYS,
   MIN_WEIGH_INS,
+  EXTRA,
+  itensComidos,
   PROTEIN_PER_MEAL_G_PER_KG,
   waterGoal,
   weeklyAdjustment,
 } from '@/lib/diet';
 import { acharAlimento } from '@/lib/alimentos';
+import { adicionar, comoPadrao, extras, igualAoPadrao, marcadas, marcar, refeicoesDoDia, remover, trocarRefeicao } from '@/lib/refeicoes';
 import { diaId, itemFrom, mediaConsumo, sumMacros, swapOptions } from '@/lib/foods';
 import type { ActivityLevel, CardapioItem, DietGoal, DietPlan, FoodLogItem, Sex } from '@/lib/types';
 import { c, radius, space } from '@/theme/tokens';
@@ -276,23 +279,72 @@ function Agua({ uid, dia, plan }: { uid: string; dia: string; plan: DietPlan }) 
 
 // ---------- Hoje ----------
 
+/** Um alimento de uma refeição ou dos extras, com o x de tirar (44 pt). */
+function LinhaItem({ it, apagado, onRemover }: { it: FoodLogItem; apagado?: boolean; onRemover: () => void }) {
+  return (
+    <Row style={{ gap: space.sm, minHeight: 36 }}>
+      <T style={{ flex: 1, color: apagado ? c.textMuted : c.text }} numberOfLines={1}>{it.nome}</T>
+      <T muted variant="small">{`${quantidade(it)}, ${fmt(it.kcal)} kcal`}</T>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Tirar ${it.nome}`} onPress={onRemover} style={{ width: 36, height: 36, marginRight: -8, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="close" size={18} color={c.textFaint} />
+      </Pressable>
+    </Row>
+  );
+}
+
+/** Botão "Comi" de cada refeição: vazio ou verde com check. */
+function BotaoComi({ feita, onPress, desativado }: { feita: boolean; onPress: () => void; desativado?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ checked: feita, disabled: desativado }}
+      accessibilityLabel={feita ? 'Desmarcar refeição' : 'Marcar refeição como comida'}
+      disabled={desativado}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        height: 44,
+        paddingHorizontal: space.md,
+        borderRadius: radius.pill,
+        backgroundColor: feita ? c.good : c.surfaceAlt,
+        opacity: desativado ? 0.4 : pressed ? 0.7 : 1,
+      })}
+    >
+      <Ionicons name={feita ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={feita ? '#fff' : c.textMuted} />
+      <T variant="small" style={{ fontWeight: '700', color: feita ? '#fff' : c.text }}>Comi</T>
+    </Pressable>
+  );
+}
+
 function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
-  const [dia, setDia] = useState(new Date());
-  const id = diaId(dia);
-  const itens = useFoodLog(uid, id);
+  const [data, setData] = useState(new Date());
+  const id = diaId(data);
+  const dia = useFoodLog(uid, id);
   const [picker, setPicker] = useState<number | null>(null);
   const nomes = mealNames(plan.refeicoesPorDia);
-  const total = sumMacros(itens);
+  const refeicoes = refeicoesDoDia(dia, plan.padroes, plan.refeicoesPorDia);
+  const doDiaExtra = extras(dia);
+  const comidos = itensComidos({ itens: dia.itens, concluidas: marcadas(dia) });
+  const total = sumMacros(comidos);
   const falta = plan.caloriasMeta - total.kcal;
+  // O que ainda está planejado (refeições não marcadas): mostra onde o dia vai fechar.
+  const planejado = sumMacros(refeicoes.filter((r) => !r.concluida).flatMap((r) => r.itens)).kcal;
   const hoje = id === diaId();
   const protMinRefeicao = Math.round(plan.pesoKg * PROTEIN_PER_MEAL_G_PER_KG);
 
-  const salvar = (novos: FoodLogItem[]) =>
-    saveFoodLog(uid, id, novos).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
+  const gravar = (novo: { itens: FoodLogItem[]; concluidas: number[] }) =>
+    saveFoodLog(uid, id, novo.itens, novo.concluidas).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
+  const salvarPadrao = (ri: number, itens: FoodLogItem[]) => {
+    const padroes = Array.from({ length: plan.refeicoesPorDia }, (_, k) => plan.padroes?.[k] ?? []);
+    padroes[ri] = comoPadrao(itens);
+    saveDietPlan(uid, { ...plan, padroes, atualizadoEm: Date.now() }).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
+  };
   const mudarDia = (d: number) => {
-    const n = new Date(dia);
+    const n = new Date(data);
     n.setDate(n.getDate() + d);
-    if (n.getTime() <= Date.now()) setDia(n);
+    if (n.getTime() <= Date.now()) setData(n);
   };
 
   return (
@@ -301,7 +353,7 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
         <Pressable accessibilityRole="button" accessibilityLabel="Dia anterior" onPress={() => mudarDia(-1)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 }}>
           <Ionicons name="chevron-back" size={24} color={c.textMuted} />
         </Pressable>
-        <T variant="heading">{hoje ? 'Hoje' : `${dia.getDate()} ${MESES[dia.getMonth()]}`}</T>
+        <T variant="heading">{hoje ? 'Hoje' : `${data.getDate()} ${MESES[data.getMonth()]}`}</T>
         <Pressable accessibilityRole="button" accessibilityLabel="Próximo dia" onPress={() => mudarDia(1)} disabled={hoje} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}>
           <Ionicons name="chevron-forward" size={24} color={hoje ? c.border : c.textMuted} />
         </Pressable>
@@ -314,7 +366,7 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
             <T variant="small" tone="stageMuted">{falta >= 0 ? 'kcal faltam' : 'kcal a mais'}</T>
           </Anel>
           <View style={{ flex: 1, gap: 4 }}>
-            <T tone="stageMuted">{`${fmt(total.kcal)} de ${fmt(plan.caloriasMeta)} kcal`}</T>
+            <T tone="stageMuted">{`Comeu ${fmt(total.kcal)} de ${fmt(plan.caloriasMeta)} kcal`}</T>
             <T variant="big" tone="stage" style={{ fontSize: 30 }}>{`${fmt(total.proteinaG)} g`}</T>
             <T variant="small" tone="stageMuted">{`de ${plan.proteinaG} g de proteína`}</T>
           </View>
@@ -324,40 +376,55 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
           <Barra label="Carbo" valor={total.carboG} meta={plan.carboG} cor={COR.carbo} />
           <Barra label="Gordura" valor={total.gorduraG} meta={plan.gorduraG} cor={COR.gordura} />
         </Row>
+        {planejado > 0 ? (
+          <T variant="small" tone="stageMuted">
+            {`Com o que falta das refeições (${fmt(planejado)} kcal), o dia fecha em ${fmt(total.kcal + planejado)} kcal.`}
+          </T>
+        ) : null}
       </Stage>
 
       <Agua uid={uid} dia={id} plan={plan} />
 
-      {nomes.map((nome, ri) => {
-        const daRefeicao = itens.filter((i) => i.refeicao === ri);
-        const m = sumMacros(daRefeicao);
-        const doCardapio = plan.cardapio?.refeicoes[ri];
+      {refeicoes.map((r) => {
+        const nome = nomes[r.indice];
+        const m = sumMacros(r.itens);
+        const doCardapio = plan.cardapio?.refeicoes[r.indice];
         const bateu = m.proteinaG >= protMinRefeicao;
+        const padrao = plan.padroes?.[r.indice];
+        const podeSalvarPadrao = !r.doPadrao && r.itens.length > 0 && !igualAoPadrao(r.itens, padrao);
         return (
-          <Card key={nome} style={{ gap: space.sm }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T variant="heading" style={{ fontSize: 18 }}>{nome}</T>
-              <T muted>{`${fmt(m.kcal)} kcal`}</T>
-            </Row>
-            <Row style={{ gap: space.sm }}>
-              <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
-                <View style={{ width: `${Math.min(1, m.proteinaG / plan.proteinaPorRefeicaoG) * 100}%`, height: 6, backgroundColor: bateu ? c.good : c.accent }} />
+          <Card key={nome} style={{ gap: space.sm, borderColor: r.concluida ? c.good : c.border, borderWidth: r.concluida ? 1.5 : 1 }}>
+            <Row style={{ justifyContent: 'space-between', gap: space.sm }}>
+              <View style={{ flex: 1 }}>
+                <T variant="heading" style={{ fontSize: 18 }}>{nome}</T>
+                <T muted variant="small">
+                  {r.itens.length === 0 ? 'Nada anotado' : `${fmt(m.kcal)} kcal${r.doPadrao ? ', seu padrão' : ''}`}
+                </T>
               </View>
-              <T variant="small" style={{ color: bateu ? c.good : c.textMuted, fontWeight: '600' }}>{`${fmt(m.proteinaG)}/${plan.proteinaPorRefeicaoG} g proteína`}</T>
+              <BotaoComi feita={r.concluida} desativado={!r.concluida && r.itens.length === 0} onPress={() => gravar(marcar(dia, plan.padroes, r.indice, !r.concluida))} />
             </Row>
-            {daRefeicao.map((it) => (
-              <Row key={`${it.tacoId}-${itens.indexOf(it)}`} style={{ gap: space.sm }}>
-                <T style={{ flex: 1 }} numberOfLines={1}>{it.nome}</T>
-                <T muted variant="small">{`${quantidade(it)}, ${fmt(it.kcal)} kcal`}</T>
-                <Ionicons name="close" size={18} color={c.textFaint} accessibilityLabel="Remover" onPress={() => salvar(itens.filter((x) => x !== it))} />
+            {r.itens.length ? (
+              <Row style={{ gap: space.sm }}>
+                <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
+                  <View style={{ width: `${Math.min(1, m.proteinaG / plan.proteinaPorRefeicaoG) * 100}%`, height: 6, backgroundColor: bateu ? c.good : c.accent }} />
+                </View>
+                <T variant="small" style={{ color: bateu ? c.good : c.textMuted, fontWeight: '600' }}>{`${fmt(m.proteinaG)}/${plan.proteinaPorRefeicaoG} g proteína`}</T>
               </Row>
+            ) : null}
+            {r.itens.map((it, k) => (
+              <LinhaItem key={`${it.tacoId}-${k}`} it={it} apagado={!r.concluida} onRemover={() => gravar(remover(dia, plan.padroes, r.indice, k))} />
             ))}
-            <Row style={{ gap: space.lg, marginTop: 2 }}>
-              <Pressable accessibilityRole="button" onPress={() => setPicker(ri)}>
+            <Row style={{ gap: space.lg, flexWrap: 'wrap' }}>
+              <Pressable accessibilityRole="button" onPress={() => setPicker(r.indice)} style={{ minHeight: 44, justifyContent: 'center' }}>
                 <T variant="heading" accent>+ Alimento</T>
               </Pressable>
-              {doCardapio && daRefeicao.length === 0 ? (
-                <Pressable accessibilityRole="button" onPress={() => salvar([...itens, ...doCardapio.itens.map((x) => ({ ...x, refeicao: ri }))])}>
+              {podeSalvarPadrao ? (
+                <Pressable accessibilityRole="button" onPress={() => salvarPadrao(r.indice, r.itens)} style={{ minHeight: 44, justifyContent: 'center' }}>
+                  <T variant="heading" muted>{padrao?.length ? 'Atualizar padrão' : 'Salvar como padrão'}</T>
+                </Pressable>
+              ) : null}
+              {doCardapio && r.itens.length === 0 ? (
+                <Pressable accessibilityRole="button" onPress={() => gravar(marcar(trocarRefeicao(dia, r.indice, doCardapio.itens), undefined, r.indice, true))} style={{ minHeight: 44, justifyContent: 'center' }}>
                   <T variant="heading" muted>Comi o do cardápio</T>
                 </Pressable>
               ) : null}
@@ -365,17 +432,36 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
           </Card>
         );
       })}
+
+      {/* Comi a mais: fora das refeições, só deste dia */}
+      <Card style={{ gap: space.sm }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <T variant="heading" style={{ fontSize: 18 }}>Comi a mais</T>
+            <T muted variant="small">{doDiaExtra.length ? `${fmt(sumMacros(doDiaExtra).kcal)} kcal fora das refeições` : 'O que você comeu fora das refeições. Vale só para este dia.'}</T>
+          </View>
+          <Ionicons name="ice-cream-outline" size={22} color={c.textMuted} />
+        </Row>
+        {doDiaExtra.map((it, k) => (
+          <LinhaItem key={`${it.tacoId}-${k}`} it={it} onRemover={() => gravar(remover(dia, plan.padroes, EXTRA, k))} />
+        ))}
+        <Pressable accessibilityRole="button" onPress={() => setPicker(EXTRA)} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <T variant="heading" accent>+ Alimento</T>
+        </Pressable>
+      </Card>
+
       <T variant="small" muted>
-        {`Proteína por refeição: meta de ${plan.proteinaPorRefeicaoG} g. Fica verde quando passa de ${protMinRefeicao} g (0,4 g/kg), o indicado em cada uma de 4 ou mais refeições.`}
+        {`Só conta o que está marcado como comido e o que você comeu a mais. Proteína por refeição: meta de ${plan.proteinaPorRefeicaoG} g; fica verde a partir de ${protMinRefeicao}\u00a0g (0,4 g/kg), o indicado em cada uma de 4 ou mais refeições.`}
       </T>
 
       <FoodPicker
         visible={picker !== null}
-        titulo={picker !== null ? nomes[picker] : ''}
+        titulo={picker === EXTRA ? 'Comi a mais' : picker !== null ? nomes[picker] : ''}
         faltaKcal={falta}
         onClose={() => setPicker(null)}
         onAdd={(f, g, porcao) => {
-          if (picker !== null) salvar([...itens, { ...itemFrom(f, g), ...(porcao ? { porcao } : {}), refeicao: picker }]);
+          if (picker === null) return;
+          gravar(adicionar(dia, plan.padroes, picker, { ...itemFrom(f, g), ...(porcao ? { porcao } : {}), refeicao: picker }));
         }}
       />
     </>
@@ -650,6 +736,23 @@ function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
           <T variant="small" muted>
             {`Total ${fmt(card.totais.kcal)} kcal e ${fmt(card.totais.proteinaG)} g de proteína. Toque num alimento para trocar por outro da mesma categoria com as mesmas calorias. Valores da TACO.`}
           </T>
+          <Button
+            title="Usar como minhas refeições padrão"
+            onPress={() =>
+              Alert.alert('Usar o cardápio como padrão?', 'As refeições do cardápio passam a aparecer todo dia na aba Hoje. Você marca o que comeu e muda o que quiser.', [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                  text: 'Usar',
+                  onPress: () =>
+                    saveDietPlan(uid, {
+                      ...plan,
+                      padroes: Array.from({ length: plan.refeicoesPorDia }, (_, k) => (card.refeicoes[k]?.itens ?? []).map((x) => ({ ...x }))),
+                      atualizadoEm: Date.now(),
+                    }).catch((e) => setErro(String((e as Error).message ?? e))),
+                },
+              ])
+            }
+          />
           <Button variant="secondary" title="Gerar outro cardápio" onPress={gerar} />
         </>
       ) : null}

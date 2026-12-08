@@ -105,6 +105,8 @@ export const demoDiet: DietPlan = {
     desvioKcalPct: 0,
     fontes: ['taco2011', 'schoenfeld2018-refeicao'],
   },
+  // As refeições do cardápio viraram o padrão de todo dia.
+  padroes: refeicoesDemo.map((r) => r.itens),
 };
 
 export const demoCoach: CoachMessage[] = [
@@ -144,10 +146,13 @@ function diarioExemplo(): Doc[] {
   const refeicoes = demoDiet.cardapio!.refeicoes;
   return Array.from({ length: 10 }, (_, i) => {
     const d = new Date(now - i * DIA);
+    // Hoje: café marcado como comido e um extra; os outros dias, tudo comido.
     const usadas = i === 0 ? refeicoes.slice(0, 1) : refeicoes;
+    const extra = i === 0 ? [{ tacoId: 1100, nome: 'Chocolate, ao leite', gramas: 25, kcal: 135, proteinaG: 1.8, carboG: 15, gorduraG: 7.5, refeicao: -1 }] : [];
     return {
       id: diaISO(d),
-      itens: usadas.flatMap((r, ri) => r.itens.map((it) => ({ ...it, refeicao: i === 0 ? 0 : ri }))),
+      itens: [...usadas.flatMap((r, ri) => r.itens.map((it) => ({ ...it, refeicao: ri }))), ...extra],
+      concluidas: usadas.map((_, ri) => ri),
     };
   });
 }

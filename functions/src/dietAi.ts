@@ -1,10 +1,12 @@
+import { FieldPath, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { ANTHROPIC_API_KEY, semCobranca, structured } from './ai';
-import { computeDiet, mealNames, MIN_DIET_AGE } from './diet';
+import { computeDiet, itensComidos, mealNames, MIN_DIET_AGE } from './diet';
+import { contar, DIAS_CONSUMO, diaId } from './dietContext';
 import { consumirLimite, devolverLimite } from './limits';
 import { FOODS, findFood } from './data/taco';
-import type { Cardapio, CardapioItem, DietPlan, Macros, Refeicao } from './types';
+import type { Cardapio, CardapioItem, DietPlan, FoodLogDay, Macros, Refeicao } from './types';
 
 // A IA só escolhe ALIMENTOS (da TACO) e GRAMAS. Calorias e macros de cada
 // item são calculados aqui com os valores da TACO (fonte: taco2011), nunca
@@ -165,6 +167,28 @@ function build(raw: Raw, plan: { caloriasMeta: number; proteinaPorRefeicaoG: num
     .filter((r) => r.itens.length > 0);
 }
 
+/**
+ * Rotina alimentar da pessoa: refeições padrão e os alimentos mais anotados
+ * nos últimos 14 dias (só o que foi marcado como comido). Só nomes; os
+ * valores do cardápio continuam vindo da TACO.
+ */
+async function habitosDoUsuario(uid: string, nomes: string[]) {
+  const user = getFirestore().collection('users').doc(uid);
+  const agora = Date.now();
+  const [dietSnap, foodSnap] = await Promise.all([
+    user.collection('diet').doc('current').get(),
+    user.collection('foodLog').where(FieldPath.documentId(), '>=', diaId(agora - DIAS_CONSUMO * 86400000)).get(),
+  ]);
+  const padroes = (dietSnap.data() as DietPlan | undefined)?.padroes ?? [];
+  const linhas = nomes
+    .map((nome, ri) => (padroes[ri]?.length ? `${nome}: ${padroes[ri].map((i) => i.nome).join('; ')}` : ''))
+    .filter(Boolean);
+  const comidos = foodSnap.docs.flatMap((d) => itensComidos(d.data() as FoodLogDay).map((i) => i.nome));
+  const frequentes = contar(comidos).slice(0, 20);
+  if (frequentes.length) linhas.push(`Mais anotados nas últimas 2 semanas: ${frequentes.join('; ')}`);
+  return linhas.join('\n');
+}
+
 export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 300 }, async (req) => {
   const uid = req.auth?.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Faça login.');
@@ -204,6 +228,7 @@ export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds
     ajusteKcal: Number(p.ajusteKcal ?? 0),
   });
   const nomes = mealNames(plan.refeicoesPorDia);
+  const habitos = await habitosDoUsuario(uid, nomes).catch(() => '');
 
   let refeicoes: Refeicao[];
   try {
@@ -216,7 +241,7 @@ export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds
           content: `Meta do dia: ${plan.caloriasMeta} kcal, ${plan.proteinaG} g de proteína, ${plan.carboG} g de carboidrato, ${plan.gorduraG} g de gordura.
 Refeições (nesta ordem): ${nomes.join(', ')}.
 Proteína por refeição: cerca de ${plan.proteinaPorRefeicaoG} g.
-Restrições: ${plan.restricoes || 'nenhuma'}.`,
+Restrições: ${plan.restricoes || 'nenhuma'}.${habitos ? `\n\nO QUE A PESSOA COSTUMA COMER (prefira os equivalentes da lista, para o cardápio parecer com a rotina dela):\n${habitos}` : ''}`,
         },
       ],
     });

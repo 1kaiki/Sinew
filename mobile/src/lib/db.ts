@@ -168,9 +168,9 @@ export async function deleteDietPlan(uid: string) {
 /** Diário do dia (id = AAAA-MM-DD). Grava a lista inteira de itens. */
 // O dia do diário guarda os alimentos (itens) e a água (agua). Cada gravação
 // usa merge para mexer só no próprio campo.
-export async function saveFoodLog(uid: string, dia: string, itens: FoodLogItem[]) {
-  if (DEMO) return demoStore.put('foodLog', { ...demoStore.doc('foodLog', dia), id: dia, itens });
-  await setDoc(doc(sub(uid, 'foodLog'), dia), { itens: itens.map(sem) }, { merge: true });
+export async function saveFoodLog(uid: string, dia: string, itens: FoodLogItem[], concluidas: number[]) {
+  if (DEMO) return demoStore.put('foodLog', { ...demoStore.doc('foodLog', dia), id: dia, itens, concluidas });
+  await setDoc(doc(sub(uid, 'foodLog'), dia), { itens: itens.map(sem), concluidas }, { merge: true });
 }
 
 /** Grava a água do dia: um número por registro, em ml. */
@@ -328,22 +328,38 @@ export function useDietPlan(uid?: string) {
 }
 
 /** Diário de um dia, em tempo real. */
-export function useFoodLog(uid: string | undefined, dia: string) {
-  const [demo, setDemo] = useState<FoodLogItem[]>(DEMO ? demoStore.foodLog(dia) : []);
+/** O dia do diário: itens e refeições marcadas (undefined = dia anotado antes, conta tudo). */
+export interface DiaDieta {
+  itens: FoodLogItem[];
+  concluidas?: number[];
+}
+
+export function useFoodLog(uid: string | undefined, dia: string): DiaDieta {
+  const ler = (): DiaDieta => {
+    const d = demoStore.doc('foodLog', dia) as Partial<DiaDieta> | undefined;
+    return { itens: d?.itens ?? [], concluidas: d?.concluidas ?? (d?.itens?.length ? undefined : []) };
+  };
+  const [demo, setDemo] = useState<DiaDieta>(DEMO ? ler() : { itens: [], concluidas: [] });
   useEffect(() => {
     if (!DEMO) return;
-    setDemo(demoStore.foodLog(dia));
-    return demoStore.subscribe(() => setDemo(demoStore.foodLog(dia)));
+    setDemo(ler());
+    return demoStore.subscribe(() => setDemo(ler()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dia]);
   // Com a cópia local, anotar um alimento sem sinal não apaga o que já estava
   // anotado no dia (saveFoodLog grava a lista inteira).
-  const real = useDocComCache<FoodLogItem[]>(
+  const real = useDocComCache<DiaDieta>(
     DEMO ? undefined : uid,
-    `foodLog:${dia}`,
+    `foodLog2:${dia}`,
     () => doc(sub(uid!, 'foodLog'), dia),
-    (d) => (d.itens as FoodLogItem[]) ?? [],
+    (d) => {
+      const itens = (d.itens as FoodLogItem[]) ?? [];
+      // Dia novo começa com nada marcado; dia antigo com itens e sem o campo conta tudo.
+      const concluidas = (d.concluidas as number[] | undefined) ?? (itens.length ? undefined : []);
+      return { itens, concluidas };
+    },
   );
-  return DEMO ? demo : (real ?? []);
+  return DEMO ? demo : (real ?? { itens: [], concluidas: [] });
 }
 
 /** Água do dia (ml por registro). Mesma cópia local do diário (lib/offline.ts). */
