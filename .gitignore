@@ -30,3 +30,6 @@ Thumbs.db
 *.log
 firebase-debug.log
 firestore-debug.log
+
+# Build da demo (GitHub Pages)
+mobile/demo-dist/

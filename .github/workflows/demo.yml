@@ -1,0 +1,56 @@
+# Publica o app em modo demonstração (sem Firebase, dados de exemplo) no GitHub Pages.
+# Endereço: https://1kaiki.github.io/Sinew/
+name: Demo
+
+on:
+  push:
+    branches: [main]
+    paths: [mobile/**, .github/workflows/demo.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      # O Pages serve o site em /Sinew, então o build precisa desse caminho base.
+      # A mudança no app.json vale só aqui, não vai para o repositório.
+      - name: Caminho base do Pages
+        run: node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json','utf8'));j.expo.experiments={...j.expo.experiments,baseUrl:'/Sinew'};fs.writeFileSync('app.json',JSON.stringify(j,null,2))"
+      - name: Build da demo
+        run: npx expo export --platform web --output-dir demo-dist
+        env:
+          EXPO_PUBLIC_DEMO: '1'
+      # O Pages não conhece as rotas do app: 404.html abre o app e ele mostra a tela certa.
+      - run: cp demo-dist/index.html demo-dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: mobile/demo-dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,25 +1,40 @@
 # Sinew
 
+[![CI](https://github.com/1kaiki/Sinew/actions/workflows/ci.yml/badge.svg)](https://github.com/1kaiki/Sinew/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-live-2F5BFF)](https://1kaiki.github.io/Sinew/)
+
 [Versão em português](README.pt-BR.md)
 
-A strength training app in two parts: the **smartwatch** (Amazfit Bip 6) runs the workout at the gym, and the **phone** plans training, stores history and includes an **AI coach** that analyzes progress and suggests training and diet adjustments, grounded in scientific sources.
+I built Sinew for my own training at the gym: I wanted a workout I could run from the watch on my wrist, and a coach that only says what the evidence supports.
 
-> Status: in active development. The phone app runs end to end in demo mode and the watch app is ready for on-device testing; next comes daily personal use, then opening it to other people.
+It is a strength training app in two parts: the **smartwatch** (Amazfit Bip 6) runs the workout at the gym, and the **phone** plans training, stores history and includes an **AI coach** that analyzes progress and suggests training and diet adjustments, grounded in scientific sources.
+
+**[Try the live demo](https://1kaiki.github.io/Sinew/)**: the phone app in demo mode, with sample data and nothing saved. Best on a phone, or with the browser in mobile view.
+
+> Status: in active development. The phone app runs end to end and the watch app is ready for on-device testing; next comes daily personal use, then opening it to other people.
 
 <p>
-  <img src="docs/telas/09-Treinos.png" width="200" alt="Training split">
-  <img src="docs/telas/02-Treinando.png" width="200" alt="Workout in progress">
-  <img src="docs/telas/06-Corpo.png" width="200" alt="Body map with weekly sets per muscle">
-  <img src="docs/telas/13-Coach.png" width="200" alt="AI coach">
-</p>
-<p>
-  <img src="docs/telas/08-Evolucao.png" width="200" alt="Progress over time">
-  <img src="docs/telas/10-Editor.png" width="200" alt="Workout editor">
-  <img src="docs/telas/14-Dieta.png" width="200" alt="Diet">
-  <img src="docs/telas/23-WatchDescanso.png" width="200" alt="Rest timer on the watch">
+  <img src="docs/screenshots/treino-demo.gif" width="260" alt="Starting a workout, logging a set and the automatic rest timer">
 </p>
 
-> The screens above are the app's design reference (`docs/telas`).
+<p>
+  <img src="docs/screenshots/inicio.png" width="200" alt="Home with today's workout">
+  <img src="docs/screenshots/treino.png" width="200" alt="Workout in progress">
+  <img src="docs/screenshots/corpo.png" width="200" alt="Body map with weekly sets per muscle">
+</p>
+<p>
+  <img src="docs/screenshots/evolucao.png" width="200" alt="How each muscle changed and where it is heading">
+  <img src="docs/screenshots/dieta.png" width="200" alt="Diet: calories, macros and food diary">
+  <img src="docs/screenshots/coach.png" width="200" alt="AI coach proposing a training change">
+</p>
+
+Phone screens captured from the app running in demo mode. Watch app design (`docs/telas`):
+
+<p>
+  <img src="docs/telas/21-WatchSerie.png" width="160" alt="Set on the watch">
+  <img src="docs/telas/23-WatchDescanso.png" width="160" alt="Rest timer on the watch">
+  <img src="docs/telas/24-WatchResumo.png" width="160" alt="Workout summary on the watch">
+</p>
 
 ---
 
@@ -65,20 +80,19 @@ sinew/
 - **Structured AI output:** coach and diet suggestions come back as JSON through the API's structured output, are validated on the server, and daily usage limits are refunded when the AI call fails.
 - **Offline first:** the watch queues sessions; the phone saves the workout after every set and keeps a local copy of profile, routines and diet.
 - **Idempotent sync:** sessions sent by the watch are deduplicated by a local id, and weekly stats are updated by a Firestore trigger on create, edit and delete.
-- **Tests** for the calculations (diet, volume, 1RM, body map), the app/backend shared logic and the backend rules.
+- **96 automated tests** for the calculations (diet, volume, 1RM, body map), the app/backend shared logic and the backend rules.
 
 ## Tech stack
 
 - **Watch:** Zepp OS (JavaScript), Side Service
 - **Phone:** Expo, React Native, TypeScript, web build for iPhone home screen
+- **CI/CD:** GitHub Actions runs the tests, type check and backend build on every push, and publishes the demo to GitHub Pages
 - **Backend:** Firebase Authentication, Cloud Firestore, Cloud Functions, Firebase Hosting
 - **AI:** Anthropic API with structured output
 
 ## Running locally
 
-Full deployment guide (Firebase, iPhone, watch): `docs/publicar.md`.
-
-### Phone app without Firebase (demo data, nothing is saved)
+### Phone app in demo mode (no Firebase, sample data, nothing is saved)
 
 ```bash
 cd mobile
@@ -96,42 +110,16 @@ zeus dev        # simulator
 zeus preview    # QR code to install on the watch
 ```
 
-In the Zepp app, enable developer mode: Profile → Settings → About → tap the Zepp icon 7 times. Then use **Scan** on the QR code from `zeus preview`.
-
-### Firebase backend
-
-1. Create a project at console.firebase.google.com (Blaze plan, required for Functions).
-2. Enable **Authentication → Email/password** and **Firestore**.
-3. Register a Web app and copy its config.
-
-```bash
-npm i -g firebase-tools
-firebase login
-cp .firebaserc.example .firebaserc        # set your project id
-firebase deploy --only firestore
-cd functions && npm install
-firebase functions:secrets:set ANTHROPIC_API_KEY
-npm run deploy
-```
-
-Then replace `SEU-PROJETO` in `watch/app-side/config.js`.
-
-### Phone app with Firebase
-
-```bash
-cd mobile
-cp .env.example .env      # paste the Firebase Web app config
-npm install
-npx expo start
-```
-
 ### Tests
 
 ```bash
-cd mobile && npm test
-cd mobile && npx tsc --noEmit
+cd mobile && npm test && npx tsc --noEmit
 cd functions && npm run build
 ```
+
+### Full setup
+
+Firebase backend, AI key, iPhone install and watch pairing, step by step: [`docs/publicar.md`](docs/publicar.md) (Portuguese).
 
 ## Author
 
