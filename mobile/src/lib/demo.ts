@@ -13,7 +13,7 @@ const DIA = 86400000;
 const now = Date.now();
 
 export const demoProfile: Profile = {
-  nome: 'Kaiki',
+  nome: 'Carlos',
   sexo: 'masculino',
   nascimento: '2008-03-15',
   alturaCm: 178,
