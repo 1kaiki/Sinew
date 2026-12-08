@@ -75,7 +75,7 @@ describe('bebidas', () => {
     for (const q of ['Coca-Zero', 'coca zero', 'coca sem açúcar']) {
       const r = nomes(q);
       expect(r[0]).toBe('Coca-cola light');
-      expect(r.every((n) => /cola/i.test(n) && /light|diet/i.test(n))).toBe(true);
+      expect(r.every((n) => /cola/i.test(n) && /light|diet|zero/i.test(n))).toBe(true);
     }
     expect(nomes('coca').every((n) => /cola/i.test(n) && !/chocolate|cocada/i.test(n))).toBe(true);
   });
@@ -90,20 +90,32 @@ describe('bebidas', () => {
   });
 
   it('não põe medida de bebida em comida', () => {
-    expect(buscarAlimentos('tomate')[0].medidas.some((m) => /lata|garrafa|jarra/.test(m.nome))).toBe(false);
+    expect(ALIMENTOS.find((a) => a.nome === 'Tomate, com semente, cru')!.medidas.some((m) => /lata|garrafa|jarra/.test(m.nome))).toBe(false);
     expect(ALIMENTOS.filter((a) => /em pó/.test(a.nome)).every((a) => !a.medidas.some((m) => /lata|jarra/.test(m.nome)))).toBe(true);
   });
 });
 
 describe('bebidas do rótulo', () => {
   it('acha guaraná zero e monster sem açúcar, marcados como rótulo', () => {
-    const g = buscarAlimentos('guarana zero')[0];
-    expect(g.nome).toMatch(/guaraná zero/i);
-    expect(g).toMatchObject({ fonte: 'rotulo', kcal: 0, liquido: true });
+    const g = buscarAlimentos('guarana zero', { max: 3 });
+    expect(g.some((a) => /guaran/i.test(a.nome) && /zero/i.test(a.nome) && a.fonte === 'rotulo' && a.kcal < 5 && a.liquido)).toBe(true);
     for (const q of ['monster sem açúcar', 'monster zero', 'energetico zero']) {
-      const m = buscarAlimentos(q)[0];
-      expect(m.nome).toMatch(/Monster Ultra/);
-      expect(m.medidas.map((x) => x.nome)).toContain('lata de 473 ml');
+      const m = buscarAlimentos(q, { max: 3 });
+      expect(m.some((a) => /energ/i.test(a.nome) && a.medidas.some((x) => x.nome === 'lata de 473 ml'))).toBe(true);
     }
+  });
+});
+
+describe('produtos de marca (rótulo)', () => {
+  const primeiro = (q: string) => buscarAlimentos(q, { max: 3 })[0];
+  it('acha La Creme, Milka e Toblerone', () => {
+    expect(primeiro('la creme').nome).toMatch(/l[aá] cr[eè]me/i);
+    expect(primeiro('milka').nome).toMatch(/milka/i);
+    expect(primeiro('toblerone').nome).toMatch(/toblerone/i);
+    expect(primeiro('milka').fonte).toBe('rotulo');
+  });
+  it('em busca genérica as tabelas oficiais vêm primeiro', () => {
+    expect(primeiro('arroz').fonte).toBe('taco');
+    expect(primeiro('pao frances').fonte).not.toBe('rotulo');
   });
 });

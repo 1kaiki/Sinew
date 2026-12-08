@@ -1,10 +1,11 @@
 import { IBGE, MEDIDAS_TACO, TIPOS_MEDIDA, type Medida } from '@/data/ibge';
+import { ROTULOS } from '@/data/rotulos';
 import { COMUNS, FOODS, type Food } from '@/data/taco';
 
-// Todos os alimentos do diário: a TACO (taco2011) mais a tabela do IBGE dos
+// Todos os alimentos do diário: a TACO (taco2011), a tabela do IBGE dos
 // alimentos consumidos no Brasil (ibge2011-composicao), que traz pratos,
-// pães, industrializados e preparos (frito, grelhado, ensopado...). Os valores
-// vêm sempre dessas duas tabelas. O cardápio da IA continua só com a TACO
+// pães, industrializados e preparos (frito, grelhado, ensopado...), e os
+// produtos de marca com o valor do rótulo (rotulos-off), pedido do Kaiki. O cardápio da IA continua só com a TACO
 // (FOODS com cardapio), igual ao backend.
 // Só no app: o backend não precisa da tabela do IBGE (o diário é calculado aqui).
 
@@ -56,7 +57,7 @@ const NAO_BEBIDA = /\b(po|em po|torrado|erva-mate|levedo|farinha|soluvel|nescafe
 function medidasDeBebida(nome: string, cat: number): MedidaCaseira[] {
   const n = semAcento(nome);
   if (NAO_BEBIDA.test(n)) return [];
-  if (cat === 8 && /energetica/.test(n)) return [...LATA_ENERGETICO, LATA, ...COPOS];
+  if (cat === 8 && /energetic[ao]/.test(n)) return [...LATA_ENERGETICO, LATA, ...COPOS];
   if (cat === 8 && /refrigerante|coca-cola|guarana|fanta|sukita|tubaina|sprit|agua tonica|quinino|isotonica|gatorade|\bmate\b|q-refresko/.test(n))
     return [LATA, ...COPOS, GARRAFINHA, GARRAFA_600, GARRAFA_2L];
   if (cat === 8 && /^(cerveja|chopp)/.test(n)) return [LATINHA, LATA, GARRAFA_600, ...COPOS];
@@ -128,7 +129,45 @@ const DO_ROTULO: Alimento[] = ROTULO.map(([id, nome, kcal, proteinaG, carboG, go
   };
 });
 
-export const ALIMENTOS: Alimento[] = [...DA_TACO, ...DO_IBGE, ...DO_ROTULO];
+/** Id estável a partir do nome e da marca (o diário guarda o id). */
+function idDeMarca(texto: string) {
+  let h = 2166136261;
+  for (let i = 0; i < texto.length; i++) {
+    h ^= texto.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return 2_000_000_000 + (h % 1_000_000_000);
+}
+
+// Produtos de marca do Brasil com a tabela do rótulo (rotulos-off): La Creme,
+// Milka, biscoitos, iogurtes... A tela avisa que o valor é do rótulo.
+const DE_MARCA: Alimento[] = ROTULOS.map(([nome, marca, cat, kcal, proteinaG, carboG, gorduraG, fibraG, porcao, liquido]) => {
+  // "Nome, Marca": a lista mostra o nome em cima e a marca embaixo (texto depois da vírgula).
+  const base = nome.replace(/,/g, ' ');
+  const completo = marca && !semAcento(nome).includes(semAcento(marca)) ? `${base}, ${marca}` : base;
+  const daPorcao: MedidaCaseira[] = porcao > 0 ? [{ nome: 'porção do rótulo', plural: 'porções do rótulo', gramas: porcao }] : [];
+  // Bebida: as medidas do tipo (lata de energético, jarra de suco...), ou as de refrigerante.
+  const pronta = !!liquido && !NAO_BEBIDA.test(semAcento(nome)); // "Nescau em pó" não é bebida pronta
+  const deBebida = pronta ? (medidasDeBebida(nome, 8).length ? medidasDeBebida(nome, 8) : medidasDeBebida('refrigerante', 8)) : [];
+  const med = [...daPorcao, ...deBebida.filter((m) => m.gramas !== porcao)].slice(0, 8);
+  return {
+    tacoId: idDeMarca(`${nome}|${marca}`),
+    nome: completo,
+    cat,
+    kcal,
+    proteinaG,
+    carboG,
+    gorduraG,
+    fibraG,
+    cardapio: false,
+    fonte: 'rotulo',
+    medidas: med,
+    liquido: pronta,
+    busca: semAcento(`${completo} ${med.map((m) => m.nome).join(' ')}`),
+  };
+});
+
+export const ALIMENTOS: Alimento[] = [...DA_TACO, ...DO_IBGE, ...DO_ROTULO, ...DE_MARCA];
 const POR_ID = new Map(ALIMENTOS.map((a) => [a.tacoId, a]));
 
 export function acharAlimento(id: number) {
@@ -208,9 +247,14 @@ export function buscarAlimentos(q: string, { max = 50, cat }: { max?: number; ca
     return base.slice(0, max);
   }
   const alternativas = termos.map((t) => [...(SO_SINONIMO.has(t) ? [] : [t]), ...(SINONIMOS[t] ?? [])]);
-  const achados = ALIMENTOS.filter((a) => daCategoria(a) && alternativas.every((alts) => alts.some((t) => a.busca.includes(t))));
+  // Palavra curta ("la", "de") só vale no começo de uma palavra, senão casa com tudo.
+  const tem = (busca: string, t: string) => (t.length <= 2 ? ` ${busca.replace(/[,(\-]/g, ' ')}`.includes(` ${t}`) : busca.includes(t));
+  const achados = ALIMENTOS.filter((a) => daCategoria(a) && alternativas.every((alts) => alts.some((t) => tem(a.busca, t))));
+  const frase = termos.length > 1 ? termos.join(' ') : '';
   // Primeiro os do dia a dia e os que começam com a palavra buscada; depois os nomes mais curtos.
-  const nota = (a: Alimento) => (COMUM.has(a.tacoId) && a.fonte === 'taco' ? 0 : 2) + (alternativas[0].some((t) => a.busca.startsWith(t)) ? 0 : 1);
+  // Produto de marca vem depois das tabelas oficiais, a não ser que a busca seja pela marca.
+  const nota = (a: Alimento) =>
+    (COMUM.has(a.tacoId) && a.fonte === 'taco' ? 0 : 2) + (alternativas[0].some((t) => a.busca.startsWith(t)) ? 0 : 1) + (a.fonte === 'rotulo' && a.tacoId >= 2_000_000_000 && !(frase && a.busca.includes(frase)) ? 2 : 0);
   // Com medida caseira (1 unidade, 1 fatia) antes de só gramas, no mesmo nível.
   const semMedida = (a: Alimento) => (a.medidas.length ? 0 : 1);
   return achados.sort((a, b) => nota(a) - nota(b) || semMedida(a) - semMedida(b) || a.nome.length - b.nome.length).slice(0, max);

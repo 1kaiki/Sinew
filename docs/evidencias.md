@@ -21,6 +21,7 @@ Todo número que o app calcula e toda resposta da IA se apoiam nas fontes abaixo
 | Piso de calorias | 1200 kcal (mulheres) / 1500 kcal (homens) | aha2013-minimo |
 | Calorias dos alimentos | Tabela TACO e, no diário, a tabela do IBGE dos alimentos consumidos no Brasil, calculadas pelo app | taco2011, ibge2011-composicao |
 | Bebidas fora das tabelas (guaraná zero, energético sem açúcar) | Valores do rótulo, com aviso na tela | rotulos-bebidas |
+| Produtos de marca no diário (chocolates, biscoitos, iogurtes...) | Valores do rótulo da Open Food Facts, com aviso na tela; tabelas oficiais primeiro na busca | rotulos-off |
 | Medidas caseiras do diário | Peso de 1 unidade, 1 fatia, 1 colher etc. pela tabela de medidas do IBGE | ibge2011-medidas |
 | Meta de água | 2,0 L (homens) / 1,6 L (mulheres) para beber (80% da ingestão adequada, o resto vem da comida), aumentada na proporção do nível de atividade acima de PAL 1,6 (regra do app); + 5 ml/kg em dia de treino; a pessoa pode mudar | efsa2010-agua, acsm2007-hidratacao |
 | Proteína por refeição | Meta do dia ÷ refeições; aviso abaixo de 0,4 g/kg ou com menos de 4 refeições | schoenfeld2018-refeicao |
@@ -311,3 +312,13 @@ Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS (2007). M
 - Achado: a taxa de suor varia muito. Antes do exercício, beber devagar cerca de 5 a 7 ml por kg pelo menos 4 horas antes; durante, evitar perder mais de 2% do peso em água; depois, repor o que foi perdido.
 - Uso no app: em dia com treino registrado, a meta de água sobe 5 ml por kg de peso (o mínimo da faixa).
 - Limitações: é o mínimo para começar o treino hidratado, não a reposição do suor, que depende da pessoa, do calor e da duração.
+
+### rotulos-off
+
+**Open Food Facts: produtos vendidos no Brasil**  
+Fabricantes (rótulos); base aberta Open Food Facts, licença ODbL (2026). https://br.openfoodfacts.org
+
+- Tipo: tabela (rótulo)
+- Achado: tabela nutricional do rótulo, por 100 g ou 100 ml, de produtos de marca vendidos no Brasil.
+- Uso no app: diário de alimentos, para produtos de marca que não existem na TACO nem na tabela do IBGE. Produtos cujas calorias não batem com os macros são descartados; a tela avisa que o valor é do rótulo. Gerado por `mobile/scripts/gerar-rotulos.js`.
+- Limitações: dado enviado por voluntários a partir das embalagens; pode estar desatualizado ou com erro. Na busca, as tabelas oficiais aparecem primeiro.

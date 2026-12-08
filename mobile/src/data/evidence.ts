@@ -341,6 +341,19 @@ export const EVIDENCE: Evidence[] = [
     usoNoApp: 'Em dia com treino registrado, a meta de água sobe 5 ml por kg de peso (o mínimo da faixa).',
     limitacoes: 'É o mínimo para começar o treino hidratado, não a reposição do suor, que depende da pessoa, do calor e da duração. Quem sua muito pode medir pesando antes e depois do treino.',
   },
+  {
+    id: 'rotulos-off',
+    titulo: 'Open Food Facts: produtos vendidos no Brasil',
+    autores: 'Fabricantes (rótulos); base aberta Open Food Facts, licença ODbL',
+    ano: 2026,
+    fonte: 'Open Food Facts, base colaborativa feita a partir das embalagens',
+    url: 'https://br.openfoodfacts.org',
+    tipo: 'tabela',
+    tema: 'alimentos',
+    achado: 'Tabela nutricional do rótulo (por 100 g ou 100 ml) de produtos de marca vendidos no Brasil: chocolates, biscoitos, iogurtes, bebidas, frios e outros industrializados.',
+    usoNoApp: 'Diário de alimentos: produtos de marca que não existem na TACO nem na tabela do IBGE. O app descarta os produtos cujas calorias não batem com os macros e avisa na tela que o valor é do rótulo.',
+    limitacoes: 'Dado de rótulo enviado por voluntários, não de laboratório; pode estar desatualizado ou ter erro de digitação. Na busca, as tabelas oficiais aparecem primeiro.',
+  },
 ];
 
 export const EVIDENCE_IDS = new Set(EVIDENCE.map((e) => e.id));
