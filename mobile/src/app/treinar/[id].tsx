@@ -181,6 +181,115 @@ function EscolherExercicio({
   );
 }
 
+/**
+ * Tela entre um exercício e outro: confirma que o exercício acabou, mostra as
+ * séries feitas (e a melhor contra a última vez) e pede para escolher o
+ * próximo entre os que faltam. O descanso continua correndo no topo.
+ */
+function ExercicioConcluido({
+  nome,
+  feitasDoEx,
+  antes,
+  passos,
+  feitas,
+  sugerido,
+  descansoSeg,
+  onEscolher,
+  onEncerrar,
+}: {
+  nome: string;
+  feitasDoEx: SessionSet[];
+  antes?: SessionSet;
+  passos: Planned[];
+  feitas: Record<number, SessionSet>;
+  sugerido?: number;
+  descansoSeg: number;
+  onEscolher: (j: number) => void;
+  onEncerrar: () => void;
+}) {
+  const faltando = pendentes(passos, feitas).filter((g) => g.faltam.length);
+  const feitos = pendentes(passos, feitas).length - faltando.length;
+  const top = melhor(feitasDoEx);
+  const subiu = top && antes ? estimate1RM(cargaTotal(top), top.reps) - estimate1RM(cargaTotal(antes), antes.reps) : 0;
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.stage }}>
+      <ScreenStatusBar dark />
+      <ScrollView contentContainerStyle={{ padding: space.lg + 4, gap: space.lg }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T tone="stageMuted">{`${feitos} de ${feitos + faltando.length} exercícios feitos`}</T>
+          <T variant="heading" tone="stage">{descansoSeg > 0 ? `Descanso ${formatDuration(descansoSeg)}` : 'Descanso acabou'}</T>
+        </Row>
+
+        <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.md }}>
+          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.good, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="checkmark" size={36} color="#fff" />
+          </View>
+          <T tone="stageMuted">Exercício concluído</T>
+          <T variant="title" tone="stage" center style={{ fontSize: 28 }}>{nome}</T>
+        </View>
+
+        <View style={{ backgroundColor: c.stage2, borderRadius: radius.xl, padding: space.lg, gap: space.sm }}>
+          {feitasDoEx.map((x, k) => (
+            <Row key={k} style={{ justifyContent: 'space-between' }}>
+              <T tone="stageMuted">{x.tipo === 'prep' ? 'Aquecimento' : 'Válida'}</T>
+              <T variant="heading" tone="stage">{`${formatCarga(x.cargaKg, x.porLado)} × ${x.reps}`}</T>
+            </Row>
+          ))}
+          {top ? (
+            <T variant="small" style={{ color: subiu > 0 ? '#5FD39A' : c.stageMuted, marginTop: space.xs }}>
+              {antes
+                ? subiu > 0
+                  ? `Melhor série acima da última vez (${formatCarga(antes.cargaKg, antes.porLado)} × ${antes.reps}).`
+                  : `Última vez: ${formatCarga(antes.cargaKg, antes.porLado)} × ${antes.reps}.`
+                : 'Primeira vez com esse exercício: essa vira a referência.'}
+            </T>
+          ) : null}
+        </View>
+
+        {faltando.length ? (
+          <View style={{ gap: space.sm }}>
+            <T variant="big" tone="stage" style={{ fontSize: 22 }}>Qual o próximo?</T>
+            {faltando.map((g) => {
+              const sug = sugerido !== undefined && g.faltam.includes(sugerido);
+              const comecado = g.faltam.length < g.total;
+              return (
+                <Pressable
+                  key={g.exIndex}
+                  accessibilityRole="button"
+                  onPress={() => onEscolher(g.faltam[0])}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.md,
+                    minHeight: 64,
+                    paddingHorizontal: space.lg,
+                    paddingVertical: space.md,
+                    borderRadius: radius.lg,
+                    backgroundColor: sug ? '#22305A' : c.stage2,
+                    borderWidth: sug ? 1.5 : 0,
+                    borderColor: c.accent,
+                    opacity: pressed ? 0.7 : 1,
+                  })}
+                >
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T variant="heading" tone="stage" numberOfLines={2}>{g.ex.nome}</T>
+                    <T variant="small" tone="stageMuted">
+                      {comecado ? `Faltam ${g.faltam.length} de ${g.total} séries` : `${g.total} séries, ${MUSCLE_LABEL[g.ex.grupo].toLowerCase()}`}
+                    </T>
+                  </View>
+                  {sug ? <T variant="small" style={{ color: '#8FA6FF', fontWeight: '700' }}>Na ordem</T> : <Ionicons name="chevron-forward" size={20} color={c.stageMuted} />}
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
+        <Button variant="ghost" title="Encerrar o treino aqui" onPress={onEncerrar} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 function Resumo({
   routineNome,
   sets,
@@ -333,6 +442,8 @@ export default function Treinar() {
   const [salvando, setSalvando] = useState(false);
   const [restaurado, setRestaurado] = useState(false);
   const [escolher, setEscolher] = useState(false);
+  /** Exercício que acabou de ser concluído (mostra a tela de escolher o próximo). */
+  const [concluido, setConcluido] = useState<number | null>(null);
   const avisou = useRef(false);
   const now = useNow(phase !== 'fim');
 
@@ -431,6 +542,10 @@ export default function Treinar() {
       encerrar();
       return;
     }
+    if (passos[proximo].exIndex !== passo.exIndex) {
+      setConcluido(passo.exIndex);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
     setI(proximo);
     avisou.current = false;
     setDescansoTotal(passo.descansoSeg);
@@ -483,6 +598,32 @@ export default function Treinar() {
   }
 
   const doExercicio = passos.map((p, j) => ({ p, j })).filter(({ p }) => p.exIndex === passo.exIndex);
+  if (concluido !== null) {
+    const doEx = passos.map((p, j) => ({ p, j })).filter(({ p }) => p.exIndex === concluido);
+    const exConcluido = doEx[0]?.p.ex;
+    const antesDele = exConcluido ? melhor(anteriores.find((x) => x.sets.some((z) => z.exerciseId === exConcluido.exerciseId))?.sets.filter((z) => z.exerciseId === exConcluido.exerciseId) ?? []) : undefined;
+    return (
+      <ExercicioConcluido
+        nome={exConcluido?.nome ?? ''}
+        feitasDoEx={doEx.map(({ j }) => feitas[j]).filter(Boolean)}
+        antes={antesDele}
+        passos={passos}
+        feitas={feitas}
+        sugerido={i}
+        descansoSeg={phase === 'descanso' ? Math.max(0, Math.ceil((descansoFim - now) / 1000)) : 0}
+        onEscolher={(j) => {
+          setConcluido(null);
+          setI(j);
+          savePending({ routineId: routine.id, inicio, passo: j, feitas });
+        }}
+        onEncerrar={() => {
+          setConcluido(null);
+          encerrar();
+        }}
+      />
+    );
+  }
+
   const grupos = pendentes(passos, feitas);
   const exerciciosFeitos = grupos.filter((g) => g.faltam.length === 0 && g.exIndex !== passo.exIndex).length;
   const outrosPendentes = grupos.filter((g) => g.faltam.length && g.exIndex !== passo.exIndex).length;
