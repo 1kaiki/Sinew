@@ -18,6 +18,7 @@ import { c, radius, space, type } from '@/theme/tokens';
 
 const ATALHOS_G = [50, 100, 150, 200, 300];
 const ATALHOS_QTD = [0.5, 1, 2, 3, 4];
+const ATALHOS_ML = [200, 300, 350, 500, 1000];
 const fmt = (n: number) => n.toLocaleString('pt-BR');
 const fmtG = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 /** Mesmas cores das barras de macros da Dieta. */
@@ -159,6 +160,9 @@ export function FoodPicker({
   }
 
   const nome = escolhido ? partes(escolhido.nome) : null;
+  /** Bebida em ml, comida em g (1 ml = 1 g para bebida, REGRA DO APP). */
+  const u = escolhido?.liquido ? 'ml' : 'g';
+  const atalhos = escolhido?.liquido ? ATALHOS_ML : ATALHOS_G;
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={fechar}>
@@ -172,7 +176,7 @@ export function FoodPicker({
           ) : null}
           <View style={{ flex: 1 }}>
             <T variant="small" muted>{titulo}</T>
-            <T variant="title" style={{ fontSize: 26 }}>{escolhido ? 'Quanto você comeu?' : 'Adicionar alimento'}</T>
+            <T variant="title" style={{ fontSize: 26 }}>{escolhido ? (escolhido.liquido ? 'Quanto você bebeu?' : 'Quanto você comeu?') : 'Adicionar alimento'}</T>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -199,7 +203,7 @@ export function FoodPicker({
               {/* Como medir */}
               {escolhido.medidas.length ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.lg }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.lg }}>
-                  {[...escolhido.medidas.map((x, i) => ({ i, nome: x.nome, sub: `${fmtG(x.gramas)} g` })), { i: -1, nome: 'gramas', sub: 'na balança' }].map((x) => {
+                  {[...escolhido.medidas.map((x, i) => ({ i, nome: x.nome, sub: `${fmtG(x.gramas)} ${u}` })), { i: -1, nome: escolhido.liquido ? 'mililitros' : 'gramas', sub: escolhido.liquido ? 'digitar' : 'na balança' }].map((x) => {
                     const ativo = medida === x.i;
                     return (
                       <Pressable
@@ -232,7 +236,7 @@ export function FoodPicker({
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={med ? 'Meia medida a menos' : 'Menos 10 gramas'}
+                    accessibilityLabel={med ? 'Meia medida a menos' : `Menos 10 ${u}`}
                     onPress={() => somar(-1)}
                     style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
                   >
@@ -245,16 +249,16 @@ export function FoodPicker({
                         onChangeText={(t) => setValor(t.replace(/[^0-9,.]/g, '').slice(0, 5))}
                         keyboardType="decimal-pad"
                         selectTextOnFocus
-                        accessibilityLabel={med ? `Quantidade de ${med.plural}` : 'Gramas'}
+                        accessibilityLabel={med ? `Quantidade de ${med.plural}` : escolhido.liquido ? 'Mililitros' : 'Gramas'}
                         style={[type.hero, { fontSize: 56, lineHeight: 64, color: c.text, textAlign: 'center', width: Math.max(1, valor.length) * 34 + 6, padding: 0 }]}
                       />
-                      {med ? null : <T variant="big" muted>g</T>}
+                      {med ? null : <T variant="big" muted>{u}</T>}
                     </Row>
-                    <T muted center>{med ? `${qtd > 1 ? med.plural : med.nome}${ok ? `, ${fmtG(g)} g` : ''}` : 'gramas'}</T>
+                    <T muted center>{med ? `${qtd > 1 ? med.plural : med.nome}${ok ? `, ${fmtG(g)} ${u}` : ''}` : escolhido.liquido ? 'mililitros' : 'gramas'}</T>
                   </View>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={med ? 'Meia medida a mais' : 'Mais 10 gramas'}
+                    accessibilityLabel={med ? 'Meia medida a mais' : `Mais 10 ${u}`}
                     onPress={() => somar(1)}
                     style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
                   >
@@ -262,11 +266,11 @@ export function FoodPicker({
                   </Pressable>
                 </Row>
                 <Row style={{ gap: 6, justifyContent: 'space-between' }}>
-                  {(med ? ATALHOS_QTD : ATALHOS_G).map((v) => (
+                  {(med ? ATALHOS_QTD : atalhos).map((v) => (
                     <Chip
                       key={v}
                       compacto
-                      label={med ? (v === 0.5 ? '½' : String(v)) : `${v} g`}
+                      label={med ? (v === 0.5 ? '½' : String(v)) : `${v} ${u}`}
                       ativo={med ? qtd === v : g === v}
                       onPress={() => setValor(String(v).replace('.', ','))}
                     />
@@ -296,15 +300,15 @@ export function FoodPicker({
                   </Row>
                 </View>
               ) : (
-                <T muted center>{med ? 'Digite quantas você comeu.' : 'Digite uma quantidade entre 1 e 3.000 g.'}</T>
+                <T muted center>{med ? `Digite quantas você ${escolhido.liquido ? 'bebeu' : 'comeu'}.` : `Digite uma quantidade entre 1 e 3.000 ${u}.`}</T>
               )}
 
-              <T variant="small" faint center>{`Em 100 g: ${fmt(escolhido.kcal)} kcal. Valores ${escolhido.fonte === 'ibge' ? 'da tabela do IBGE dos alimentos consumidos no Brasil (POF 2008-2009)' : 'da Tabela Brasileira de Composição de Alimentos (TACO, Unicamp)'}.`}</T>
+              <T variant="small" faint center>{`Em 100 ${u}: ${fmt(escolhido.kcal)} kcal. Valores ${escolhido.fonte === 'ibge' ? 'da tabela do IBGE dos alimentos consumidos no Brasil (POF 2008-2009)' : 'da Tabela Brasileira de Composição de Alimentos (TACO, Unicamp)'}.`}</T>
             </ScrollView>
 
             <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>
               <Button
-                title={m ? `Adicionar ${porcao ?? `${fmt(Math.round(g))} g`}` : 'Adicionar'}
+                title={m ? `Adicionar ${porcao ?? `${fmt(Math.round(g))} ${u}`}` : 'Adicionar'}
                 disabled={!ok}
                 onPress={() => {
                   onAdd(escolhido, Math.round(g), porcao);

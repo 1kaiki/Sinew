@@ -18,6 +18,8 @@ export interface MedidaCaseira {
 export interface Alimento extends Food {
   fonte: 'taco' | 'ibge';
   medidas: MedidaCaseira[];
+  /** Bebida pronta: a tela mostra ml em vez de g (1 ml = 1 g, REGRA DO APP). */
+  liquido: boolean;
   /** Texto usado na busca: nome e palavras extras, sem acento. */
   busca: string;
 }
@@ -32,7 +34,55 @@ const semAcento = (s: string) =>
 const medidas = (lista: Medida[] = []): MedidaCaseira[] =>
   lista.map(([t, gramas]) => ({ nome: TIPOS_MEDIDA[t][0], plural: TIPOS_MEDIDA[t][1], gramas }));
 
-const DA_TACO: Alimento[] = FOODS.map((f) => ({ ...f, fonte: 'taco', medidas: medidas(MEDIDAS_TACO[f.tacoId]), busca: semAcento(f.nome) }));
+// ---------- bebidas ----------
+// As tabelas dão as calorias por 100 g; para bebidas o app usa 1 ml = 1 g
+// (REGRA DO APP: a densidade de sucos e refrigerantes fica perto da da água).
+// Volumes de copo, lata, garrafa e jarra são os tamanhos vendidos no Brasil.
+
+const ml = (nome: string, plural: string, gramas: number): MedidaCaseira => ({ nome, plural, gramas });
+const COPOS = [ml('copo de 200 ml', 'copos de 200 ml', 200), ml('copo de 300 ml', 'copos de 300 ml', 300)];
+const JARRA = ml('jarra de 1 litro', 'jarras de 1 litro', 1000);
+const GARRAFINHA = ml('garrafa de 500 ml', 'garrafas de 500 ml', 500);
+const LATA = ml('lata de 350 ml', 'latas de 350 ml', 350);
+const LATINHA = ml('lata de 269 ml', 'latas de 269 ml', 269);
+const GARRAFA_600 = ml('garrafa de 600 ml', 'garrafas de 600 ml', 600);
+const GARRAFA_2L = ml('garrafa de 2 litros', 'garrafas de 2 litros', 2000);
+const LATA_ENERGETICO = [ml('lata de 250 ml', 'latas de 250 ml', 250), ml('lata de 473 ml', 'latas de 473 ml', 473)];
+
+/** Não são bebida pronta (pó, erva, preparo com farinha). */
+const NAO_BEBIDA = /\b(po|em po|torrado|erva-mate|levedo|farinha|soluvel|nescafe|concentrado)\b/;
+
+/** Medidas de bebida para o alimento, ou [] se não for bebida pronta. */
+function medidasDeBebida(nome: string, cat: number): MedidaCaseira[] {
+  const n = semAcento(nome);
+  if (NAO_BEBIDA.test(n)) return [];
+  if (cat === 8 && /energetica/.test(n)) return [...LATA_ENERGETICO, LATA, ...COPOS];
+  if (cat === 8 && /refrigerante|coca-cola|guarana|fanta|sukita|tubaina|sprit|agua tonica|quinino|isotonica|gatorade|\bmate\b|q-refresko/.test(n))
+    return [LATA, ...COPOS, GARRAFINHA, GARRAFA_600, GARRAFA_2L];
+  if (cat === 8 && /^(cerveja|chopp)/.test(n)) return [LATINHA, LATA, GARRAFA_600, ...COPOS];
+  if (/^suco|, suco$|^q-suco|^refresco|^limonada|caldo de cana|^cana, caldo|^agua de coco|^coco, agua/.test(n)) return [...COPOS, GARRAFINHA, JARRA];
+  if (cat === 8 && /^(cha|cafe)/.test(n)) return [ml('xícara de 150 ml', 'xícaras de 150 ml', 150), ...COPOS];
+  return [];
+}
+
+/** Medidas da tabela que confundem em bebida pronta (suco na taça, refrigerante na xícara). */
+const ESTRANHAS_EM_BEBIDA = /^(taça|dose|xícara de chá|xícara de café|unidade|copo de requeijão|caneca)$/;
+
+/**
+ * Para bebida, primeiro copo, lata, garrafa e jarra; depois os copos da
+ * tabela do IBGE. No máximo 8, sem repetir o nome.
+ */
+function comBebida(lista: MedidaCaseira[], nome: string, cat: number) {
+  const bebida = medidasDeBebida(nome, cat);
+  if (!bebida.length) return lista;
+  const daTabela = lista.filter((m) => !ESTRANHAS_EM_BEBIDA.test(m.nome) && !bebida.some((b) => b.nome === m.nome));
+  return [...bebida, ...daTabela].slice(0, 8);
+}
+
+const DA_TACO: Alimento[] = FOODS.map((f) => {
+  const med = comBebida(medidas(MEDIDAS_TACO[f.tacoId]), f.nome, f.cat);
+  return { ...f, fonte: 'taco', medidas: med, liquido: medidasDeBebida(f.nome, f.cat).length > 0, busca: semAcento(`${f.nome} ${med.map((m) => m.nome).join(' ')}`) };
+});
 const DO_IBGE: Alimento[] = IBGE.map(([id, nome, cat, kcal, proteinaG, carboG, gorduraG, fibraG, extra, med]) => ({
   tacoId: id,
   nome,
@@ -44,8 +94,9 @@ const DO_IBGE: Alimento[] = IBGE.map(([id, nome, cat, kcal, proteinaG, carboG, g
   fibraG,
   cardapio: false,
   fonte: 'ibge',
-  medidas: medidas(med),
-  busca: semAcento(`${nome} ${extra}`),
+  medidas: comBebida(medidas(med), nome, cat),
+  liquido: medidasDeBebida(nome, cat).length > 0,
+  busca: semAcento(`${nome} ${extra} ${comBebida(medidas(med), nome, cat).map((m) => m.nome).join(' ')}`),
 }));
 
 export const ALIMENTOS: Alimento[] = [...DA_TACO, ...DO_IBGE];
@@ -84,7 +135,32 @@ const SINONIMOS: Record<string, string[]> = {
   muzarela: ['mucarela', 'mozarela'],
   mucarela: ['mozarela'],
   mozarela: ['mucarela'],
+  // bebidas
+  coca: ['coca-cola', 'de cola', 'tipo cola'],
+  cocacola: ['coca-cola', 'de cola', 'tipo cola'],
+  pepsi: ['de cola', 'tipo cola'],
+  zero: ['diet', 'light'],
+  diet: ['light'],
+  antartica: ['guarana'],
+  kuat: ['guarana'],
+  sprite: ['sprit', 'limao'],
+  soda: ['limao', 'sprit'],
+  monster: ['energetica'],
+  redbull: ['energetica'],
+  energetico: ['energetica'],
+  isotonico: ['isotonica', 'gatorade'],
+  powerade: ['isotonica', 'gatorade'],
+  gatorade: ['isotonica'],
+  tang: ['q-suco', 'q-refresko', 'refresco'],
+  breja: ['cerveja'],
+  latinha: ['lata'],
 };
+
+/** Palavras trocadas só pelos sinônimos ("coca" não deve achar "cocada"). */
+const SO_SINONIMO = new Set(['coca', 'cocacola']);
+
+/** Palavras que não ajudam a achar (o "de" de "suco de laranja", "com açúcar"). */
+const IGNORAR = new Set(['de', 'da', 'do', 'com', 'e', 'acucar', 'tradicional', 'normal']);
 
 const COMUM = new Set(COMUNS);
 
@@ -93,13 +169,16 @@ const COMUM = new Set(COMUNS);
  * ("pao dagua" acha "Pão de sal"). Sem texto, mostra os mais comuns.
  */
 export function buscarAlimentos(q: string, { max = 50, cat }: { max?: number; cat?: number } = {}) {
-  const termos = semAcento(q).split(/[\s,]+/).filter(Boolean);
+  const termos = semAcento(q)
+    .replace(/sem acucar/g, 'zero')
+    .split(/[\s,\-/]+/)
+    .filter((t) => t && !IGNORAR.has(t));
   const daCategoria = (a: Alimento) => !cat || a.cat === cat;
   if (termos.length === 0) {
     const base = cat ? ALIMENTOS.filter(daCategoria) : DA_TACO.filter((a) => COMUM.has(a.tacoId));
     return base.slice(0, max);
   }
-  const alternativas = termos.map((t) => [t, ...(SINONIMOS[t] ?? [])]);
+  const alternativas = termos.map((t) => [...(SO_SINONIMO.has(t) ? [] : [t]), ...(SINONIMOS[t] ?? [])]);
   const achados = ALIMENTOS.filter((a) => daCategoria(a) && alternativas.every((alts) => alts.some((t) => a.busca.includes(t))));
   // Primeiro os do dia a dia e os que começam com a palavra buscada; depois os nomes mais curtos.
   const nota = (a: Alimento) => (COMUM.has(a.tacoId) && a.fonte === 'taco' ? 0 : 2) + (alternativas[0].some((t) => a.busca.startsWith(t)) ? 0 : 1);

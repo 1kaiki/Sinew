@@ -18,6 +18,7 @@ import {
   PROTEIN_PER_MEAL_G_PER_KG,
   weeklyAdjustment,
 } from '@/lib/diet';
+import { acharAlimento } from '@/lib/alimentos';
 import { diaId, itemFrom, mediaConsumo, sumMacros, swapOptions } from '@/lib/foods';
 import type { ActivityLevel, CardapioItem, DietGoal, DietPlan, FoodLogItem, Sex } from '@/lib/types';
 import { c, space } from '@/theme/tokens';
@@ -38,6 +39,13 @@ const COR = { proteina: c.accent, carbo: '#8FA6FF', gordura: '#F5B54A' };
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 // ---------- peças ----------
+
+/** "2 unidades (100 g)", "1 lata de 350 ml" ou "300 ml" para bebida. */
+function quantidade(it: FoodLogItem) {
+  const u = acharAlimento(it.tacoId)?.liquido ? 'ml' : 'g';
+  if (!it.porcao) return `${it.gramas} ${u}`;
+  return /\bml\b|litro/.test(it.porcao) ? it.porcao : `${it.porcao} (${it.gramas} ${u})`;
+}
 
 function Barra({ label, valor, meta, cor }: { label: string; valor: number; meta: number; cor: string }) {
   const pct = meta > 0 ? Math.min(1, valor / meta) : 0;
@@ -151,7 +159,7 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
             {daRefeicao.map((it) => (
               <Row key={`${it.tacoId}-${itens.indexOf(it)}`} style={{ gap: space.sm }}>
                 <T style={{ flex: 1 }} numberOfLines={1}>{it.nome}</T>
-                <T muted variant="small">{`${it.porcao ? `${it.porcao} (${it.gramas} g)` : `${it.gramas} g`}, ${fmt(it.kcal)} kcal`}</T>
+                <T muted variant="small">{`${quantidade(it)}, ${fmt(it.kcal)} kcal`}</T>
                 <Ionicons name="close" size={18} color={c.textFaint} accessibilityLabel="Remover" onPress={() => salvar(itens.filter((x) => x !== it))} />
               </Row>
             ))}

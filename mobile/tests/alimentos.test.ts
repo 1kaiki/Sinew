@@ -67,3 +67,30 @@ describe('medidas caseiras', () => {
     expect(textoPorcao(1.5, u)).toBe('1,5 unidades');
   });
 });
+
+describe('bebidas', () => {
+  const nomes = (q: string) => buscarAlimentos(q, { max: 5 }).map((a) => a.nome);
+
+  it('acha coca zero escrito de vários jeitos, sem trazer cocada nem chocolate', () => {
+    for (const q of ['Coca-Zero', 'coca zero', 'coca sem açúcar']) {
+      const r = nomes(q);
+      expect(r[0]).toBe('Coca-cola light');
+      expect(r.every((n) => /cola/i.test(n) && /light|diet/i.test(n))).toBe(true);
+    }
+    expect(nomes('coca').every((n) => /cola/i.test(n) && !/chocolate|cocada/i.test(n))).toBe(true);
+  });
+
+  it('tem lata, copo, garrafa e jarra', () => {
+    const coca = buscarAlimentos('coca')[0];
+    expect(coca.medidas.map((m) => m.nome)).toEqual(expect.arrayContaining(['lata de 350 ml', 'copo de 300 ml', 'garrafa de 2 litros']));
+    expect(coca.medidas.find((m) => m.nome === 'lata de 350 ml')!.gramas).toBe(350);
+    expect(nomes('suco jarra').length).toBeGreaterThan(0);
+    expect(buscarAlimentos('suco de laranja')[0].medidas.map((m) => m.nome)).toContain('jarra de 1 litro');
+    expect(buscarAlimentos('monster')[0].medidas.map((m) => m.nome)).toContain('lata de 473 ml');
+  });
+
+  it('não põe medida de bebida em comida', () => {
+    expect(buscarAlimentos('tomate')[0].medidas.some((m) => /lata|garrafa|jarra/.test(m.nome))).toBe(false);
+    expect(ALIMENTOS.filter((a) => /em pó/.test(a.nome)).every((a) => !a.medidas.some((m) => /lata|jarra/.test(m.nome)))).toBe(true);
+  });
+});
