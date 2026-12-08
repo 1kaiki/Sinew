@@ -1,4 +1,4 @@
-import type { ActivityLevel, DietInput, DietPlan, Sex } from './types';
+import type { ActivityLevel, DietInput, DietPlan } from './types';
 
 // Calorias e macros saem SÓ de fórmulas com fonte (ids em data/evidence.ts).
 // A IA nunca decide estas metas: ela só monta o cardápio dentro delas, e o
@@ -76,15 +76,47 @@ export const GAIN_RATE_PER_WEEK = 0.00375;
 /** Mifflin-St Jeor (frankenfield2005-tmb). */
 /**
  * Água: ingestão adequada total por dia (efsa2010-agua), somando bebidas e a
- * água da comida. Cerca de 20% vem da comida, então a meta de beber é 80%.
+ * água da comida. Vale para adultos (14 anos ou mais, sem mudar com a idade),
+ * clima ameno e atividade moderada (PAL 1,6). Cerca de 20% vem da comida,
+ * então a meta de beber é 80%.
  */
 export const WATER_AI_ML = { masculino: 2500, feminino: 2000 } as const;
 export const WATER_FROM_DRINKS = 0.8;
+/** PAL em que a referência da EFSA vale (efsa2010-agua). */
+export const WATER_REF_PAL = 1.6;
+/** Antes do treino: 5 a 7 ml por kg, pelo menos 4 h antes (acsm2007-hidratacao). O app usa o mínimo. */
+export const PREHYDRATION_ML_PER_KG = 5;
 
-/** Meta de água para beber no dia, em ml (2.000 para homens, 1.600 para mulheres), ou a que a pessoa escolheu. */
-export function waterGoalMl(sexo: Sex | undefined, escolhida?: number) {
-  if (escolhida && escolhida > 0) return escolhida;
-  return Math.round(WATER_AI_ML[sexo ?? 'masculino'] * WATER_FROM_DRINKS);
+export interface MetaAgua {
+  /** Meta do dia em ml. */
+  ml: number;
+  /** Parte da referência (já com o nível de atividade). */
+  base: number;
+  /** Quanto o nível de atividade somou à referência. */
+  atividade: number;
+  /** Quanto o treino do dia somou. */
+  treino: number;
+  /** A pessoa escolheu a meta à mão. */
+  escolhida: boolean;
+}
+
+const de50 = (ml: number) => Math.round(ml / 50) * 50;
+
+/**
+ * Meta de água para beber no dia.
+ * - Referência da EFSA pelo sexo, 80% (o resto vem da comida).
+ * - Mais ativo que o moderado: cresce na proporção do PAL (PAL ÷ 1,6). REGRA
+ *   DO APP, seguindo a EFSA, que liga a água à energia gasta; nunca diminui.
+ * - Dia com treino: + 5 ml por kg de peso (acsm2007-hidratacao).
+ * - Meta escolhida pela pessoa vale no lugar da conta (o treino continua somando).
+ */
+export function waterGoal(plan: Pick<DietPlan, 'sexo' | 'atividade' | 'pesoKg' | 'aguaMetaMl'>, treinouHoje = false): MetaAgua {
+  const treino = treinouHoje && plan.pesoKg > 0 ? de50(plan.pesoKg * PREHYDRATION_ML_PER_KG) : 0;
+  if (plan.aguaMetaMl && plan.aguaMetaMl > 0) return { ml: plan.aguaMetaMl + treino, base: plan.aguaMetaMl, atividade: 0, treino, escolhida: true };
+  const referencia = WATER_AI_ML[plan.sexo ?? 'masculino'] * WATER_FROM_DRINKS;
+  const fator = Math.max(1, (ACTIVITY_PAL[plan.atividade] ?? WATER_REF_PAL) / WATER_REF_PAL);
+  const base = de50(referencia * fator);
+  return { ml: base + treino, base, atividade: base - de50(referencia), treino, escolhida: false };
 }
 
 export function basalKcal(i: Pick<DietInput, 'sexo' | 'pesoKg' | 'alturaCm' | 'idade'>) {

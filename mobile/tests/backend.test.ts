@@ -156,9 +156,9 @@ describe('dieta no contexto do coach', () => {
 
   it('inclui a água: média dos dias registrados contra a meta de beber', () => {
     const comAgua = (diasAtras: number, agua: number[]): FoodLogDay => ({ ...dia(diasAtras, 2500, 160), agua });
-    const txt = resumoDieta({ ...plano, sexo: 'masculino' }, [comAgua(0, [3000]), comAgua(1, [500, 1000]), comAgua(2, [2000, 500])], [], agora);
-    expect(txt).toContain('Água registrada (2 de 14 dias): média 2 L/dia, meta de beber 2 L. Bateu a meta em 1 desses dias.');
-    expect(resumoDieta({ ...plano, sexo: 'feminino' }, [], [], agora)).toContain('meta de beber 1.6 L/dia');
+    const txt = resumoDieta({ ...plano, sexo: 'masculino', atividade: 'leve' }, [comAgua(0, [3000]), comAgua(1, [500, 1000]), comAgua(2, [2000, 500])], [], agora);
+    expect(txt).toContain('Água registrada (2 de 14 dias): média 2 L/dia, meta de beber 2 L (+400 ml em dia de treino). Bateu a meta em 1 desses dias.');
+    expect(resumoDieta({ ...plano, sexo: 'feminino', atividade: 'leve' }, [], [], agora)).toContain('meta de beber 1.6 L/dia');
   });
 
   it('avisa quando não há plano ou registro', () => {

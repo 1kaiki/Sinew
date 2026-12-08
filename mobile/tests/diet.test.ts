@@ -68,12 +68,20 @@ describe('dieta (fórmulas com fonte)', () => {
   });
 });
 
-import { waterGoalMl } from '@/lib/diet';
+import { waterGoal } from '@/lib/diet';
 
-describe('meta de água (efsa2010-agua)', () => {
-  it('80% da ingestão adequada, ou a meta escolhida', () => {
-    expect(waterGoalMl('masculino')).toBe(2000);
-    expect(waterGoalMl('feminino')).toBe(1600);
-    expect(waterGoalMl('feminino', 2500)).toBe(2500);
+describe('meta de água (efsa2010-agua, acsm2007-hidratacao)', () => {
+  const homem = { sexo: 'masculino' as const, atividade: 'leve' as const, pesoKg: 80 };
+  it('referência da EFSA para quem é leve ou moderado', () => {
+    expect(waterGoal(homem).ml).toBe(2000);
+    expect(waterGoal({ ...homem, sexo: 'feminino' }).ml).toBe(1600);
+  });
+  it('sobe com o nível de atividade e no dia de treino', () => {
+    expect(waterGoal({ ...homem, atividade: 'ativo' })).toMatchObject({ ml: 2200, atividade: 200 });
+    expect(waterGoal({ ...homem, atividade: 'muito-ativo' }).ml).toBe(2800);
+    expect(waterGoal(homem, true)).toMatchObject({ ml: 2400, treino: 400 });
+  });
+  it('meta escolhida vale no lugar da conta, e o treino ainda soma', () => {
+    expect(waterGoal({ ...homem, aguaMetaMl: 3000 }, true)).toMatchObject({ ml: 3400, escolhida: true });
   });
 });

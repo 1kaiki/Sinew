@@ -22,7 +22,7 @@ Todo número que o app calcula e toda resposta da IA se apoiam nas fontes abaixo
 | Calorias dos alimentos | Tabela TACO e, no diário, a tabela do IBGE dos alimentos consumidos no Brasil, calculadas pelo app | taco2011, ibge2011-composicao |
 | Bebidas fora das tabelas (guaraná zero, energético sem açúcar) | Valores do rótulo, com aviso na tela | rotulos-bebidas |
 | Medidas caseiras do diário | Peso de 1 unidade, 1 fatia, 1 colher etc. pela tabela de medidas do IBGE | ibge2011-medidas |
-| Meta de água | 2,0 L (homens) / 1,6 L (mulheres) para beber: 80% da ingestão adequada, o resto vem da comida; a pessoa pode mudar | efsa2010-agua |
+| Meta de água | 2,0 L (homens) / 1,6 L (mulheres) para beber (80% da ingestão adequada, o resto vem da comida), aumentada na proporção do nível de atividade acima de PAL 1,6 (regra do app); + 5 ml/kg em dia de treino; a pessoa pode mudar | efsa2010-agua, acsm2007-hidratacao |
 | Proteína por refeição | Meta do dia ÷ refeições; aviso abaixo de 0,4 g/kg ou com menos de 4 refeições | schoenfeld2018-refeicao |
 | Cardápio | Gramas ajustadas por refeição para bater calorias e proteína, com valores da TACO | taco2011, schoenfeld2018-refeicao |
 | Ritmo alvo no ajuste semanal | −0,7% do peso/semana (perder); +0,375%/semana (ganhar, meio de 0,25–0,5%) | garthe2011-perda, helms2014-dieta, iraki2019-ganho |
@@ -32,6 +32,7 @@ Todo número que o app calcula e toda resposta da IA se apoiam nas fontes abaixo
 
 Algumas regras são decisões de produto e estão marcadas no código como REGRA DO APP. Elas não são apresentadas como ciência.
 
+- Meta de água para quem é mais ativo que o moderado: cresce na proporção do PAL (PAL ÷ 1,6), seguindo a ideia da EFSA de ligar água à energia gasta; nunca diminui.
 - Variação de 2% no 1RM estimado médio para dizer que a carga subiu ou caiu (evita reagir a ruído).
 - Incremento de 2,5 kg na sugestão de progressão (menor salto comum em academias; fica dentro dos 2–10% do ACSM para cargas acima de 25 kg).
 - 7700 kcal por kg de peso perdido: modelo estático e aproximado citado em Helms 2014; por isso o app manda ajustar pelo peso real.
@@ -288,7 +289,7 @@ EFSA Panel on Dietetic Products, Nutrition, and Allergies (NDA) (2010). EFSA Jou
 
 - Tipo: diretriz
 - Achado: ingestão adequada de água total para adultos em clima ameno e atividade moderada: 2,5 L por dia para homens e 2,0 L para mulheres, somando água, outras bebidas e a água dos alimentos. A comida responde por cerca de 20% desse total.
-- Uso no app: meta de água para beber no dia de 80% da ingestão adequada (2,0 L para homens, 1,6 L para mulheres). A pessoa pode mudar a meta na tela de Dieta.
+- Uso no app: meta de água para beber no dia de 80% da ingestão adequada (2,0 L para homens, 1,6 L para mulheres). A referência vale para atividade moderada (PAL 1,6); para quem é mais ativo, o app aumenta a meta na proporção do PAL (regra do app). A pessoa pode mudar a meta na tela de Dieta.
 - Limitações: valor de referência para a população; calor, suor no treino e tamanho do corpo aumentam a necessidade. Não é limite máximo nem prescrição individual.
 
 ### rotulos-bebidas
@@ -300,3 +301,13 @@ Fabricantes; base aberta Open Food Facts (2026). https://world.openfoodfacts.org
 - Achado: por 100 ml, guaraná Antarctica zero açúcar tem 0 kcal e 0 g de carboidrato; energético Monster Ultra sem açúcar, cerca de 3 kcal, sem gordura nem proteína.
 - Uso no app: só para bebidas que não existem na TACO nem na tabela do IBGE. A tela avisa que o valor é do rótulo.
 - Limitações: dado de rótulo, não de laboratório; muda com sabor, país e lote. O carboidrato do energético foi calculado pelas calorias.
+
+### acsm2007-hidratacao
+
+**American College of Sports Medicine position stand. Exercise and fluid replacement**  
+Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS (2007). Medicine & Science in Sports & Exercise 39(2):377–390. https://doi.org/10.1249/mss.0b013e31802ca597
+
+- Tipo: posicionamento
+- Achado: a taxa de suor varia muito. Antes do exercício, beber devagar cerca de 5 a 7 ml por kg pelo menos 4 horas antes; durante, evitar perder mais de 2% do peso em água; depois, repor o que foi perdido.
+- Uso no app: em dia com treino registrado, a meta de água sobe 5 ml por kg de peso (o mínimo da faixa).
+- Limitações: é o mínimo para começar o treino hidratado, não a reposição do suor, que depende da pessoa, do calor e da duração.

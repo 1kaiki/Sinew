@@ -167,7 +167,7 @@ export interface DietPlan extends DietInput {
   /** Ids da base de evidências (data/evidence.ts) usados em cada número. */
   fontes: string[];
   cardapio?: Cardapio;
-  /** Meta de água escolhida pela pessoa (ml). Sem ela, vale waterGoalMl em diet.ts. */
+  /** Meta de água escolhida pela pessoa (ml). Sem ela, vale a conta de waterGoal em diet.ts. */
   aguaMetaMl?: number;
   /** Histórico dos ajustes semanais aprovados. */
   ajustes?: { data: number; kcal: number; ritmoKgSemana: number }[];

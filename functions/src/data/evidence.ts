@@ -312,7 +312,7 @@ export const EVIDENCE: Evidence[] = [
     tipo: 'diretriz',
     tema: 'agua',
     achado: 'Ingestão adequada de água total para adultos em clima ameno e atividade moderada: 2,5 L por dia para homens e 2,0 L para mulheres, somando água, outras bebidas e a água dos alimentos. A comida responde por cerca de 20% desse total.',
-    usoNoApp: 'Meta de água para beber no dia: 80% da ingestão adequada (2,0 L para homens e 1,6 L para mulheres), porque o resto vem da comida. A pessoa pode mudar a meta.',
+    usoNoApp: 'Meta de água para beber no dia: 80% da ingestão adequada (2,0 L para homens e 1,6 L para mulheres), porque o resto vem da comida. Como a referência vale para atividade moderada (PAL 1,6), quem é mais ativo tem a meta aumentada na proporção do PAL. A pessoa pode mudar a meta.',
     limitacoes: 'É um valor de referência para a população; calor, suor no treino e tamanho do corpo aumentam a necessidade. Não é limite máximo nem prescrição individual.',
   },
   {
@@ -327,6 +327,19 @@ export const EVIDENCE: Evidence[] = [
     achado: 'Por 100 ml: guaraná Antarctica zero açúcar, 0 kcal e 0 g de carboidrato; energético Monster Ultra sem açúcar, cerca de 3 kcal, sem gordura nem proteína.',
     usoNoApp: 'Só para bebidas que não existem na TACO nem na tabela do IBGE (refrigerante zero de guaraná, energético sem açúcar). A tela avisa que o valor é do rótulo.',
     limitacoes: 'Dado de rótulo, não de análise de laboratório; muda com sabor, país e lote. O carboidrato do energético foi calculado pelas calorias.',
+  },
+  {
+    id: 'acsm2007-hidratacao',
+    titulo: 'American College of Sports Medicine position stand. Exercise and fluid replacement',
+    autores: 'Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS',
+    ano: 2007,
+    fonte: 'Medicine & Science in Sports & Exercise 39(2):377–390',
+    url: 'https://doi.org/10.1249/mss.0b013e31802ca597',
+    tipo: 'posicionamento',
+    tema: 'agua',
+    achado: 'A taxa de suor varia muito entre pessoas e atividades. Antes do exercício, beber devagar cerca de 5 a 7 ml por kg de peso pelo menos 4 horas antes; durante, evitar perder mais de 2% do peso em água; depois, repor o que foi perdido.',
+    usoNoApp: 'Em dia com treino registrado, a meta de água sobe 5 ml por kg de peso (o mínimo da faixa).',
+    limitacoes: 'É o mínimo para começar o treino hidratado, não a reposição do suor, que depende da pessoa, do calor e da duração. Quem sua muito pode medir pesando antes e depois do treino.',
   },
 ];
 

@@ -9,7 +9,7 @@ import { FoodPicker } from '@/components/FoodPicker';
 import { Button, Card, Divider, Header, Input, Row, Screen, Segmented, Stage, T } from '@/components/ui';
 import { suggestMeals } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { deleteDietPlan, saveAgua, saveDietPlan, saveFoodLog, useAgua, useBodyMetrics, useDietPlan, useFoodLog, useFoodLogs } from '@/lib/db';
+import { deleteDietPlan, saveAgua, saveDietPlan, saveFoodLog, useAgua, useBodyMetrics, useDietPlan, useFoodLog, useFoodLogs, useSessions } from '@/lib/db';
 import {
   ACTIVITY_LABEL,
   ageFrom,
@@ -19,7 +19,7 @@ import {
   MIN_TREND_DAYS,
   MIN_WEIGH_INS,
   PROTEIN_PER_MEAL_G_PER_KG,
-  waterGoalMl,
+  waterGoal,
   weeklyAdjustment,
 } from '@/lib/diet';
 import { acharAlimento } from '@/lib/alimentos';
@@ -107,12 +107,21 @@ const mlOuL = (ml: number) => (ml >= 1000 ? litros(ml) : `${ml} ml`);
 
 /**
  * Água do dia: botões de copo e garrafa, "outro" para digitar, desfazer o
- * último. Meta de beber pela EFSA (waterGoalMl, efsa2010-agua) ou a escolhida.
+ * último. Meta calculada por waterGoal (efsa2010-agua, acsm2007-hidratacao)
+ * pelo sexo, nível de atividade, peso e treino do dia; ou a escolhida.
  */
 function Agua({ uid, dia, plan }: { uid: string; dia: string; plan: DietPlan }) {
   const agua = useAgua(uid, dia);
+  const { items: sessoes } = useSessions(uid, 20);
+  const treinou = sessoes.some((x) => diaId(new Date(x.inicio)) === dia);
   const total = agua.reduce((a, n) => a + n, 0);
-  const meta = waterGoalMl(plan.sexo, plan.aguaMetaMl);
+  const conta = waterGoal(plan, treinou);
+  const meta = conta.ml;
+  const porque = [
+    conta.escolhida ? `${mlOuL(conta.base)} que você escolheu` : `${mlOuL(conta.base - conta.atividade)} de referência`,
+    conta.atividade ? `${mlOuL(conta.atividade)} pelo seu nível de atividade` : '',
+    conta.treino ? `${mlOuL(conta.treino)} pelo treino de hoje` : '',
+  ].filter(Boolean);
   const [outro, setOutro] = useState(false);
   const [valor, setValor] = useState('');
   const [mudarMeta, setMudarMeta] = useState(false);
@@ -149,6 +158,9 @@ function Agua({ uid, dia, plan }: { uid: string; dia: string; plan: DietPlan }) 
       <View style={{ height: 10, borderRadius: 5, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
         <View style={{ width: `${pct * 100}%`, height: 10, borderRadius: 5, backgroundColor: AZUL_AGUA }} />
       </View>
+      <T variant="small" muted>
+        {`Sua meta: ${porque.join(' + ')}.${conta.treino || !plan.pesoKg ? '' : ` Em dia de treino sobe ${mlOuL(waterGoal(plan, true).treino)}.`}`}
+      </T>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {RECIPIENTES.map((r) => (
@@ -241,7 +253,7 @@ function Agua({ uid, dia, plan }: { uid: string; dia: string; plan: DietPlan }) 
             <Button small title="Salvar" onPress={salvarMeta} />
           </Row>
           <T variant="small" muted>
-            {`A referência é ${litros(waterGoalMl(plan.sexo))} por dia para beber (o resto da água vem da comida). Treino pesado e calor pedem mais.`}
+            {`A conta do app dá ${litros(waterGoal({ ...plan, aguaMetaMl: undefined }).ml)} por dia (o resto da água vem da comida). Calor e treino longo pedem mais.`}
           </T>
           {plan.aguaMetaMl ? (
             <Pressable
