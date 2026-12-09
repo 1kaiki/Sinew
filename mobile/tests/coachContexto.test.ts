@@ -30,7 +30,7 @@ describe('contexto do coach', () => {
 
 describe('dieta do coach com refeições marcadas e extras', () => {
   const plano = { sexo: 'masculino', atividade: 'leve', caloriasMeta: 2500, proteinaG: 160, carboG: 300, gorduraG: 70, objetivo: 'ganhar', pesoKg: 80, pesoMetaKg: 84, refeicoesPorDia: 4, proteinaPorRefeicaoG: 40, semanasEstimadas: 16,
-    padroes: [[{ tacoId: 1, nome: 'Pão francês', gramas: 50, porcao: '1 unidade', kcal: 150, proteinaG: 4, carboG: 29, gorduraG: 1.5 }]] } as unknown as DietPlan;
+    refeicoesPadrao: [{ itens: [{ tacoId: 1, nome: 'Pão francês', gramas: 50, porcao: '1 unidade', kcal: 150, proteinaG: 4, carboG: 29, gorduraG: 1.5 }] }] } as unknown as DietPlan;
   const it2 = (refeicao: number, kcal: number, nome = 'x') => ({ tacoId: 1, nome, gramas: 100, kcal, proteinaG: 20, carboG: 0, gorduraG: 0, refeicao });
 
   it('conta só o marcado, mostra hoje, extras e padrões', () => {

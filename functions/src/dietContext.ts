@@ -1,4 +1,4 @@
-import { EXTRA, itensComidos, mealNames, waterGoal } from './diet';
+import { EXTRA, itensComidos, mealNames, padroesDoPlano, waterGoal } from './diet';
 import type { BodyMetric, DietPlan, FoodLogDay } from './types';
 
 // Resumo da dieta para o contexto do coach: a meta calculada na tela de Dieta
@@ -73,10 +73,11 @@ export function resumoDieta(plan: DietPlan | undefined, dias: FoodLogDay[], pesa
 
   // Refeições padrão (o que aparece todo dia para marcar).
   const nomes = mealNames(plan.refeicoesPorDia);
-  if (plan.padroes?.some((p) => p?.length)) {
+  const padroes = padroesDoPlano(plan);
+  if (padroes.some((p) => p.length)) {
     linhas.push('Refeições padrão:');
     nomes.forEach((nome, ri) => {
-      const p = plan.padroes?.[ri] ?? [];
+      const p = padroes[ri] ?? [];
       if (p.length) linhas.push(`- ${nome}: ${p.map((i) => `${i.nome} ${i.porcao ?? `${i.gramas} g`}`).join('; ')} (${Math.round(p.reduce((a, i) => a + i.kcal, 0))} kcal, ${Math.round(p.reduce((a, i) => a + i.proteinaG, 0))} g proteína)`);
     });
   } else {

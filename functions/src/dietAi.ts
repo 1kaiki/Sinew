@@ -2,7 +2,7 @@ import { FieldPath, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { ANTHROPIC_API_KEY, semCobranca, structured } from './ai';
-import { computeDiet, itensComidos, mealNames, MIN_DIET_AGE } from './diet';
+import { computeDiet, itensComidos, mealNames, MIN_DIET_AGE, padroesDoPlano } from './diet';
 import { contar, DIAS_CONSUMO, diaId } from './dietContext';
 import { consumirLimite, devolverLimite } from './limits';
 import { FOODS, findFood } from './data/taco';
@@ -179,7 +179,7 @@ async function habitosDoUsuario(uid: string, nomes: string[]) {
     user.collection('diet').doc('current').get(),
     user.collection('foodLog').where(FieldPath.documentId(), '>=', diaId(agora - DIAS_CONSUMO * 86400000)).get(),
   ]);
-  const padroes = (dietSnap.data() as DietPlan | undefined)?.padroes ?? [];
+  const padroes = padroesDoPlano(dietSnap.data() as DietPlan | undefined);
   const linhas = nomes
     .map((nome, ri) => (padroes[ri]?.length ? `${nome}: ${padroes[ri].map((i) => i.nome).join('; ')}` : ''))
     .filter(Boolean);

@@ -2,7 +2,7 @@ import { EXTRA } from './diet';
 import type { FoodLogItem, ItemPadrao } from './types';
 
 // Refeições do dia com padrão fixo:
-// - Cada refeição pode ter um padrão (DietPlan.padroes) que aparece todo dia,
+// - Cada refeição pode ter um padrão (DietPlan.refeicoesPadrao, lido por padroesDoPlano) que aparece todo dia,
 //   ainda sem contar.
 // - "Comi" copia o padrão para o dia (se o dia ainda não tem itens daquela
 //   refeição) e marca a refeição como concluída: só então ela conta.

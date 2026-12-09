@@ -1,5 +1,5 @@
 // Cópia de mobile/src/lib/diet.ts — mantenha as duas iguais.
-import type { ActivityLevel, DietInput, DietPlan } from './types';
+import type { ActivityLevel, DietInput, DietPlan, ItemPadrao, RefeicaoPadrao } from './types';
 
 // Calorias e macros saem SÓ de fórmulas com fonte (ids em data/evidence.ts).
 // A IA nunca decide estas metas: ela só monta o cardápio dentro delas, e o
@@ -121,6 +121,16 @@ export function waterGoal(plan: Pick<DietPlan, 'sexo' | 'atividade' | 'pesoKg' |
 }
 
 // ---------- diário ----------
+
+/** As refeições padrão como lista de listas (índice = refeição). */
+export function padroesDoPlano(plan: Pick<DietPlan, 'refeicoesPadrao'> | undefined | null): ItemPadrao[][] {
+  return (plan?.refeicoesPadrao ?? []).map((r) => r?.itens ?? []);
+}
+
+/** O formato que vai para o Firestore: [{ itens }] (sem lista dentro de lista). */
+export function paraSalvar(padroes: ItemPadrao[][]): RefeicaoPadrao[] {
+  return padroes.map((itens) => ({ itens }));
+}
 
 /** Refeição dos itens que não eram de nenhuma refeição ("comi a mais"). */
 export const EXTRA = -1;

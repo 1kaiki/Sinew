@@ -169,8 +169,12 @@ export interface DietPlan extends DietInput {
   /** Ids da base de evidências (data/evidence.ts) usados em cada número. */
   fontes: string[];
   cardapio?: Cardapio;
-  /** Refeição padrão de cada dia (índice = refeição): aparece todo dia e conta quando marcada como comida. */
-  padroes?: ItemPadrao[][];
+  /**
+   * Refeição padrão de cada dia (índice = refeição): aparece todo dia e conta
+   * quando marcada como comida. Cada uma é { itens } porque o Firestore não
+   * aceita lista dentro de lista. Leia com padroesDoPlano (diet.ts).
+   */
+  refeicoesPadrao?: RefeicaoPadrao[];
   /** Meta de água escolhida pela pessoa (ml). Sem ela, vale a conta de waterGoal em diet.ts. */
   aguaMetaMl?: number;
   /** Histórico dos ajustes semanais aprovados. */
@@ -212,6 +216,11 @@ export interface Macros {
 /** Item do cardápio. Os valores vêm da TACO, calculados pelo backend. */
 /** Item de uma refeição padrão: igual ao do diário, sem a refeição. */
 export type ItemPadrao = Omit<FoodLogItem, 'refeicao'>;
+
+/** Uma refeição padrão (os alimentos dela). */
+export interface RefeicaoPadrao {
+  itens: ItemPadrao[];
+}
 
 export interface CardapioItem extends Macros {
   tacoId: number;

@@ -20,6 +20,8 @@ import {
   MIN_WEIGH_INS,
   EXTRA,
   itensComidos,
+  padroesDoPlano,
+  paraSalvar,
   PROTEIN_PER_MEAL_G_PER_KG,
   waterGoal,
   weeklyAdjustment,
@@ -324,7 +326,8 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
   const dia = useFoodLog(uid, id);
   const [picker, setPicker] = useState<number | null>(null);
   const nomes = mealNames(plan.refeicoesPorDia);
-  const refeicoes = refeicoesDoDia(dia, plan.padroes, plan.refeicoesPorDia);
+  const padroes = padroesDoPlano(plan);
+  const refeicoes = refeicoesDoDia(dia, padroes, plan.refeicoesPorDia);
   const doDiaExtra = extras(dia);
   const comidos = itensComidos({ itens: dia.itens, concluidas: marcadas(dia) });
   const total = sumMacros(comidos);
@@ -337,9 +340,9 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
   const gravar = (novo: { itens: FoodLogItem[]; concluidas: number[] }) =>
     saveFoodLog(uid, id, novo.itens, novo.concluidas).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
   const salvarPadrao = (ri: number, itens: FoodLogItem[]) => {
-    const padroes = Array.from({ length: plan.refeicoesPorDia }, (_, k) => plan.padroes?.[k] ?? []);
-    padroes[ri] = comoPadrao(itens);
-    saveDietPlan(uid, { ...plan, padroes, atualizadoEm: Date.now() }).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
+    const novos = Array.from({ length: plan.refeicoesPorDia }, (_, k) => padroes[k] ?? []);
+    novos[ri] = comoPadrao(itens);
+    saveDietPlan(uid, { ...plan, refeicoesPadrao: paraSalvar(novos), atualizadoEm: Date.now() }).catch((e) => Alert.alert('Não deu pra salvar', String((e as Error).message ?? e)));
   };
   const mudarDia = (d: number) => {
     const n = new Date(data);
@@ -390,12 +393,12 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
         const m = sumMacros(r.itens);
         const doCardapio = plan.cardapio?.refeicoes[r.indice];
         const bateu = m.proteinaG >= protMinRefeicao;
-        const padrao = plan.padroes?.[r.indice];
+        const padrao = padroes[r.indice];
         const podeSalvarPadrao = !r.doPadrao && r.itens.length > 0 && !igualAoPadrao(r.itens, padrao);
         return (
           <Card key={nome} style={{ gap: space.sm, borderColor: r.concluida ? c.good : c.border, borderWidth: r.concluida ? 1.5 : 1 }}>
             <Row style={{ gap: space.md }}>
-              <BotaoComi feita={r.concluida} desativado={!r.concluida && r.itens.length === 0} onPress={() => gravar(marcar(dia, plan.padroes, r.indice, !r.concluida))} />
+              <BotaoComi feita={r.concluida} desativado={!r.concluida && r.itens.length === 0} onPress={() => gravar(marcar(dia, padroes, r.indice, !r.concluida))} />
               <View style={{ flex: 1 }}>
                 <T variant="heading" style={{ fontSize: 17 }}>{nome}</T>
                 <T muted variant="small">
@@ -418,7 +421,7 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
               </Row>
             ) : null}
             {r.itens.map((it, k) => (
-              <LinhaItem key={`${it.tacoId}-${k}`} it={it} apagado={!r.concluida} onRemover={() => gravar(remover(dia, plan.padroes, r.indice, k))} />
+              <LinhaItem key={`${it.tacoId}-${k}`} it={it} apagado={!r.concluida} onRemover={() => gravar(remover(dia, padroes, r.indice, k))} />
             ))}
             <Row style={{ gap: space.lg, flexWrap: 'wrap' }}>
               <Pressable accessibilityRole="button" onPress={() => setPicker(r.indice)} style={{ minHeight: 44, justifyContent: 'center' }}>
@@ -449,7 +452,7 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
           <Ionicons name="ice-cream-outline" size={22} color={c.textMuted} />
         </Row>
         {doDiaExtra.map((it, k) => (
-          <LinhaItem key={`${it.tacoId}-${k}`} it={it} onRemover={() => gravar(remover(dia, plan.padroes, EXTRA, k))} />
+          <LinhaItem key={`${it.tacoId}-${k}`} it={it} onRemover={() => gravar(remover(dia, padroes, EXTRA, k))} />
         ))}
         <Pressable accessibilityRole="button" onPress={() => setPicker(EXTRA)} style={{ minHeight: 44, justifyContent: 'center' }}>
           <T variant="heading" accent>+ Alimento</T>
@@ -467,7 +470,7 @@ function Hoje({ plan, uid }: { plan: DietPlan; uid: string }) {
         onClose={() => setPicker(null)}
         onAdd={(f, g, porcao) => {
           if (picker === null) return;
-          gravar(adicionar(dia, plan.padroes, picker, { ...itemFrom(f, g), ...(porcao ? { porcao } : {}), refeicao: picker }));
+          gravar(adicionar(dia, padroes, picker, { ...itemFrom(f, g), ...(porcao ? { porcao } : {}), refeicao: picker }));
         }}
       />
     </>
@@ -752,7 +755,7 @@ function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
                   onPress: () =>
                     saveDietPlan(uid, {
                       ...plan,
-                      padroes: Array.from({ length: plan.refeicoesPorDia }, (_, k) => (card.refeicoes[k]?.itens ?? []).map((x) => ({ ...x }))),
+                      refeicoesPadrao: paraSalvar(Array.from({ length: plan.refeicoesPorDia }, (_, k) => (card.refeicoes[k]?.itens ?? []).map((x) => ({ ...x })))),
                       atualizadoEm: Date.now(),
                     }).catch((e) => setErro(String((e as Error).message ?? e))),
                 },

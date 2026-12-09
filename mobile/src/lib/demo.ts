@@ -106,7 +106,7 @@ export const demoDiet: DietPlan = {
     fontes: ['taco2011', 'schoenfeld2018-refeicao'],
   },
   // As refeições do cardápio viraram o padrão de todo dia.
-  padroes: refeicoesDemo.map((r) => r.itens),
+  refeicoesPadrao: refeicoesDemo.map((r) => ({ itens: r.itens })),
 };
 
 export const demoCoach: CoachMessage[] = [
