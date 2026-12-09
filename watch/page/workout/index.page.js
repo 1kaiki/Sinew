@@ -231,6 +231,7 @@ Page(
       }
       s.descansoFim = Date.now() + st.descansoSeg * 1000
       s.avisou = false
+      s.avisouFim = false
       const mesmo = faltam.find((g) => g.exIndex === st.exIndex)
       if (mesmo) {
         s.i = mesmo.primeira
@@ -401,10 +402,18 @@ Page(
           vibrate(300)
         }
         if (falta <= 0) {
-          vibrate(900)
-          s.phase = 'pronto'
-          this.save()
-          this.refresh()
+          // Tempo cumprido: vibra uma vez e segue contando o tempo a mais até
+          // a pessoa apertar INICIAR SÉRIE (o descanso não acaba sozinho).
+          if (!s.avisouFim) {
+            s.avisouFim = true
+            vibrate(900)
+            this.save()
+            try {
+              this.ui.big.setProperty(prop.MORE, { color: COLOR.good })
+            } catch (e) {}
+            this.set(this.ui.sub, 'descanso cumprido')
+          }
+          this.set(this.ui.big, '+' + duration(-falta))
           return
         }
         this.set(this.ui.big, duration(falta))
@@ -483,13 +492,17 @@ Page(
       } else if (s.phase === 'serie') {
         this.set(ui.sub, 'em série · meta ' + String(s.carga).replace('.', ',') + (ex.cargaPorLado ? '/lado' : '') + '×' + s.reps)
         this.set(ui.big, '0:00')
+      } else if (descansando && s.avisouFim) {
+        this.set(ui.sub, 'descanso cumprido, próxima ' + String(s.carga).replace('.', ',') + '×' + s.reps)
       } else if (descansando) {
         this.set(ui.sub, 'descanso · próxima ' + String(s.carga).replace('.', ',') + (ex.cargaPorLado ? '/lado' : '') + '×' + s.reps)
       }
       try {
-        ui.big.setProperty(prop.MORE, { color: descansando ? COLOR.accent : COLOR.text })
+        ui.big.setProperty(prop.MORE, { color: descansando ? (s.avisouFim ? COLOR.good : COLOR.accent) : COLOR.text })
       } catch (e) {}
-      this.set(ui.main, MAIN_LABEL[s.phase] || '')
+      // Na última série que falta no treino, confirmar finaliza.
+      const ultima = confirmando && this.pendentes().every((g) => g.faltam === 1 && g.primeira === s.i)
+      this.set(ui.main, ultima ? 'FINALIZAR' : MAIN_LABEL[s.phase] || '')
       this.tick()
     },
 

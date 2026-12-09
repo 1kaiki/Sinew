@@ -41,7 +41,7 @@ function useNow(active: boolean) {
   return now;
 }
 
-function Ring({ pct, children }: { pct: number; children: ReactNode }) {
+function Ring({ pct, children, cor = c.accent }: { pct: number; children: ReactNode; cor?: string }) {
   const size = 236;
   const stroke = 14;
   const r = (size - stroke) / 2;
@@ -54,7 +54,7 @@ function Ring({ pct, children }: { pct: number; children: ReactNode }) {
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={c.accent}
+          stroke={cor}
           strokeWidth={stroke}
           fill="none"
           strokeLinecap="round"
@@ -445,6 +445,7 @@ export default function Treinar() {
   /** Exercício que acabou de ser concluído (mostra a tela de escolher o próximo). */
   const [concluido, setConcluido] = useState<number | null>(null);
   const avisou = useRef(false);
+  const avisouFim = useRef(false);
   const now = useNow(phase !== 'fim');
 
   const passo = passos[i];
@@ -490,9 +491,11 @@ export default function Treinar() {
       avisou.current = true;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
     }
-    if (falta <= 0) {
+    // O tempo acabou: vibra uma vez e continua no descanso, contando o tempo a
+    // mais, até a pessoa apertar "Iniciar série".
+    if (falta <= 0 && !avisouFim.current) {
+      avisouFim.current = true;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setPhase('pronto');
     }
   }, [now, phase, descansoFim]);
 
@@ -548,6 +551,7 @@ export default function Treinar() {
     }
     setI(proximo);
     avisou.current = false;
+    avisouFim.current = false;
     setDescansoTotal(passo.descansoSeg);
     setDescansoFim(Date.now() + passo.descansoSeg * 1000);
     setPhase('descanso');
@@ -628,9 +632,14 @@ export default function Treinar() {
   const exerciciosFeitos = grupos.filter((g) => g.faltam.length === 0 && g.exIndex !== passo.exIndex).length;
   const outrosPendentes = grupos.filter((g) => g.faltam.length && g.exIndex !== passo.exIndex).length;
   // Anterior: a última série confirmada (pra corrigir), em qualquer exercício.
-  const anterior = Object.entries(feitas)
-    .filter(([k]) => Number(k) !== i)
-    .sort(([, a], [, b]) => b.fim - a.fim)[0]?.[0];
+  // Anterior: a série anterior já feita deste exercício (para corrigir). Um
+  // exercício concluído não volta mais.
+  const anterior = [...doExercicio]
+    .filter(({ j }) => j < i && feitas[j])
+    .map(({ j }) => j)
+    .pop();
+  // Esta é a última série que falta no treino todo: confirmar finaliza.
+  const ultimaQueFalta = grupos.every((g) => g.faltam.every((j) => j === i));
   const ultimaFeita = [...doExercicio].reverse().map(({ j }) => feitas[j]).find((x) => x && x !== feitas[i]);
   // No descanso, a série que vem; antes e durante a série, a seguinte a ela.
   const seguinte = proximaSerie(passos, { ...feitas, [i]: feitas[i] ?? ({} as SessionSet) }, passo.exIndex);
@@ -682,11 +691,19 @@ export default function Treinar() {
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
           {phase === 'descanso' ? (
             <>
-              <Ring pct={descansoTotal ? (descansoFim - now) / (descansoTotal * 1000) : 0}>
-                <T tone="stageMuted" style={{ fontSize: 17 }}>Descanso</T>
-                <T variant="hero" tone="stage" style={{ fontSize: 64 }}>{formatDuration(Math.max(0, (descansoFim - now) / 1000))}</T>
-                <T tone="stageMuted" style={{ fontSize: 17 }}>{`de ${formatDuration(descansoTotal)}`}</T>
-              </Ring>
+              {now < descansoFim ? (
+                <Ring pct={descansoTotal ? (descansoFim - now) / (descansoTotal * 1000) : 0}>
+                  <T tone="stageMuted" style={{ fontSize: 17 }}>Descanso</T>
+                  <T variant="hero" tone="stage" style={{ fontSize: 64 }}>{formatDuration((descansoFim - now) / 1000)}</T>
+                  <T tone="stageMuted" style={{ fontSize: 17 }}>{`de ${formatDuration(descansoTotal)}`}</T>
+                </Ring>
+              ) : (
+                <Ring pct={1} cor={c.good}>
+                  <T style={{ fontSize: 17, color: '#5FD39A', fontWeight: '700' }}>Descanso cumprido</T>
+                  <T variant="hero" tone="stage" style={{ fontSize: 56 }}>{`+${formatDuration((now - descansoFim) / 1000)}`}</T>
+                  <T tone="stageMuted" style={{ fontSize: 17 }}>{`além dos ${formatDuration(descansoTotal)}`}</T>
+                </Ring>
+              )}
               <Row>
                 <Chip
                   title="+30 s"
@@ -695,7 +712,7 @@ export default function Treinar() {
                     setDescansoTotal(descansoTotal + 30);
                   }}
                 />
-                <Chip title="Pular descanso" onPress={() => setPhase('pronto')} />
+                {now < descansoFim ? <Chip title="Pular descanso" onPress={() => setPhase('pronto')} /> : null}
               </Row>
             </>
           ) : phase === 'serie' ? (
@@ -772,7 +789,7 @@ export default function Treinar() {
           ) : phase === 'serie' ? (
             <Button title="Concluir série" onPress={concluirSerie} />
           ) : (
-            <Button title={i + 1 >= passos.length ? 'Confirmar e terminar o treino' : `Confirmar e descansar ${formatDuration(passo.descansoSeg)}`} onPress={confirmar} />
+            <Button title={ultimaQueFalta ? 'Confirmar e finalizar treino' : `Confirmar e descansar ${formatDuration(passo.descansoSeg)}`} onPress={confirmar} />
           )}
           {phase !== 'confirmar' ? (
             <Row style={{ justifyContent: 'space-between' }}>
@@ -785,7 +802,7 @@ export default function Treinar() {
                   setI(Number(anterior));
                   setPhase('pronto');
                 }}
-                style={{ opacity: anterior === undefined || phase === 'serie' ? 0.3 : 1, minHeight: 44, justifyContent: 'center' }}
+                style={{ opacity: anterior === undefined ? 0 : phase === 'serie' ? 0.3 : 1, minHeight: 44, justifyContent: 'center' }}
               >
                 <Row style={{ gap: 4 }}>
                   <Ionicons name="chevron-back" size={18} color={c.stageMuted} />
