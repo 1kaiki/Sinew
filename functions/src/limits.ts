@@ -4,6 +4,13 @@ import { HttpsError } from 'firebase-functions/v2/https';
 // Limite diário de chamadas à IA por conta, para controlar o custo da API.
 // O contador fica em users/{uid}/limits/{AAAA-MM-DD} e sobe numa transação,
 // então duas chamadas ao mesmo tempo não passam do limite.
+//
+// Há também um teto do dia somando todas as contas (limitsGlobal/{dia}, só o
+// backend lê e escreve): qualquer um pode criar conta, então sem ele alguém
+// com várias contas gastaria a chave da Anthropic à vontade.
+
+/** Teto diário de chamadas somando todas as contas. REGRA DO APP. */
+export const TETO_GLOBAL = { coach: 300, dieta: 60 } as const;
 
 /** Dia no horário de Brasília (UTC-3, sem horário de verão desde 2019). */
 export function diaBrasil(now = Date.now()) {
@@ -13,14 +20,28 @@ export function diaBrasil(now = Date.now()) {
 export async function consumirLimite(uid: string, tipo: 'coach' | 'dieta', limite: number, now = Date.now()) {
   const db = getFirestore();
   const ref = db.collection('users').doc(uid).collection('limits').doc(diaBrasil(now));
+  const global = db.collection('limitsGlobal').doc(diaBrasil(now));
   await db.runTransaction(async (tx) => {
-    const atual = ((await tx.get(ref)).data()?.[tipo] as number | undefined) ?? 0;
+    const [meu, todos] = await Promise.all([tx.get(ref), tx.get(global)]);
+    const atual = (meu.data()?.[tipo] as number | undefined) ?? 0;
     if (atual >= limite) {
       throw new HttpsError('resource-exhausted', `Limite de ${limite} por dia atingido. Volta amanhã.`);
     }
+    if (((todos.data()?.[tipo] as number | undefined) ?? 0) >= TETO_GLOBAL[tipo]) {
+      throw new HttpsError('resource-exhausted', 'A IA do Sinew atingiu o limite de hoje. Volta amanhã.');
+    }
     tx.set(ref, { [tipo]: atual + 1 }, { merge: true });
+    tx.set(global, { [tipo]: FieldValue.increment(1) }, { merge: true });
   });
   return ref;
+}
+
+/** O usuário precisa ter autorizado o envio dos dados para a IA (perfil.iaAutorizadaEm). */
+export async function exigirAutorizacaoIA(uid: string) {
+  const perfil = (await getFirestore().collection('users').doc(uid).get()).data();
+  if (!perfil?.iaAutorizadaEm) {
+    throw new HttpsError('failed-precondition', 'Autorize o uso da IA para continuar (Perfil > Conta e privacidade).');
+  }
 }
 
 /**
@@ -30,6 +51,8 @@ export async function consumirLimite(uid: string, tipo: 'coach' | 'dieta', limit
 export async function devolverLimite(ref: DocumentReference, tipo: 'coach' | 'dieta') {
   try {
     await ref.set({ [tipo]: FieldValue.increment(-1) }, { merge: true });
+    // O documento do dia tem o mesmo id no contador da conta e no global.
+    await getFirestore().collection('limitsGlobal').doc(ref.id).set({ [tipo]: FieldValue.increment(-1) }, { merge: true });
   } catch (e) {
     console.error('Não deu pra devolver o limite', e);
   }

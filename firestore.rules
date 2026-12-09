@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Cada usuário só acessa os próprios dados em users/{uid}.
-// pairCodes, pairAttempts e devices (na raiz) são acessados apenas pelas Cloud Functions (Admin SDK),
+// pairCodes, pairAttempts, devices e limitsGlobal (na raiz) são acessados apenas pelas Cloud Functions (Admin SDK),
 // que ignoram estas regras.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -11,11 +11,14 @@ service cloud.firestore {
 
     match /users/{uid} {
       // Foto de perfil vai no próprio documento (JPEG pequeno em data URL):
-      // limite de tamanho para ninguém encher o documento (máx. 1 MB no Firestore).
+      // limite de tamanho para ninguém encher o documento (máx. 1 MB no Firestore)
+      // e só aceita imagem JPEG em base64 (nada de texto, script ou outro arquivo).
       allow read: if isOwner(uid);
       allow write: if isOwner(uid)
         && (!('foto' in request.resource.data)
-            || (request.resource.data.foto is string && request.resource.data.foto.size() < 150000));
+            || (request.resource.data.foto is string
+                && request.resource.data.foto.size() < 150000
+                && request.resource.data.foto.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')));
 
       // Dados que o próprio app escreve.
       match /routines/{id} { allow read, write: if isOwner(uid); }

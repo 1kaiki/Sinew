@@ -4,7 +4,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { ANTHROPIC_API_KEY, semCobranca, structured } from './ai';
 import { computeDiet, itensComidos, mealNames, MIN_DIET_AGE, padroesDoPlano } from './diet';
 import { contar, DIAS_CONSUMO, diaId } from './dietContext';
-import { consumirLimite, devolverLimite } from './limits';
+import { consumirLimite, devolverLimite, exigirAutorizacaoIA } from './limits';
 import { FOODS, findFood } from './data/taco';
 import type { Cardapio, CardapioItem, DietPlan, FoodLogDay, Macros, Refeicao } from './types';
 
@@ -212,6 +212,7 @@ export const dietSuggest = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds
   ) {
     throw new HttpsError('invalid-argument', 'Dados da dieta fora do esperado.');
   }
+  await exigirAutorizacaoIA(uid);
   const limiteRef = await consumirLimite(uid, 'dieta', LIMITE_DIARIO_DIETA);
 
   // As metas são recalculadas aqui; o cliente não decide as calorias.

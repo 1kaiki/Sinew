@@ -1,7 +1,7 @@
 import { FieldPath, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
-import { consumirLimite, devolverLimite } from './limits';
+import { consumirLimite, devolverLimite, exigirAutorizacaoIA } from './limits';
 import { ANTHROPIC_API_KEY, semCobranca, structured } from './ai';
 import { EVIDENCE, EVIDENCE_IDS } from './data/evidence';
 import { DIAS_CONSUMO, diaId, resumoDieta } from './dietContext';
@@ -214,6 +214,7 @@ export const coachChat = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 
   const user = db.collection('users').doc(uid);
   const msgs = user.collection('coachMessages');
 
+  await exigirAutorizacaoIA(uid);
   const limiteRef = await consumirLimite(uid, 'coach', LIMITE_DIARIO);
   const perguntadoEm = Date.now();
 

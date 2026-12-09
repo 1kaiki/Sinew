@@ -6,12 +6,14 @@ import { Alert } from '@/lib/alert';
 import { BackHeader, Button, Card, Screen, T } from '@/components/ui';
 import { deleteAccount, exportMyData } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { garantirAutorizacaoIA, salvarAutorizacaoIA } from '@/lib/consentimentoIA';
 import { auth } from '@/lib/firebase';
+import { dataCurta } from '@/lib/format';
 import { space } from '@/theme/tokens';
 
 // Conta e privacidade: trocar senha, exportar e apagar os dados (LGPD).
 export default function Conta() {
-  const { user, logout } = useAuth();
+  const { user, profile, logout } = useAuth();
   const [exportando, setExportando] = useState(false);
   const [apagando, setApagando] = useState(false);
 
@@ -69,6 +71,24 @@ export default function Conta() {
         <T variant="heading">{user?.email ?? '—'}</T>
       </Card>
       <Button variant="secondary" title="Trocar senha" onPress={trocarSenha} />
+      <Card style={{ gap: space.sm }}>
+        <T variant="field" muted>IA do coach e do cardápio</T>
+        <T>
+          {profile?.iaAutorizadaEm
+            ? `Autorizada em ${dataCurta(profile.iaAutorizadaEm)}. Suas perguntas e um resumo dos seus treinos, medidas e dieta vão para a IA da Anthropic quando você usa o coach ou o cardápio.`
+            : 'Desligada. O coach e o cardápio só funcionam depois que você autorizar.'}
+        </T>
+        <Button
+          small
+          variant="secondary"
+          title={profile?.iaAutorizadaEm ? 'Desligar a IA' : 'Autorizar a IA'}
+          onPress={() => {
+            if (!user) return;
+            if (profile?.iaAutorizadaEm) salvarAutorizacaoIA(user.uid, false).catch(() => {});
+            else garantirAutorizacaoIA(user.uid, profile);
+          }}
+        />
+      </Card>
       <Button variant="secondary" title="Exportar meus dados" onPress={exportar} loading={exportando} />
       <T variant="small" muted>Gera um arquivo com tudo o que o Sinew guarda sobre você.</T>
       <Button variant="danger" title="Apagar minha conta" onPress={apagar} loading={apagando} style={{ marginTop: space.xl }} />

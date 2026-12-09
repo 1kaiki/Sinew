@@ -118,6 +118,8 @@ export interface Profile {
   descansoValidaSeg?: number;
   /** Foto de perfil: JPEG 256x256 em data URL (uns 30 KB), direto no documento. */
   foto?: string;
+  /** Quando a pessoa autorizou mandar os dados para a IA (coach e cardápio). Sem isso o backend recusa. */
+  iaAutorizadaEm?: number;
   onboardingCompleto: boolean;
   criadoEm: number;
 }

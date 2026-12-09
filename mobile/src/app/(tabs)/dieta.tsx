@@ -1,3 +1,4 @@
+import { garantirAutorizacaoIA } from '@/lib/consentimentoIA';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -655,6 +656,7 @@ function Plano({ plan, uid, onRefazer }: { plan: DietPlan; uid: string; onRefaze
 // ---------- Cardápio ----------
 
 function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
+  const { profile } = useAuth();
   const online = useOnline();
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState('');
@@ -664,6 +666,7 @@ function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
 
   async function gerar() {
     if (!online) return setErro('O cardápio é montado pela IA e precisa de internet. O diário, a água e o plano funcionam sem.');
+    if (!(await garantirAutorizacaoIA(uid, profile))) return;
     setErro('');
     setGerando(true);
     try {

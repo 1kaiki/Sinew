@@ -11,6 +11,7 @@ import { Button, Card, Row, ScreenStatusBar, SemInternet, T } from '@/components
 import { findExercise } from '@/data/exercises';
 import { useAuth } from '@/lib/auth';
 import { applyProposal, askCoach } from '@/lib/api';
+import { garantirAutorizacaoIA } from '@/lib/consentimentoIA';
 import { regionOfGroup, REGIONS, summarizeRegions, type Region, type RegionSummary } from '@/lib/body';
 import { clearCoach, useCoachMessages, useSessions } from '@/lib/db';
 import { slug } from '@/lib/format';
@@ -152,7 +153,8 @@ export default function Coach() {
 
   async function enviar(t: string) {
     const msg = t.trim();
-    if (!msg || enviando) return;
+    if (!msg || enviando || !user) return;
+    if (!(await garantirAutorizacaoIA(user.uid, profile))) return;
     setTexto('');
     setErro('');
     setEnviando(true);

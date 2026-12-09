@@ -1,14 +1,17 @@
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Loading, T } from '@/components/ui';
+import { Button, Loading, T } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DEMO } from '@/lib/demo';
 import { isFirebaseConfigured } from '@/lib/firebase';
 import { c, space, theme } from '@/theme/tokens';
+
+/** Largura máxima do app em telas grandes (pontos). */
+const LARGURA_MAX = 600;
 
 // Decide para onde o usuário vai: sem login → /login, sem perfil →
 // /onboarding, com tudo pronto → abas do app.
@@ -64,17 +67,47 @@ function MissingConfig() {
   );
 }
 
+/**
+ * Se alguma tela quebrar, aparece isto em vez da tela branca. Os dados
+ * gravados não se perdem (ficam no Firestore e na cópia offline); o treino em
+ * andamento volta pela retomada.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  console.error(error);
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: 'center', padding: space.xl, gap: space.md }}>
+      <T variant="title">Algo deu errado nesta tela</T>
+      <T muted>Seus dados estão salvos. Tente de novo; se continuar, feche e abra o app.</T>
+      <Button title="Tentar de novo" onPress={() => retry()} />
+      <Button
+        variant="secondary"
+        title="Voltar ao início"
+        onPress={() => {
+          if (typeof window !== 'undefined' && window.location) window.location.assign('/');
+          else retry();
+        }}
+      />
+    </View>
+  );
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      {isFirebaseConfigured || DEMO ? (
-        <AuthProvider>
-          <Gate />
-        </AuthProvider>
-      ) : (
-        <MissingConfig />
-      )}
+      {/* iPad, computador ou celular deitado: o app fica numa coluna no centro
+          em vez de esticar a tela toda (botões e textos longe demais). */}
+      <View style={{ flex: 1, backgroundColor: c.surfaceAlt }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: LARGURA_MAX, alignSelf: 'center', backgroundColor: c.bg }}>
+          {isFirebaseConfigured || DEMO ? (
+            <AuthProvider>
+              <Gate />
+            </AuthProvider>
+          ) : (
+            <MissingConfig />
+          )}
+        </View>
+      </View>
     </SafeAreaProvider>
   );
 }
