@@ -167,3 +167,14 @@ describe('dieta no contexto do coach', () => {
   });
 });
 
+
+describe('teto global da IA', () => {
+  it('conta com menos de 7 dias entra no teto das novas', async () => {
+    const { grupoDaConta, TETO_GLOBAL } = await import('../../functions/src/limits');
+    const agora = Date.UTC(2026, 11, 9);
+    expect(grupoDaConta(agora - 2 * 86400000, agora)).toBe('novas');
+    expect(grupoDaConta(agora - 30 * 86400000, agora)).toBe('antigas');
+    // Quem cria contas para esgotar o teto não trava quem já usa o app.
+    expect(TETO_GLOBAL.novas.coach).toBeLessThan(TETO_GLOBAL.antigas.coach);
+  });
+});
