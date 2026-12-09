@@ -10,6 +10,9 @@ import { createHeartRate, keepAwake, onSelectButton, vibrate } from '../../utils
 
 // Condução do treino. Fases:
 //   pronto -> serie -> confirmar -> descanso -> pronto (próxima série) ... -> fim
+// Ao terminar a última série de um exercício entra a fase "concluido": a tela
+// confirma e mostra os exercícios que faltam para escolher o próximo (igual ao
+// app). As setas ‹ › passam só pelos exercícios que ainda têm série.
 // O estado é salvo a cada mudança para o treino sobreviver se o app fechar.
 // Os tempos usam Date.now(), então continuam certos mesmo com a tela apagada.
 
@@ -45,11 +48,18 @@ Page(
           carga: first.cargaKg,
           reps: first.reps,
           sets: [],
+          feitas: {},
           hrSamples: [],
           encerrarArmado: 0,
         }
       }
       this.plan = buildPlan(this.s.routine)
+      // Treino salvo por uma versão antiga: as séries antes da atual estão feitas.
+      if (!this.s.feitas) {
+        this.s.feitas = {}
+        for (let k = 0; k < this.s.i; k++) this.s.feitas[k] = true
+      }
+      if (this.s.pagina === undefined) this.s.pagina = 0
       this.hr = createHeartRate()
       this.hr.restore(this.s.hrSamples)
       this.save()
@@ -126,7 +136,30 @@ Page(
         click_func: () => this.mainAction(),
       })
 
-      this.offKey = onSelectButton(() => this.mainAction())
+      // Tela "Exercício concluído": título, nome e até 3 exercícios que faltam.
+      ui.okTitulo = w(widget.TEXT, {
+        x: px(PAD), y: px(56), w: px(W - 2 * PAD), h: px(32), text: '✓ Exercício concluído', text_size: px(24), color: COLOR.good,
+      })
+      ui.okNome = w(widget.TEXT, {
+        x: px(PAD), y: px(88), w: px(W - 2 * PAD), h: px(66), text: '', text_size: px(26), color: COLOR.text, text_style: text_style.WRAP,
+      })
+      ui.okSub = w(widget.TEXT, {
+        x: px(PAD), y: px(152), w: px(W - 2 * PAD), h: px(28), text: '', text_size: px(19), color: COLOR.muted,
+      })
+      ui.opcoes = [0, 1, 2].map((k) =>
+        w(widget.BUTTON, {
+          x: px(PAD), y: px(186 + k * 60), w: px(W - 2 * PAD), h: px(52), radius: px(16),
+          normal_color: k === 0 ? COLOR.accentFill : COLOR.surfaceAlt, press_color: COLOR.surface,
+          text: '', text_size: px(21), color: COLOR.text,
+          click_func: () => this.escolher(k),
+        }),
+      )
+      ui.outros = w(widget.BUTTON, {
+        x: px(PAD), y: px(372), w: px(W - 2 * PAD), h: px(48), radius: px(24), normal_color: COLOR.surface, press_color: COLOR.surfaceAlt,
+        text: 'Outros exercícios ›', text_size: px(20), color: COLOR.muted, click_func: () => this.paginar(),
+      })
+
+      this.offKey = onSelectButton(() => (this.s.phase === 'concluido' ? this.escolher(0) : this.mainAction()))
       this.refresh()
       this.timer = setInterval(() => this.tick(), 1000)
     },
@@ -190,15 +223,27 @@ Page(
       // Carga anotada de cada lado: nas contas vale o dobro.
       if (ex.cargaPorLado) serie.porLado = true
       s.sets.push(serie)
-      if (s.i + 1 >= this.plan.length) {
+      s.feitas[s.i] = true
+      const faltam = this.pendentes()
+      if (!faltam.length) {
         this.finish()
         return
       }
-      s.i += 1
-      this.loadTargets()
-      s.phase = 'descanso'
       s.descansoFim = Date.now() + st.descansoSeg * 1000
       s.avisou = false
+      const mesmo = faltam.find((g) => g.exIndex === st.exIndex)
+      if (mesmo) {
+        s.i = mesmo.primeira
+        this.loadTargets()
+        s.phase = 'descanso'
+      } else {
+        // Acabou o exercício: tela de concluído para escolher o próximo.
+        s.concluidoNome = ex.nome
+        s.concluidoSeries = s.sets.filter((x) => x.exerciseId === ex.exerciseId).length
+        s.pagina = 0
+        s.phase = 'concluido'
+        vibrate(500)
+      }
       this.save()
       this.refresh()
     },
@@ -217,21 +262,56 @@ Page(
       this.refresh()
     },
 
+    /** Exercícios com série por fazer, na ordem do treino: { exIndex, nome, primeira, faltam }. */
+    pendentes() {
+      const porEx = []
+      this.plan.forEach((p, k) => {
+        if (this.s.feitas[k]) return
+        let g = porEx.find((x) => x.exIndex === p.exIndex)
+        if (!g) {
+          g = { exIndex: p.exIndex, nome: this.s.routine.exercicios[p.exIndex].nome, primeira: k, faltam: 0 }
+          porEx.push(g)
+        }
+        g.faltam += 1
+      })
+      return porEx
+    },
+
+    /** Os que faltam, com o próximo da ordem (depois do que acabou) em primeiro. */
+    opcoesConcluido() {
+      const lista = this.pendentes()
+      const atual = this.step() ? this.step().exIndex : -1
+      const k = lista.findIndex((g) => g.exIndex > atual)
+      return k > 0 ? lista.slice(k).concat(lista.slice(0, k)) : lista
+    },
+
+    escolher(k) {
+      const s = this.s
+      const g = this.opcoesConcluido()[s.pagina * 3 + k]
+      if (!g) return
+      s.i = g.primeira
+      this.loadTargets()
+      s.phase = s.descansoFim > Date.now() ? 'descanso' : 'pronto'
+      this.save()
+      this.refresh()
+    },
+
+    paginar() {
+      const total = this.opcoesConcluido().length
+      this.s.pagina = (this.s.pagina + 1) * 3 < total ? this.s.pagina + 1 : 0
+      this.refresh()
+    },
+
     jumpExercise(dir) {
       const s = this.s
       const cur = this.step()
       if (!cur) return
-      let j = s.i
-      if (dir > 0) {
-        j = this.plan.findIndex((p, k) => k > s.i && p.exIndex !== cur.exIndex)
-        if (j === -1) return
-      } else {
-        // Volta para a primeira série do exercício anterior.
-        const prevEx = cur.setIndex > 0 ? cur.exIndex : cur.exIndex - 1
-        if (prevEx < 0) return
-        j = this.plan.findIndex((p) => p.exIndex === prevEx)
-      }
-      s.i = j
+      // Só os exercícios que ainda têm série, sem contar o atual.
+      const lista = this.pendentes().filter((g) => g.exIndex !== cur.exIndex)
+      if (!lista.length) return
+      const depois = lista.filter((g) => (dir > 0 ? g.exIndex > cur.exIndex : g.exIndex < cur.exIndex))
+      const g = depois.length ? (dir > 0 ? depois[0] : depois[depois.length - 1]) : dir > 0 ? lista[0] : lista[lista.length - 1]
+      s.i = g.primeira
       s.phase = 'pronto'
       this.loadTargets()
       this.save()
@@ -304,6 +384,16 @@ Page(
       const bpm = this.hr.current()
       this.set(this.ui.hr, bpm ? '♥ ' + bpm : '')
 
+      if (s.phase === 'concluido') {
+        const falta = (s.descansoFim - now) / 1000
+        if (falta <= 0 && !s.avisou) {
+          s.avisou = true
+          vibrate(900)
+        }
+        const n = this.opcoesConcluido().length
+        this.set(this.ui.okSub, (falta > 0 ? 'Descanso ' + duration(falta) + '. ' : '') + 'Faltam ' + n + (n === 1 ? ' exercício' : ' exercícios'))
+        return
+      }
       if (s.phase === 'descanso') {
         const falta = (s.descansoFim - now) / 1000
         if (falta <= 10 && !s.avisou) {
@@ -340,6 +430,26 @@ Page(
       const st = this.step()
       const ex = this.exercise()
       if (!st || !ex) return
+
+      const concluido = s.phase === 'concluido'
+      ;[ui.okTitulo, ui.okNome, ui.okSub].forEach((x) => this.show(x, concluido))
+      ;[ui.exercise, ui.info, ui.big, ui.sub, ui.main, ui.hr].forEach((x) => this.show(x, !concluido))
+      if (concluido) {
+        ;[ui.carga, ui.reps].forEach((g) => [g.minus, g.value, g.plus].forEach((x) => this.show(x, false)))
+        ;[ui.prev, ui.next, ui.plus30].forEach((x) => this.show(x, false))
+        const lista = this.opcoesConcluido()
+        this.set(ui.okNome, (s.concluidoNome || '') + (s.concluidoSeries ? ', ' + s.concluidoSeries + ' séries' : ''))
+        ui.opcoes.forEach((b, k) => {
+          const g = lista[s.pagina * 3 + k]
+          this.show(b, !!g)
+          if (g) this.set(b, (k === 0 && s.pagina === 0 ? 'Próximo: ' : '') + g.nome)
+        })
+        this.show(ui.outros, lista.length > 3)
+        this.tick()
+        return
+      }
+      ui.opcoes.forEach((b) => this.show(b, false))
+      this.show(ui.outros, false)
 
       this.set(ui.exercise, ex.nome)
       const confirmando = s.phase === 'confirmar'
