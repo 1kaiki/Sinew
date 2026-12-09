@@ -159,6 +159,7 @@ const limparSet = (s: SessionSet): SessionSet => ({
   inicio: s.inicio,
   fim: s.fim,
   descansoSeg: s.descansoSeg,
+  ...(finito(s.metaKg, 0, 1000) && finito(s.metaReps, 0, 200) ? { metaKg: s.metaKg, metaReps: s.metaReps } : {}),
 });
 
 /** Side Service → POST { session } → salva o treino feito no relógio. */

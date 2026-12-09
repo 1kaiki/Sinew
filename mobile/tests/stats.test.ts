@@ -105,3 +105,28 @@ describe('progresso e sequência', () => {
     expect(suggestLoadIncrease(ex, nao)).toBeNull();
   });
 });
+
+import { compararComMeta, relatorioSessao, relatorioTexto } from '@/lib/stats';
+
+describe('relatório do treino', () => {
+  const serie = (cargaKg: number, reps: number, metaKg: number, metaReps: number, t = 0) =>
+    ({ exerciseId: 'supino-reto-barra', nome: 'Supino reto barra', grupo: 'peito', tipo: 'valida', cargaKg, reps, metaKg, metaReps, inicio: t, fim: t + 40000, descansoSeg: 120 }) as never;
+
+  it('compara cada série com a meta', () => {
+    expect(compararComMeta(serie(80, 11, 80, 8))).toMatchObject({ status: 'acima', difKg: 0, difReps: 3 });
+    expect(compararComMeta(serie(77.5, 8, 80, 8))).toMatchObject({ status: 'abaixo', difKg: -2.5 });
+    expect(compararComMeta(serie(80, 8, 80, 8)).status).toBe('meta');
+    expect(compararComMeta(serie(82.5, 6, 80, 8)).status).toBe('misto');
+    expect(compararComMeta({ ...(serie(80, 8, 0, 0) as object), metaKg: undefined, metaReps: undefined } as never).status).toBe('sem-meta');
+  });
+
+  it('tempo no exercício, comparação com a última vez e texto para o coach', () => {
+    const DIA = 86400000;
+    const antes = { id: 'a', routineId: 'pc', routineNome: 'PC', inicio: 1000, fim: 2000, origem: 'celular', sets: [serie(75, 8, 75, 8, 1000)] } as never;
+    const hoje = { id: 'b', routineId: 'pc', routineNome: 'PC', inicio: DIA, fim: DIA + 3600000, origem: 'celular', sets: [serie(80, 11, 80, 8, DIA), serie(80, 10, 80, 8, DIA + 240000)] } as never;
+    const [r] = relatorioSessao(hoje, [antes, hoje]);
+    expect(r.vsAntes).toBe('melhorou');
+    expect(r.segundos).toBe(280);
+    expect(relatorioTexto(hoje, [antes, hoje])).toContain('v 80kg×11 (meta 80×8, acima)');
+  });
+});

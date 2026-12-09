@@ -572,3 +572,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
 });
+
+/** Aviso de que a ação precisa de internet (coach, cardápio). */
+export function SemInternet({ texto }: { texto: string }) {
+  return (
+    <Row style={{ gap: space.sm, backgroundColor: c.surfaceAlt, borderRadius: radius.md, padding: space.md }}>
+      <Ionicons name="cloud-offline-outline" size={20} color={c.textMuted} />
+      <T variant="small" muted style={{ flex: 1 }}>{texto}</T>
+    </Row>
+  );
+}

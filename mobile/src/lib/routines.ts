@@ -1,5 +1,5 @@
 import { formatCarga, slug } from './format';
-import { seriesAlvo } from './stats';
+import { passoCarga, seriesAlvo } from './stats';
 import type { Exercise, Profile, Routine, RoutineExercise, SerieAlvo, Session, SetType } from './types';
 
 /** O nome do treino aparece no relógio: cabe no máximo isso. */
@@ -184,4 +184,14 @@ export function exercicioNovo(ex: Exercise, profile: Profile | null | undefined,
   };
   const outro = padraoEmOutroTreino(todos, routineId, ex.id);
   return outro ? aplicarPadrao(base, outro.ex) : base;
+}
+
+/**
+ * Progressão sugerida no relatório (acsm2009-progressao): sobe a meta de
+ * carga de todas as séries válidas pelo menor salto do equipamento
+ * (passoCarga), mantendo as reps.
+ */
+export function subirCarga(ex: RoutineExercise): RoutineExercise {
+  const passo = passoCarga(ex.exerciseId);
+  return comMetas(ex, seriesAlvo(ex).map((m) => (m.tipo === 'valida' ? { ...m, cargaKg: +(m.cargaKg + passo).toFixed(2) } : m)));
 }

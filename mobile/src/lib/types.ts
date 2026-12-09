@@ -84,6 +84,9 @@ export interface SessionSet {
   inicio: number;
   fim: number;
   descansoSeg: number;
+  /** Meta desta série no treino (editor), para o relatório. Treinos antigos não têm. */
+  metaKg?: number;
+  metaReps?: number;
 }
 
 export interface Session {

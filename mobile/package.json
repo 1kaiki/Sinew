@@ -40,7 +40,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build:web": "node scripts/checar-env.js && expo export --platform web --clear",
+    "build:web": "node scripts/checar-env.js && expo export --platform web --clear && node scripts/gerar-sw.js",
     "icones": "node scripts/gerar-icones.js",
     "demo": "node scripts/demo.js"
   },

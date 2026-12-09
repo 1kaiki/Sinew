@@ -212,3 +212,86 @@ export function suggestLoadIncrease(ex: RoutineExercise, sessions: Session[]) {
   const carga = Math.max(...validas.map((x) => x.cargaKg));
   return { de: carga, para: +(carga + passoCarga(ex.exerciseId)).toFixed(2), fonte: 'acsm2009-progressao' };
 }
+
+// ---------- relatório do treino ----------
+
+export type ComparacaoMeta = 'acima' | 'abaixo' | 'meta' | 'misto' | 'sem-meta';
+
+/**
+ * Série feita contra a meta dela. Acima: carga e reps iguais ou maiores, com
+ * pelo menos uma maior. Abaixo: as duas iguais ou menores, com uma menor.
+ * Misto: mais carga e menos reps (ou o contrário).
+ */
+export function compararComMeta(x: SessionSet): { status: ComparacaoMeta; difKg: number; difReps: number } {
+  if (x.metaKg === undefined || x.metaReps === undefined) return { status: 'sem-meta', difKg: 0, difReps: 0 };
+  const difKg = Math.round((cargaTotal(x) - cargaTotal({ cargaKg: x.metaKg, porLado: x.porLado })) * 100) / 100;
+  const difReps = x.reps - x.metaReps;
+  const status: ComparacaoMeta =
+    difKg === 0 && difReps === 0 ? 'meta' : difKg >= 0 && difReps >= 0 ? 'acima' : difKg <= 0 && difReps <= 0 ? 'abaixo' : 'misto';
+  return { status, difKg, difReps };
+}
+
+/** Força da série para comparar com a última vez (Epley sem o limite de reps; só para comparar). */
+const forca = (x: SessionSet) => cargaTotal(x) * (1 + x.reps / 30);
+
+export interface RelatorioExercicio {
+  exerciseId: string;
+  nome: string;
+  /** Da primeira série ao fim da última (com os descansos entre elas). */
+  segundos: number;
+  series: (SessionSet & ReturnType<typeof compararComMeta>)[];
+  /** Melhor série válida de hoje contra a da última vez que fez esse exercício. */
+  vsAntes: 'melhorou' | 'igual' | 'caiu' | 'primeira';
+  melhorHoje?: SessionSet;
+  melhorAntes?: SessionSet;
+}
+
+/** Variação menor que isso conta como "igual". REGRA DO APP, para não reagir a arredondamento. */
+const IGUAL_PCT = 1;
+
+export function relatorioSessao(s: Session, anteriores: Session[]): RelatorioExercicio[] {
+  const ordem: string[] = [];
+  for (const x of s.sets) if (!ordem.includes(x.exerciseId)) ordem.push(x.exerciseId);
+  return ordem.map((id) => {
+    const sets = s.sets.filter((x) => x.exerciseId === id);
+    const validas = sets.filter((x) => x.tipo === 'valida');
+    const melhorHoje = validas.reduce<SessionSet | undefined>((a, x) => (!a || forca(x) > forca(a) ? x : a), undefined);
+    const antes = [...anteriores]
+      .filter((o) => o.inicio < s.inicio && o.id !== s.id)
+      .sort((a, b) => b.inicio - a.inicio)
+      .find((o) => o.sets.some((x) => x.exerciseId === id && x.tipo === 'valida'));
+    const melhorAntes = antes?.sets
+      .filter((x) => x.exerciseId === id && x.tipo === 'valida')
+      .reduce<SessionSet | undefined>((a, x) => (!a || forca(x) > forca(a) ? x : a), undefined);
+    let vsAntes: RelatorioExercicio['vsAntes'] = 'primeira';
+    if (melhorHoje && melhorAntes) {
+      const pct = ((forca(melhorHoje) - forca(melhorAntes)) / forca(melhorAntes)) * 100;
+      vsAntes = pct > IGUAL_PCT ? 'melhorou' : pct < -IGUAL_PCT ? 'caiu' : 'igual';
+    }
+    return {
+      exerciseId: id,
+      nome: sets[0].nome,
+      segundos: Math.max(0, (Math.max(...sets.map((x) => x.fim)) - Math.min(...sets.map((x) => x.inicio))) / 1000),
+      series: sets.map((x) => ({ ...x, ...compararComMeta(x) })),
+      vsAntes,
+      melhorHoje,
+      melhorAntes,
+    };
+  });
+}
+
+const kgT = (n: number) => String(Math.round(n * 10) / 10);
+
+/** O relatório em texto, para o contexto do coach. */
+export function relatorioTexto(s: Session, anteriores: Session[]) {
+  const data = new Date(s.inicio - 3 * 3600000).toISOString().slice(0, 10);
+  const linhas = [`${s.routineNome} em ${data}, ${Math.round((s.fim - s.inicio) / 60000)} min, ${s.origem === 'relogio' ? 'pelo relógio' : 'pelo celular'}.`];
+  for (const r of relatorioSessao(s, anteriores)) {
+    const series = r.series
+      .map((x) => `${x.tipo === 'prep' ? 'aq' : 'v'} ${kgT(x.cargaKg)}${x.porLado ? '/lado' : ''}kg×${x.reps}${x.metaKg !== undefined ? ` (meta ${kgT(x.metaKg)}×${x.metaReps}, ${x.status})` : ''}`)
+      .join('; ');
+    const antes = r.melhorAntes ? `, última vez melhor série ${kgT(r.melhorAntes.cargaKg)}kg×${r.melhorAntes.reps}` : '';
+    linhas.push(`- ${r.nome} (${Math.round(r.segundos / 60)} min, ${r.vsAntes}${antes}): ${series}`);
+  }
+  return linhas.join('\n');
+}

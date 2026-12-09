@@ -536,6 +536,8 @@ export default function Treinar() {
       inicio: serieInicio,
       fim: serieFim,
       descansoSeg: passo.descansoSeg,
+      metaKg: passo.meta.cargaKg,
+      metaReps: passo.meta.reps,
     };
     const proximas = { ...feitas, [i]: novo };
     setFeitas(proximas);

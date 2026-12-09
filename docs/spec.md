@@ -27,7 +27,7 @@ Princípios: minimalista, rápido entre séries, offline no relógio, várias co
 | Conta e onboarding | E-mail e senha. Nome, sexo, nascimento, altura, peso, nível, objetivo, dias por semana. Opção de começar com a divisão modelo. |
 | Início | Treino do dia (ou o treino em andamento), semana atual, "Melhore seu treino" (os 2 pontos mais importantes entre os músculos fora da faixa de 10 a 20 séries no treino salvo, com exercícios para completar; antebraço e adutores por último), último treino, músculo mais atrasado. |
 | Treinos | Montar meu treino (modelos ou do zero, com as séries do usuário e prévia do volume no corpo), editor de cada treino (aquecimento, válidas, carga e repetições de cada série, adicionar ou tirar uma série, carga total ou por lado, descanso e observação por exercício; carga de 1 em 1 kg em halter e barra, de 2,5 em máquina e polia), catálogo de 223 exercícios com busca por palavras em qualquer ordem e filtros por músculo e equipamento, exercícios criados pelo usuário, mesmo padrão quando o exercício já está em outro treino, duplicar, reordenar e excluir. |
-| Treino pelo celular | Mesmo fluxo do relógio, para quem não tem smartwatch. A meta muda a cada série (carga e reps do editor). "Trocar exercício" escolhe o próximo entre os que faltam (máquina ocupada); os concluídos saem da lista e o resumo avisa o que ficou de fora. |
+| Treino pelo celular | Mesmo fluxo do relógio, para quem não tem smartwatch. O descanso não acaba sozinho: ao fim do tempo vibra e conta o tempo a mais até "Iniciar série". Ao terminar um exercício, tela de concluído com a escolha do próximo; exercício concluído não volta. Na última série, "Confirmar e finalizar treino". Ao fim, relatório: tempo de cada exercício, cada série contra a meta (acima, abaixo, na meta), comparação com a última vez e sugestão de subir a carga, que atualiza o treino com um toque; o coach recebe o mesmo relatório. A meta muda a cada série (carga e reps do editor). "Trocar exercício" escolhe o próximo entre os que faltam (máquina ocupada); os concluídos saem da lista e o resumo avisa o que ficou de fora. |
 | Histórico | Sessões com cada série. |
 | Corpo | Mapa do corpo frente/costas (masculino ou feminino) em dois modos: Planejado (séries por semana do treino salvo) e Feito (séries válidas feitas por semana), foco por músculo com curva de 1RM estimado e projeção pelo ritmo do usuário, evolução (8 semanas atrás, agora e seguindo o plano). Só números: o app nunca desenha previsão de aparência. |
 | Coach (IA) | Chat com diagnóstico e proposta de mudança aplicável com um toque. Lê o treino e a dieta juntos: meta da fórmula, consumo registrado nos últimos 14 dias, proteína em g/kg e peso dos últimos 30 dias (functions/src/dietContext.ts). Não muda a meta nem monta cardápio. |
@@ -121,3 +121,7 @@ As functions de IA (`coachChat`, `dietSuggest`) pedem a resposta em JSON pela sa
 
 - Exercício de posterior do Lower 2 (hoje está como Stiff, carga a definir).
 - Carga do supino reto máquina no Upper.
+
+## Sem internet
+
+A versão web guarda o app no aparelho (service worker gerado por `scripts/gerar-sw.js` no build). Sem sinal, abre e funciona: treino, diário, água, peso e edição de treinos ficam no aparelho e sobem quando a conexão volta. Precisam de internet: coach, cardápio da IA, primeiro login e parear o relógio.

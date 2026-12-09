@@ -7,7 +7,7 @@ export function traduzir(e: unknown) {
   // conforme a versão; a mensagem pode vir como "internal" ou "internal [0]".
   const code = String((e as { code?: string })?.code ?? '').replace(/^functions\//, '');
   const msg = String((e as Error)?.message ?? e).trim();
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'Sem internet agora. Tente de novo quando a conexão voltar.';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'Sem internet agora. Essa parte precisa de conexão; o resto do app funciona normal.';
   // Sem detalhe do servidor: as functions ainda não foram publicadas, estão
   // fora do ar ou a conexão caiu no meio.
   const semDetalhe = /^(internal|not-found|unavailable)(\s*\[\d+\])?$/i.test(msg) || msg === code || msg === '';

@@ -219,6 +219,9 @@ Page(
         inicio: s.serieInicio,
         fim: Date.now(),
         descansoSeg: st.descansoSeg,
+        // Meta da série (editor do app), para o relatório.
+        metaKg: st.cargaKg,
+        metaReps: st.reps,
       }
       // Carga anotada de cada lado: nas contas vale o dobro.
       if (ex.cargaPorLado) serie.porLado = true

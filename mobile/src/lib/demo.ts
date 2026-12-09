@@ -61,7 +61,7 @@ function gerarSessoes(): Session[] {
         const valida = s >= e.seriesPrep;
         const carga = valida ? e.cargaAlvoKg + Math.floor(semana / 3) * 2.5 : Math.round(e.cargaAlvoKg * 0.75);
         const dur = 38000 + ((s * 7) % 9) * 1000;
-        sets.push({ exerciseId: e.exerciseId, nome: e.nome, grupo: e.grupo, tipo: valida ? 'valida' : 'prep', cargaKg: carga, reps: valida ? e.repsAlvo - (s % 2) : 12, inicio: t, fim: t + dur, descansoSeg: valida ? e.descansoValidaSeg : e.descansoPrepSeg });
+        sets.push({ exerciseId: e.exerciseId, nome: e.nome, grupo: e.grupo, tipo: valida ? 'valida' : 'prep', cargaKg: carga, reps: valida ? e.repsAlvo - (s % 2) : 12, inicio: t, fim: t + dur, descansoSeg: valida ? e.descansoValidaSeg : e.descansoPrepSeg, metaKg: valida ? e.cargaAlvoKg : Math.round(e.cargaAlvoKg * 0.75), metaReps: valida ? e.repsAlvo : 12 });
         t += dur + (valida ? e.descansoValidaSeg : e.descansoPrepSeg) * 1000;
       }
     }

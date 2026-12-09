@@ -7,13 +7,14 @@ import { Alert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SemEvidencia } from '@/components/Fontes';
-import { Button, Card, Row, ScreenStatusBar, T } from '@/components/ui';
+import { Button, Card, Row, ScreenStatusBar, SemInternet, T } from '@/components/ui';
 import { findExercise } from '@/data/exercises';
 import { useAuth } from '@/lib/auth';
 import { applyProposal, askCoach } from '@/lib/api';
 import { regionOfGroup, REGIONS, summarizeRegions, type Region, type RegionSummary } from '@/lib/body';
 import { clearCoach, useCoachMessages, useSessions } from '@/lib/db';
 import { slug } from '@/lib/format';
+import { useOnline } from '@/lib/rede';
 import { WEEKLY_SETS_REF } from '@/lib/stats';
 import type { CoachMessage } from '@/lib/types';
 import { c, radius, space, type } from '@/theme/tokens';
@@ -137,6 +138,7 @@ export default function Coach() {
   const { items: sessions } = useSessions(user?.uid, 200);
   const resumo = useMemo(() => summarizeRegions(sessions), [sessions]);
   const [texto, setTexto] = useState('');
+  const online = useOnline();
   const [enviando, setEnviando] = useState(false);
   // A pergunta só é gravada junto com a resposta (coachChat); até lá aparece daqui.
   const [pendente, setPendente] = useState('');
@@ -198,6 +200,7 @@ export default function Coach() {
             ) : null}
           </Row>
           {msgs.length === 0 ? <T muted style={{ fontSize: 16 }}>Sugere ajustes com base em estudos. Nada muda no treino sem você aprovar.</T> : null}
+          {!online ? <SemInternet texto="O coach precisa de internet. O resto do app funciona normal." /> : null}
 
           {msgs.length === 0 ? (
             <View style={{ gap: space.sm }}>
@@ -268,8 +271,8 @@ export default function Coach() {
               accessibilityRole="button"
               accessibilityLabel="Enviar"
               onPress={() => enviar(texto)}
-              disabled={enviando || !texto.trim()}
-              style={{ backgroundColor: c.accent, borderRadius: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: enviando || !texto.trim() ? 0.5 : 1 }}
+              disabled={enviando || !texto.trim() || !online}
+              style={{ backgroundColor: c.accent, borderRadius: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: enviando || !texto.trim() || !online ? 0.5 : 1 }}
             >
               <Ionicons name="arrow-up" size={22} color={c.onAccent} />
             </Pressable>

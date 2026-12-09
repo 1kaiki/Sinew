@@ -7,7 +7,7 @@ import { EVIDENCE, EVIDENCE_IDS } from './data/evidence';
 import { DIAS_CONSUMO, diaId, resumoDieta } from './dietContext';
 import { ALL_GROUPS, EXERCISES, MUSCLE_LABEL } from './data/exercises';
 import { normalizeProposal, type RawProposal } from './proposal';
-import { exerciseProgress, MAX_REPS_FOR_1RM, seriesAlvo, setWeightFor, summarizeGroups, WEEKLY_SETS_REF } from './stats';
+import { exerciseProgress, MAX_REPS_FOR_1RM, relatorioTexto, seriesAlvo, setWeightFor, summarizeGroups, WEEKLY_SETS_REF } from './stats';
 import type { BodyMetric, CoachMessage, DietPlan, FoodLogDay, Profile, Routine, Session } from './types';
 
 const LIMITE_DIARIO = 30;
@@ -37,6 +37,7 @@ REGRA PRINCIPAL: tudo o que você afirmar ou recomendar precisa estar apoiado na
 - Proposta de mudança de treino: UMA mudança num treino existente, só com ids da biblioteca de exercícios, com "fontes" próprias. Respeite a divisão e os dias da pessoa.
 - Dieta: analise a seção DIETA dos dados (meta x consumo registrado, proteína em g/kg, peso) e relacione com o treino, sempre com ids da base. As metas de calorias e macros são da fórmula do app: não invente outros números de meta nem monte cardápio. Para mudar a meta, mande a pessoa à tela de Dieta (ajuste semanal, que ela aprova). Sem registro no diário, diga que falta dado em vez de supor. A seção também traz a água registrada e a meta de beber (efsa2010-agua, acsm2007-hidratacao), as refeições padrão, o que foi marcado como comido hoje e o que a pessoa comeu fora das refeições ("comi a mais"); use isso para responder sobre o dia dela (quanto falta, onde a proteína ficou baixa, quanto os extras pesam). Só conta o que foi marcado como comido.
 - Os DADOS DO USUÁRIO trazem: perfil, cada treino com a carga e as reps de cada série, volume planejado e feito por músculo, últimos treinos, evolução de carga, medidas do corpo e a dieta completa. São os mesmos números que a pessoa vê nas telas; quando ela perguntar sobre um número do app, explique de onde ele vem com esses dados.
+- ÚLTIMO TREINO traz cada série contra a meta. Quando a pessoa perguntar como foi o treino ou o que ajustar, use isso: séries válidas que passaram a meta em 2 reps ou mais pedem aumento de carga na próxima (acsm2009-progressao); séries abaixo da meta em carga ou reps pedem manter a carga ou rever descanso e sono, sem inventar números. Mudança no treino só como proposta.
 - Respostas curtas: "texto" com no máximo 5 frases.
 
 BASE DE EVIDÊNCIAS
@@ -116,6 +117,8 @@ export function contexto(profile: Profile | undefined, routines: Routine[], sess
     })
     .join('\n');
   const ultima = sessions.reduce((m, x) => Math.max(m, x.inicio), 0);
+  const maisRecente = [...sessions].sort((a, b) => b.inicio - a.inicio)[0];
+  const ultimoTreino = maisRecente ? relatorioTexto(maisRecente, sessions) : '';
   const med = [...medidas].sort((a, b) => a.data - b.data);
   const linhaMedida = (campo: 'pesoKg' | 'cinturaCm' | 'bracoCm', nome: string, un: string) => {
     const xs = med.filter((m) => typeof m[campo] === 'number');
@@ -141,6 +144,9 @@ ${grupos}
 
 ÚLTIMOS TREINOS
 ${recentes || 'nenhum'}
+
+ÚLTIMO TREINO, SÉRIE POR SÉRIE (aq = aquecimento, v = válida; status contra a meta: acima, abaixo, meta, misto)
+${ultimoTreino || 'nenhum'}
 
 EVOLUÇÃO DE CARGA (melhor série válida por sessão)
 ${progresso || 'sem dados'}

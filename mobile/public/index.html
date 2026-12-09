@@ -79,6 +79,15 @@
     <noscript>O Sinew precisa de JavaScript ligado.</noscript>
     <div id="root"></div>
     <script>
+      // Guarda o app no aparelho para abrir sem internet (dist/sw.js, gerado no
+      // build). Só no app publicado: no "expo start" não existe sw.js.
+      if ('serviceWorker' in navigator && location.port !== '8081' && location.port !== '8082') {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
+    </script>
+    <script>
       // Atualização na hora: quando o app volta para a frente (ou a cada 5 min
       // aberto), compara a versão publicada com a que está rodando. Se mudou,
       // recarrega. O treino em andamento fica salvo a cada série (lib/pending.ts),

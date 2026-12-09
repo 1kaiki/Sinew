@@ -27,6 +27,7 @@ import {
   weeklyAdjustment,
 } from '@/lib/diet';
 import { acharAlimento } from '@/lib/alimentos';
+import { useOnline } from '@/lib/rede';
 import { adicionar, comoPadrao, extras, igualAoPadrao, marcadas, marcar, refeicoesDoDia, remover, trocarRefeicao } from '@/lib/refeicoes';
 import { diaId, itemFrom, mediaConsumo, sumMacros, swapOptions } from '@/lib/foods';
 import type { ActivityLevel, CardapioItem, DietGoal, DietPlan, FoodLogItem, Sex } from '@/lib/types';
@@ -654,6 +655,7 @@ function Plano({ plan, uid, onRefazer }: { plan: DietPlan; uid: string; onRefaze
 // ---------- Cardápio ----------
 
 function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
+  const online = useOnline();
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState('');
   const [trocando, setTrocando] = useState<{ r: number; i: number } | null>(null);
@@ -661,6 +663,7 @@ function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
   const desatualizado = !!card && Math.abs(card.totais.kcal - plan.caloriasMeta) / plan.caloriasMeta > 0.05;
 
   async function gerar() {
+    if (!online) return setErro('O cardápio é montado pela IA e precisa de internet. O diário, a água e o plano funcionam sem.');
     setErro('');
     setGerando(true);
     try {
