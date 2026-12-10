@@ -35,11 +35,11 @@ export const FAIXA = {
   descanso: { cor: 0xffb547, texto: 'DESCANSO' },
   podeIr: { cor: 0x2bd38a, texto: 'PODE IR' },
   concluido: { cor: 0x2bd38a, texto: 'CONCLUÍDO' },
-  sair: { cor: 0x9a9b9f, texto: 'SAIR DO TREINO' },
+  sair: { cor: 0x9a9b9f, texto: 'SAIR' },
 }
 
 // Bip 6: tela quadrada de 390 x 450 (designWidth 390 no app.json).
 export const SCREEN = { w: 390, h: 450 }
 export const PAD = 20
 /** Altura da faixa do topo no treino. */
-export const FAIXA_H = 70
+export const FAIXA_H = 84

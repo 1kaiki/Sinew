@@ -76,12 +76,13 @@ Page(
       const c = (type, opts) => list.createWidget(type, opts)
 
       // Cabeçalho: logo e estado da conexão.
-      c(widget.IMG, { x: px(30), y: px(26), src: 'marca.png' })
+      // Longe dos cantos: a tela do Bip 6 tem os cantos bem arredondados.
+      c(widget.IMG, { x: px(42), y: px(30), src: 'marca.png' })
       this.state.status = c(widget.TEXT, {
-        x: px(190), y: px(28), w: px(166), h: px(24),
+        x: px(180), y: px(34), w: px(166), h: px(24),
         text: '', text_size: px(15), color: COLOR.faint, align_h: align.RIGHT,
       })
-      let y = 70
+      let y = 78
 
       // Treino interrompido: oferece continuar de onde parou.
       if (current && current.routineId) {

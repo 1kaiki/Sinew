@@ -17,6 +17,7 @@
 //   ../watch/assets/common.*/icon.png    ícone redondo do relógio (248 px)
 //   ../watch/assets/common.*/logo.png    "s" no quadrado azul, cabeçalho das telas do relógio
 //   ../watch/assets/common.*/marca.png   palavra "sinew" branca, tela inicial do relógio
+//   ../watch/assets/common.*/fechar*.png  botão de sair do treino (a fonte do relógio não tem o ✕)
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -84,4 +85,8 @@ for (const pasta of ['common.s', 'common.r', 'common.b']) {
   salvar(`../watch/assets/${pasta}/icon.png`, png(icone({ forma: 'redondo' }), 248));
   salvar(`../watch/assets/${pasta}/logo.png`, png(icone({}).replace('<rect width="100" height="100"', '<rect width="100" height="100" rx="22"'), 32));
   salvar(`../watch/assets/${pasta}/marca.png`, png(palavra(BRANCO), 96));
+  const fechar = (fundo) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="${fundo}"/><path d="M16 16L30 30M30 16L16 30" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/></svg>`;
+  salvar(`../watch/assets/${pasta}/fechar.png`, png(fechar('#000000'), 46));
+  salvar(`../watch/assets/${pasta}/fechar-press.png`, png(fechar('#3A3B40'), 46));
 }

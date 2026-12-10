@@ -31,23 +31,23 @@ Page(
       const w = (type, opts) => createWidget(type, opts)
 
       w(widget.FILL_RECT, { x: 0, y: 0, w: px(W), h: px(SCREEN.h), color: COLOR.bg })
-      w(widget.IMG, { x: px(30), y: px(24), src: 'logo.png' })
-      w(widget.TEXT, { x: px(72), y: px(27), w: px(260), h: px(26), text: 'Treino concluído', text_size: px(17), color: COLOR.good })
-      w(widget.TEXT, { x: px(30), y: px(62), w: px(W - 60), h: px(54), text: r.nome, text_size: px(42), color: COLOR.text })
+      w(widget.IMG, { x: px(44), y: px(30), src: 'logo.png' })
+      w(widget.TEXT, { x: px(86), y: px(33), w: px(250), h: px(26), text: 'Treino concluído', text_size: px(17), color: COLOR.good })
+      w(widget.TEXT, { x: px(28), y: px(68), w: px(W - 56), h: px(52), text: r.nome, text_size: px(40), color: COLOR.text })
 
       const stat = (x, y, value, label) => {
         w(widget.FILL_RECT, { x: px(x), y: px(y), w: px(170), h: px(82), radius: px(18), color: COLOR.surface })
         w(widget.TEXT, { x: px(x + 16), y: px(y + 8), w: px(150), h: px(42), text: value, text_size: px(32), color: COLOR.text })
         w(widget.TEXT, { x: px(x + 16), y: px(y + 50), w: px(150), h: px(22), text: label, text_size: px(14), color: COLOR.muted })
       }
-      stat(PAD, 122, duration(r.duracaoSeg), 'na academia')
-      stat(200, 122, String(r.series), 'séries')
-      stat(PAD, 212, volume(r.volume), 'levantados')
-      stat(200, 212, r.fcMedia ? r.fcMedia + ' bpm' : '—', 'FC média')
+      stat(PAD, 126, duration(r.duracaoSeg), 'na academia')
+      stat(200, 126, String(r.series), 'séries')
+      stat(PAD, 216, volume(r.volume), 'levantados')
+      stat(200, 216, r.fcMedia ? r.fcMedia + ' bpm' : '—', 'FC média')
 
       const recorde = r.recordes && r.recordes.length
       this.status = w(widget.TEXT, {
-        x: px(PAD), y: px(302), w: px(W - 2 * PAD), h: px(32),
+        x: px(PAD), y: px(304), w: px(W - 2 * PAD), h: px(32),
         text: recorde ? 'Recorde: ' + r.recordes.join(', ') : 'Enviando para o celular…',
         text_size: px(recorde ? 16 : 14), color: recorde ? COLOR.accent : COLOR.faint, align_h: align.CENTER_H, text_style: text_style.ELLIPSIS,
       })

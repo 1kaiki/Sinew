@@ -22,7 +22,7 @@ const MAIN_LABEL = { pronto: 'INICIAR SÉRIE', serie: 'CONCLUIR SÉRIE', confirm
 /** Bolinhas de série que cabem na linha. */
 const MAX_DOTS = 10
 /** Raio do anel do tempo (série e descanso). */
-const RAIO = 76
+const RAIO = 68
 
 Page(
   BasePage({
@@ -82,66 +82,67 @@ Page(
       // Faixa do topo: a cor diz a fase (FAIXA em theme.js). Leva o nome do
       // treino, o ✕ de encerrar e o tempo na academia.
       ui.faixa = w(widget.FILL_RECT, { x: 0, y: 0, w: px(W), h: px(FAIXA_H), color: FAIXA.pronto.cor })
-      ui.fase = w(widget.TEXT, { x: px(40), y: px(12), w: px(180), h: px(22), text: '', text_size: px(15), color: PRETO })
+      ui.fase = w(widget.TEXT, { x: px(54), y: px(22), w: px(112), h: px(22), text: '', text_size: px(15), color: PRETO, text_style: text_style.ELLIPSIS })
       ui.routine = w(widget.TEXT, {
-        x: px(40), y: px(34), w: px(120), h: px(28), text: this.s.routineNome, text_size: px(19), color: 0x26272b, text_style: text_style.ELLIPSIS,
+        x: px(54), y: px(46), w: px(112), h: px(28), text: this.s.routineNome, text_size: px(19), color: 0x26272b, text_style: text_style.ELLIPSIS,
       })
       // ✕: bolinha preta (aparece em qualquer cor de faixa); abre "Sair do treino?".
+      // (imagem desenhada: a fonte do relógio não tem o caractere ✕).
       ui.close = w(widget.BUTTON, {
-        x: px(160), y: px(14), w: px(46), h: px(46), radius: px(23), normal_color: PRETO, press_color: 0x26272b,
-        text: '✕', text_size: px(20), color: COLOR.onAccent, click_func: () => this.abrirSair(),
+        x: px(172), y: px(24), w: px(46), h: px(46), normal_src: 'fechar.png', press_src: 'fechar-press.png',
+        click_func: () => this.abrirSair(),
       })
-      w(widget.TEXT, { x: px(214), y: px(10), w: px(146), h: px(16), text: 'na academia', text_size: px(12), color: 0x3a3b40, align_h: align.RIGHT })
-      ui.total = w(widget.TEXT, { x: px(194), y: px(24), w: px(166), h: px(38), text: '0:00', text_size: px(28), color: PRETO, align_h: align.RIGHT })
+      w(widget.TEXT, { x: px(224), y: px(22), w: px(114), h: px(18), text: 'na academia', text_size: px(13), color: 0x3a3b40, align_h: align.RIGHT })
+      ui.total = w(widget.TEXT, { x: px(214), y: px(40), w: px(124), h: px(36), text: '0:00', text_size: px(28), color: PRETO, align_h: align.RIGHT })
 
       // Nome do exercício (ou "Próxima: 70 × 8" no descanso) e a linha de baixo.
       ui.exercise = w(widget.TEXT, {
-        x: px(26), y: px(80), w: px(W - 52), h: px(36), text: '', text_size: px(26), color: COLOR.text, text_style: text_style.ELLIPSIS,
+        x: px(26), y: px(94), w: px(W - 52), h: px(36), text: '', text_size: px(26), color: COLOR.text, text_style: text_style.ELLIPSIS,
       })
       // Bolinhas das séries do exercício: feita (azul válida, cinza aquecimento),
       // atual (branca) e por fazer (escura).
       ui.dots = []
       for (let k = 0; k < MAX_DOTS; k++) {
-        ui.dots.push(w(widget.FILL_RECT, { x: px(26 + k * 26), y: px(124), w: px(18), h: px(18), radius: px(9), color: COLOR.dotTodo }))
+        ui.dots.push(w(widget.FILL_RECT, { x: px(26 + k * 26), y: px(136), w: px(18), h: px(18), radius: px(9), color: COLOR.dotTodo }))
       }
-      ui.info = w(widget.TEXT, { x: px(26), y: px(120), w: px(W - 52), h: px(26), text: '', text_size: px(15), color: COLOR.muted })
+      ui.info = w(widget.TEXT, { x: px(26), y: px(132), w: px(W - 52), h: px(26), text: '', text_size: px(15), color: COLOR.muted })
 
       // Pronto: a carga grande e as reps.
-      ui.carga = w(widget.TEXT, { x: 0, y: px(150), w: px(W), h: px(96), text: '', text_size: px(76), color: COLOR.text, align_h: align.CENTER_H })
-      ui.repsTxt = w(widget.TEXT, { x: 0, y: px(246), w: px(W), h: px(40), text: '', text_size: px(30), color: COLOR.accent, align_h: align.CENTER_H })
+      ui.carga = w(widget.TEXT, { x: 0, y: px(166), w: px(W), h: px(88), text: '', text_size: px(70), color: COLOR.text, align_h: align.CENTER_H })
+      ui.repsTxt = w(widget.TEXT, { x: 0, y: px(254), w: px(W), h: px(40), text: '', text_size: px(30), color: COLOR.accent, align_h: align.CENTER_H })
 
       // Em série e descanso: anel com o tempo no meio.
-      const ring = { x: px(195 - RAIO), y: px(232 - RAIO), w: px(2 * RAIO), h: px(2 * RAIO), line_width: px(10) }
+      const ring = { x: px(195 - RAIO), y: px(240 - RAIO), w: px(2 * RAIO), h: px(2 * RAIO), line_width: px(10) }
       ui.trilho = w(widget.ARC, { ...ring, start_angle: -90, end_angle: 270, color: COLOR.ring })
       ui.arco = w(widget.ARC, { ...ring, start_angle: -90, end_angle: -89, color: COLOR.text })
-      ui.tempo = w(widget.TEXT, { x: 0, y: px(198), w: px(W), h: px(62), text: '', text_size: px(52), color: COLOR.text, align_h: align.CENTER_H })
-      ui.tempoSub = w(widget.TEXT, { x: 0, y: px(260), w: px(W), h: px(22), text: '', text_size: px(15), color: COLOR.muted, align_h: align.CENTER_H })
+      ui.tempo = w(widget.TEXT, { x: 0, y: px(210), w: px(W), h: px(56), text: '', text_size: px(46), color: COLOR.text, align_h: align.CENTER_H })
+      ui.tempoSub = w(widget.TEXT, { x: 0, y: px(264), w: px(W), h: px(22), text: '', text_size: px(15), color: COLOR.muted, align_h: align.CENTER_H })
 
       // Confirmar: ajuste de carga e reps.
       const stepper = (y, onMinus, onPlus) => ({
         minus: w(widget.BUTTON, {
-          x: px(PAD), y: px(y), w: px(78), h: px(72), radius: px(20), normal_color: COLOR.surfaceAlt, press_color: COLOR.surface,
+          x: px(PAD), y: px(y), w: px(78), h: px(68), radius: px(20), normal_color: COLOR.surfaceAlt, press_color: COLOR.surface,
           text: '−', text_size: px(40), color: COLOR.text, click_func: onMinus,
         }),
         value: w(widget.TEXT, {
-          x: px(98), y: px(y), w: px(194), h: px(72), text: '', text_size: px(44), color: COLOR.text, align_h: align.CENTER_H, align_v: align.CENTER_V,
+          x: px(98), y: px(y), w: px(194), h: px(68), text: '', text_size: px(42), color: COLOR.text, align_h: align.CENTER_H, align_v: align.CENTER_V,
         }),
         plus: w(widget.BUTTON, {
-          x: px(292), y: px(y), w: px(78), h: px(72), radius: px(20), normal_color: COLOR.surfaceAlt, press_color: COLOR.surface,
+          x: px(292), y: px(y), w: px(78), h: px(68), radius: px(20), normal_color: COLOR.surfaceAlt, press_color: COLOR.surface,
           text: '+', text_size: px(40), color: COLOR.text, click_func: onPlus,
         }),
       })
-      ui.cargaStep = stepper(126, () => this.adjust('carga', -this.passoKg()), () => this.adjust('carga', this.passoKg()))
-      ui.repsStep = stepper(210, () => this.adjust('reps', -1), () => this.adjust('reps', 1))
-      ui.dica = w(widget.TEXT, { x: 0, y: px(298), w: px(W), h: px(24), text: '', text_size: px(15), color: COLOR.faint, align_h: align.CENTER_H })
+      ui.cargaStep = stepper(166, () => this.adjust('carga', -this.passoKg()), () => this.adjust('carga', this.passoKg()))
+      ui.repsStep = stepper(244, () => this.adjust('reps', -1), () => this.adjust('reps', 1))
+      ui.dica = w(widget.TEXT, { x: 0, y: px(318), w: px(W), h: px(24), text: '', text_size: px(15), color: COLOR.faint, align_h: align.CENTER_H })
 
-      ui.hr = w(widget.TEXT, { x: px(110), y: px(312), w: px(170), h: px(26), text: '', text_size: px(16), color: COLOR.faint, align_h: align.CENTER_H })
+      ui.hr = w(widget.TEXT, { x: px(110), y: px(316), w: px(170), h: px(26), text: '', text_size: px(16), color: COLOR.faint, align_h: align.CENTER_H })
       ui.prev = w(widget.BUTTON, {
-        x: px(26), y: px(304), w: px(70), h: px(40), radius: px(20), normal_color: COLOR.surfaceAlt, press_color: COLOR.surface,
+        x: px(26), y: px(306), w: px(70), h: px(40), radius: px(20), normal_color: COLOR.surfaceAlt, press_color: COLOR.surface,
         text: '‹', text_size: px(26), color: COLOR.muted, click_func: () => this.jumpExercise(-1),
       })
       ui.next = w(widget.BUTTON, {
-        x: px(294), y: px(304), w: px(70), h: px(40), radius: px(20), normal_color: COLOR.surfaceAlt, press_color: COLOR.surface,
+        x: px(294), y: px(306), w: px(70), h: px(40), radius: px(20), normal_color: COLOR.surfaceAlt, press_color: COLOR.surface,
         text: '›', text_size: px(26), color: COLOR.muted, click_func: () => this.jumpExercise(1),
       })
 
@@ -164,7 +165,7 @@ Page(
       // Exercício concluído: os que faltam, o primeiro em azul (o próximo da ordem).
       ui.opcoes = [0, 1, 2].map((k) =>
         w(widget.BUTTON, {
-          x: px(PAD), y: px(148 + k * 64), w: px(W - 2 * PAD), h: px(56), radius: px(18),
+          x: px(PAD), y: px(166 + k * 60), w: px(W - 2 * PAD), h: px(52), radius: px(18),
           normal_color: k === 0 ? COLOR.accentFill : COLOR.surface, press_color: k === 0 ? COLOR.accentPress : COLOR.surfaceAlt,
           text: '', text_size: px(20), color: COLOR.text,
           click_func: () => this.escolher(k),
@@ -181,8 +182,8 @@ Page(
           x: px(PAD), y: px(y), w: px(W - 2 * PAD), h: px(h), radius: px(h / 2),
           normal_color: cor, press_color: press, text: texto, text_size: px(22), color: corTexto, click_func: fn,
         })
-      ui.sairSalvar = opcaoSair(150, 66, 'Salvar e encerrar', COLOR.accentFill, COLOR.accentPress, COLOR.onAccent, () => this.finish())
-      ui.sairDescartar = opcaoSair(228, 66, 'Descartar treino', COLOR.badFill, 0x3a1a1d, COLOR.bad, () => this.descartarTreino())
+      ui.sairSalvar = opcaoSair(170, 66, 'Salvar e encerrar', COLOR.accentFill, COLOR.accentPress, COLOR.onAccent, () => this.finish())
+      ui.sairDescartar = opcaoSair(248, 66, 'Descartar treino', COLOR.badFill, 0x3a1a1d, COLOR.bad, () => this.descartarTreino())
       ui.sairVoltar = opcaoSair(356, 78, 'Continuar treino', COLOR.surfaceAlt, COLOR.surface, COLOR.text, () => this.fecharSair())
 
       this.offKey = onSelectButton(() => (this.s.phase === 'sair' ? this.fecharSair() : this.s.phase === 'concluido' ? this.escolher(0) : this.mainAction()))
@@ -454,6 +455,19 @@ Page(
       this.set(this.ui.fase, f.texto)
     },
 
+    /** Tempo no meio do anel: fonte menor quando o texto é comprido ("+1:12", "12:05"). */
+    tempo(texto) {
+      const t = String(texto)
+      this.set(this.ui.tempo, t)
+      const tam = t.length >= 5 ? 36 : 46
+      if (this.tamTempo !== tam) {
+        this.tamTempo = tam
+        try {
+          this.ui.tempo.setProperty(prop.MORE, { x: 0, y: px(tam === 46 ? 210 : 216), w: px(W), h: px(56), text_size: px(tam) })
+        } catch (e) {}
+      }
+    },
+
     /** Anel: fração de 0 a 1, na cor dada. */
     anel(frac, cor) {
       const f = Math.max(0.004, Math.min(1, frac))
@@ -500,15 +514,15 @@ Page(
               this.ui.tempo.setProperty(prop.MORE, { color: COLOR.good })
             } catch (e) {}
           }
-          this.set(this.ui.tempo, '+' + duration(-falta))
+          this.tempo('+' + duration(-falta))
           this.anel(1, COLOR.good)
           return
         }
-        this.set(this.ui.tempo, duration(falta))
+        this.tempo(duration(falta))
         this.anel(falta / Math.max(1, s.descansoTotal || 60), COLOR.warn)
       } else if (s.phase === 'serie') {
         const seg = (now - s.serieInicio) / 1000
-        this.set(this.ui.tempo, duration(seg))
+        this.tempo(duration(seg))
         // Volta inteira a cada minuto, como um ponteiro.
         this.anel((seg % 60) / 60, COLOR.text)
       }
@@ -544,7 +558,7 @@ Page(
         if (!visivel || !p) return
         const cor = p.k === s.i ? COLOR.text : s.feitas[p.k] ? (p.tipo === 'valida' ? COLOR.accentFill : COLOR.dotPrep) : COLOR.dotTodo
         try {
-          d.setProperty(prop.MORE, { x: px(26 + j * 26), y: px(124), w: px(18), h: px(18), radius: px(9), color: cor })
+          d.setProperty(prop.MORE, { x: px(26 + j * 26), y: px(136), w: px(18), h: px(18), radius: px(9), color: cor })
         } catch (e) {}
       })
       return Math.min(doEx.length, MAX_DOTS)
@@ -573,7 +587,7 @@ Page(
         this.cor(ui.exercise, COLOR.text, { text_size: px(26) })
         const n = s.sets.length
         this.set(ui.info, n ? n + (n === 1 ? ' série feita' : ' séries feitas') : 'Nenhuma série feita ainda')
-        this.cor(ui.info, COLOR.muted, { x: px(26), y: px(120), w: px(W - 52), h: px(26) })
+        this.cor(ui.info, COLOR.muted, { x: px(26), y: px(132), w: px(W - 52), h: px(26) })
         this.tick()
         return
       }
@@ -610,7 +624,7 @@ Page(
 
       if (concluido) {
         this.pintarBolinhas(false)
-        this.cor(ui.info, COLOR.muted, { x: px(26), y: px(120), w: px(W - 52), h: px(26) })
+        this.cor(ui.info, COLOR.muted, { x: px(26), y: px(132), w: px(W - 52), h: px(26) })
         const lista = this.opcoesConcluido()
         ui.opcoes.forEach((b, k) => {
           const g = lista[s.pagina * 3 + k]
@@ -625,13 +639,13 @@ Page(
       if (descansando) {
         this.pintarBolinhas(false)
         this.set(ui.info, 'série ' + (st.setIndex + 1) + ' de ' + st.total + ' · ' + ex.nome)
-        this.cor(ui.info, COLOR.muted, { x: px(26), y: px(120), w: px(W - 52), h: px(26) })
+        this.cor(ui.info, COLOR.muted, { x: px(26), y: px(132), w: px(W - 52), h: px(26) })
         this.cor(ui.tempo, s.avisouFim ? COLOR.good : COLOR.warn)
         this.set(ui.tempoSub, s.avisouFim ? 'a mais' : 'de ' + duration(s.descansoTotal || st.descansoSeg))
       } else if (confirmando) {
         this.pintarBolinhas(false)
         this.set(ui.info, 'Como foi a série?')
-        this.cor(ui.info, COLOR.muted, { x: px(26), y: px(120), w: px(W - 52), h: px(26) })
+        this.cor(ui.info, COLOR.muted, { x: px(26), y: px(132), w: px(W - 52), h: px(26) })
         this.set(ui.cargaStep.value, kg(s.carga) + porLado)
         this.set(ui.repsStep.value, s.reps + ' reps')
         this.set(ui.dica, 'meta ' + kg(st.cargaKg).replace(' kg', '') + porLado + ' × ' + st.reps + ' · passo de ' + kg(this.passoKg()))
@@ -639,13 +653,13 @@ Page(
         // Pronto e em série: bolinhas e "2 de 5 · válida" ao lado.
         const n = this.pintarBolinhas(true)
         this.set(ui.info, st.setIndex + 1 + ' de ' + st.total + ' · ' + (st.tipo === 'valida' ? 'válida' : 'aquecimento'))
-        this.cor(ui.info, st.tipo === 'valida' ? COLOR.accent : COLOR.muted, { x: px(26 + n * 26 + 8), y: px(120), w: px(W - 52 - n * 26 - 8), h: px(26) })
+        this.cor(ui.info, st.tipo === 'valida' ? COLOR.accent : COLOR.muted, { x: px(26 + n * 26 + 8), y: px(132), w: px(W - 52 - n * 26 - 8), h: px(26) })
         if (pronto) {
           this.set(ui.carga, s.carga ? kg(s.carga) + porLado : s.reps + ' reps')
           this.set(ui.repsTxt, s.carga ? '× ' + s.reps + ' reps' : ex.nota || '')
         } else {
           this.cor(ui.tempo, COLOR.text)
-          this.set(ui.tempo, '0:00')
+          this.tempo('0:00')
           this.set(ui.tempoSub, 'meta ' + meta)
         }
       }
