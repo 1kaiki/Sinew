@@ -78,10 +78,12 @@ export const store = {
    * Apaga o último treino como se não tivesse acontecido: sai da fila de
    * envio, a sequência volta ao treino de antes e os recordes também.
    * Devolve o localId (para apagar na conta, se já foi enviado) ou null.
+   * Com localId, só apaga se o último for esse treino (o Descartar do resumo
+   * nunca apaga o treino de antes).
    */
-  apagarUltimo() {
+  apagarUltimo(localId) {
     const last = read(KEY.last, null)
-    if (!last) return null
+    if (!last || (localId && last.localId !== localId)) return null
     this.dequeue(last.localId)
     write(KEY.lastRoutine, last.ultimoAntes || null)
     if (last.bestAntes) write(KEY.best, last.bestAntes)

@@ -76,7 +76,8 @@ Page(
         this.setStatus('Toque de novo para apagar este treino')
         return
       }
-      const localId = store.apagarUltimo()
+      // Treino sem nenhuma série não foi salvo: só volta.
+      const localId = this.r && this.r.series ? store.apagarUltimo(this.r.localId) : null
       if (localId) this.request({ method: 'session.delete', params: { localId } }).catch(() => {})
       back()
     },
