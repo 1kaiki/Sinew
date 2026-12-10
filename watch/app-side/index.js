@@ -58,6 +58,14 @@ AppSideService(
           .catch((e) => res(String(e)))
         return
       }
+      if (req.method === 'session.delete') {
+        // Treino apagado no relógio que já tinha ido para a conta.
+        if (!this.token()) return res(null, { ok: false, paired: false })
+        this.api('POST', 'watchSession', { apagar: req.params.localId })
+          .then((r) => res(null, { ok: r.status === 200, paired: r.status !== 401 }))
+          .catch((e) => res(String(e)))
+        return
+      }
       res('método desconhecido: ' + req.method)
     },
 

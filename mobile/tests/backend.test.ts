@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { normalizeProposal } from '../../functions/src/proposal';
+import { grupoDaConta, TETO_GLOBAL } from '../../functions/src/tetoIA';
 import type { Routine, Session, SessionSet } from '../../functions/src/types';
 import { weeklyDeltas } from '../../functions/src/weekly';
 
@@ -169,8 +170,7 @@ describe('dieta no contexto do coach', () => {
 
 
 describe('teto global da IA', () => {
-  it('conta com menos de 7 dias entra no teto das novas', async () => {
-    const { grupoDaConta, TETO_GLOBAL } = await import('../../functions/src/limits');
+  it('conta com menos de 7 dias entra no teto das novas', () => {
     const agora = Date.UTC(2026, 11, 9);
     expect(grupoDaConta(agora - 2 * 86400000, agora)).toBe('novas');
     expect(grupoDaConta(agora - 30 * 86400000, agora)).toBe('antigas');

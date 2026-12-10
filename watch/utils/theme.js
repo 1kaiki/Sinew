@@ -4,19 +4,41 @@
 
 export const COLOR = {
   bg: 0x000000, // AMOLED: preto puro economiza bateria
-  surface: 0x1a1b1e,
-  surfaceAlt: 0x26272b,
-  border: 0x2e2f33,
+  surface: 0x16171a,
+  surfaceAlt: 0x222328,
+  border: 0x2a2b30,
   text: 0xf5f5f3,
-  muted: 0x9a9b9f,
-  faint: 0x5e5f63,
-  accent: 0x6e8bff, // texto e números de destaque
+  muted: 0x8b8c91,
+  faint: 0x55565b,
+  accent: 0x7c95ff, // texto e números de destaque
   accentFill: 0x2f5bff, // fundo do botão principal
   accentPress: 0x2448cc,
   onAccent: 0xffffff,
-  good: 0x13a35b,
+  good: 0x2bd38a,
+  warn: 0xffb547,
+  bad: 0xff5a5f,
+  badFill: 0x2a1416,
+  ring: 0x1d1e22, // trilho do anel
+  dotPrep: 0x6b6c71, // série de aquecimento feita
+  dotTodo: 0x2a2b30, // série por fazer
+}
+
+/**
+ * Faixa do topo no treino: a cor diz a fase de longe (texto preto em cima).
+ * pronto e confirmar: azul-claro; em série: branca; descanso: laranja;
+ * descanso cumprido e exercício concluído: verde.
+ */
+export const FAIXA = {
+  pronto: { cor: 0xc9d3ff, texto: 'PRONTO' },
+  confirmar: { cor: 0xc9d3ff, texto: 'CONFIRMAR' },
+  serie: { cor: 0xffffff, texto: 'EM SÉRIE' },
+  descanso: { cor: 0xffb547, texto: 'DESCANSO' },
+  podeIr: { cor: 0x2bd38a, texto: 'PODE IR' },
+  concluido: { cor: 0x2bd38a, texto: 'CONCLUÍDO' },
 }
 
 // Bip 6: tela quadrada de 390 x 450 (designWidth 390 no app.json).
 export const SCREEN = { w: 390, h: 450 }
 export const PAD = 20
+/** Altura da faixa do topo no treino. */
+export const FAIXA_H = 70

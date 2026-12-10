@@ -8,6 +8,7 @@ const KEY = {
   current: 'sinew.current', // treino em andamento (para retomar se o app fechar)
   queue: 'sinew.queue', // sessões ainda não enviadas ao celular
   best: 'sinew.best', // melhor 1RM estimado por exercício (para mostrar recordes)
+  last: 'sinew.lastSession', // último treino feito, com o que precisa para desfazer
 }
 
 function read(key, fallback) {
@@ -64,6 +65,28 @@ export const store = {
       KEY.queue,
       read(KEY.queue, []).filter((s) => s.localId !== localId),
     )
+  },
+
+  /** Último treino feito: { localId, nome, fim, ultimoAntes, bestAntes }. */
+  getLastSession() {
+    return read(KEY.last, null)
+  },
+  setLastSession(info) {
+    write(KEY.last, info)
+  },
+  /**
+   * Apaga o último treino como se não tivesse acontecido: sai da fila de
+   * envio, a sequência volta ao treino de antes e os recordes também.
+   * Devolve o localId (para apagar na conta, se já foi enviado) ou null.
+   */
+  apagarUltimo() {
+    const last = read(KEY.last, null)
+    if (!last) return null
+    this.dequeue(last.localId)
+    write(KEY.lastRoutine, last.ultimoAntes || null)
+    if (last.bestAntes) write(KEY.best, last.bestAntes)
+    write(KEY.last, null)
+    return last.localId
   },
 
   getBest() {

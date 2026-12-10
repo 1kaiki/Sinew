@@ -15,6 +15,8 @@
 //   public/apple-touch-icon.png          "Adicionar à Tela de Início" no iPhone
 //   public/icon-192.png, icon-512.png    manifesto da versão web
 //   ../watch/assets/common.*/icon.png    ícone redondo do relógio (248 px)
+//   ../watch/assets/common.*/logo.png    "s" no quadrado azul, cabeçalho das telas do relógio
+//   ../watch/assets/common.*/marca.png   palavra "sinew" branca, tela inicial do relógio
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -80,4 +82,6 @@ salvar('public/icon-192.png', png(icone({}), 192));
 salvar('public/icon-512.png', png(icone({}), 512));
 for (const pasta of ['common.s', 'common.r', 'common.b']) {
   salvar(`../watch/assets/${pasta}/icon.png`, png(icone({ forma: 'redondo' }), 248));
+  salvar(`../watch/assets/${pasta}/logo.png`, png(icone({}).replace('<rect width="100" height="100"', '<rect width="100" height="100" rx="22"'), 32));
+  salvar(`../watch/assets/${pasta}/marca.png`, png(palavra(BRANCO), 96));
 }

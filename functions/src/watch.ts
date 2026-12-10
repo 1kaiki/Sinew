@@ -173,6 +173,18 @@ export const watchSession = onRequest(async (req, res) => {
     res.status(401).json({ erro: 'Relógio não pareado.' });
     return;
   }
+  // Treino apagado no relógio (Descartar/Apagar): some da conta também. Só
+  // apaga sessão que veio deste relógio (id "w-...") e é do dono do token.
+  if (req.body?.apagar !== undefined) {
+    const localId = String(req.body.apagar).replace(/[^\w-]/g, '').slice(0, 40);
+    if (!localId) {
+      res.status(400).json({ erro: 'Treino inválido.' });
+      return;
+    }
+    await getFirestore().collection('users').doc(uid).collection('sessions').doc(`w-${localId}`).delete();
+    res.json({ ok: true });
+    return;
+  }
   const s = req.body?.session as (Session & { localId?: string }) | undefined;
   if (
     !s ||

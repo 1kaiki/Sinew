@@ -2,6 +2,8 @@ import { FieldValue, getFirestore, type DocumentReference } from 'firebase-admin
 import { getAuth } from 'firebase-admin/auth';
 import { HttpsError } from 'firebase-functions/v2/https';
 
+import { grupoDaConta, TETO_GLOBAL } from './tetoIA';
+
 // Limite diário de chamadas à IA por conta, para controlar o custo da API.
 // O contador fica em users/{uid}/limits/{AAAA-MM-DD} e sobe numa transação,
 // então duas chamadas ao mesmo tempo não passam do limite.
@@ -12,17 +14,6 @@ import { HttpsError } from 'firebase-functions/v2/https';
 // pela data de criação do login, que o usuário não consegue mudar) têm um teto
 // separado: quem criar várias contas para esgotar o teto só trava as novas, e
 // quem já usa o app continua funcionando.
-
-/** Teto diário de chamadas somando as contas. REGRA DO APP. */
-export const TETO_GLOBAL = {
-  antigas: { coach: 300, dieta: 60 },
-  novas: { coach: 100, dieta: 20 },
-} as const;
-/** A partir de quantos dias a conta sai do teto das novas. REGRA DO APP. */
-export const DIAS_CONTA_NOVA = 7;
-
-export const grupoDaConta = (criadaEm: number, now = Date.now()) =>
-  now - criadaEm < DIAS_CONTA_NOVA * 86400000 ? ('novas' as const) : ('antigas' as const);
 
 async function grupoDoUsuario(uid: string, now: number) {
   try {
