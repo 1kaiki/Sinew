@@ -26,7 +26,7 @@ export const COLOR = {
 /**
  * Faixa do topo no treino: a cor diz a fase de longe (texto preto em cima).
  * pronto e confirmar: azul-claro; em série: branca; descanso: laranja;
- * descanso cumprido e exercício concluído: verde.
+ * descanso cumprido e exercício concluído: verde; menu de sair: cinza.
  */
 export const FAIXA = {
   pronto: { cor: 0xc9d3ff, texto: 'PRONTO' },
@@ -35,6 +35,7 @@ export const FAIXA = {
   descanso: { cor: 0xffb547, texto: 'DESCANSO' },
   podeIr: { cor: 0x2bd38a, texto: 'PODE IR' },
   concluido: { cor: 0x2bd38a, texto: 'CONCLUÍDO' },
+  sair: { cor: 0x9a9b9f, texto: 'SAIR DO TREINO' },
 }
 
 // Bip 6: tela quadrada de 390 x 450 (designWidth 390 no app.json).

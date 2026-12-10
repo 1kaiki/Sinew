@@ -75,6 +75,17 @@ export const store = {
     write(KEY.last, info)
   },
   /**
+   * O último treino feito, para o "Apagar" da tela inicial. Treinos feitos
+   * numa versão antiga não têm registro: usa o último da fila de envio.
+   */
+  ultimoTreino() {
+    const last = read(KEY.last, null)
+    if (last) return last
+    const q = read(KEY.queue, [])
+    const s = q[q.length - 1]
+    return s ? { localId: s.localId, nome: s.routineNome, fim: s.fim, routineId: s.routineId, semRegistro: true } : null
+  },
+  /**
    * Apaga o último treino como se não tivesse acontecido: sai da fila de
    * envio, a sequência volta ao treino de antes e os recordes também.
    * Devolve o localId (para apagar na conta, se já foi enviado) ou null.
@@ -82,10 +93,18 @@ export const store = {
    * nunca apaga o treino de antes).
    */
   apagarUltimo(localId) {
-    const last = read(KEY.last, null)
+    const last = this.ultimoTreino()
     if (!last || (localId && last.localId !== localId)) return null
     this.dequeue(last.localId)
-    write(KEY.lastRoutine, last.ultimoAntes || null)
+    if (last.semRegistro) {
+      // Treino de uma versão antiga (sem registro para desfazer): a sequência
+      // volta para o treino anterior a ele na lista.
+      const ids = this.getRoutines().map((r) => r.id)
+      const k = ids.indexOf(last.routineId)
+      write(KEY.lastRoutine, k > 0 ? ids[k - 1] : k === 0 ? ids[ids.length - 1] : null)
+    } else {
+      write(KEY.lastRoutine, last.ultimoAntes || null)
+    }
     if (last.bestAntes) write(KEY.best, last.bestAntes)
     write(KEY.last, null)
     return last.localId

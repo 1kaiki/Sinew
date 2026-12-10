@@ -66,7 +66,7 @@ Page(
       const nextId = nextRoutineId(routines)
       const next = routines.find((r) => r.id === nextId) || routines[0]
       const current = store.getCurrent()
-      const ultimo = store.getLastSession()
+      const ultimo = store.ultimoTreino()
 
       this.add(widget.FILL_RECT, { x: 0, y: 0, w: px(W), h: px(SCREEN.h), color: COLOR.bg })
 

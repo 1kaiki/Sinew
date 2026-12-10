@@ -1,13 +1,13 @@
 import { BasePage } from '@zeppos/zml/base-page'
 import { createWidget, widget, align, text_style, prop } from '@zos/ui'
-import { replace } from '@zos/router'
+import { back, replace } from '@zos/router'
 import { px } from '@zos/utils'
 
 import { COLOR, FAIXA, FAIXA_H, PAD, SCREEN } from '../../utils/theme'
 import { store } from '../../utils/store'
 import { buildPlan, cargaTotal, duration, estimate1RM, kg } from '../../utils/format'
 import { createHeartRate, keepAwake, onSelectButton, vibrate } from '../../utils/device'
-import { aoTocar, esconderBarraDoSistema } from '../../utils/ui'
+import { esconderBarraDoSistema } from '../../utils/ui'
 
 // Condução do treino. Fases:
 //   pronto -> serie -> confirmar -> descanso -> pronto (próxima série) ... -> fim
@@ -55,7 +55,6 @@ Page(
           sets: [],
           feitas: {},
           hrSamples: [],
-          encerrarArmado: 0,
         }
       }
       this.plan = buildPlan(this.s.routine)
@@ -87,10 +86,11 @@ Page(
       ui.routine = w(widget.TEXT, {
         x: px(40), y: px(34), w: px(120), h: px(28), text: this.s.routineNome, text_size: px(19), color: 0x26272b, text_style: text_style.ELLIPSIS,
       })
-      ui.close = w(widget.TEXT, {
-        x: px(160), y: px(16), w: px(48), h: px(44), text: '✕', text_size: px(24), color: 0x26272b, align_h: align.CENTER_H, align_v: align.CENTER_V,
+      // ✕: bolinha preta (aparece em qualquer cor de faixa); abre "Sair do treino?".
+      ui.close = w(widget.BUTTON, {
+        x: px(160), y: px(14), w: px(46), h: px(46), radius: px(23), normal_color: PRETO, press_color: 0x26272b,
+        text: '✕', text_size: px(20), color: COLOR.onAccent, click_func: () => this.abrirSair(),
       })
-      aoTocar(ui.close, () => this.askFinish())
       w(widget.TEXT, { x: px(214), y: px(10), w: px(146), h: px(16), text: 'na academia', text_size: px(12), color: 0x3a3b40, align_h: align.RIGHT })
       ui.total = w(widget.TEXT, { x: px(194), y: px(24), w: px(166), h: px(38), text: '0:00', text_size: px(28), color: PRETO, align_h: align.RIGHT })
 
@@ -175,7 +175,17 @@ Page(
         text: 'Outros exercícios ›', text_size: px(19), color: COLOR.muted, click_func: () => this.paginar(),
       })
 
-      this.offKey = onSelectButton(() => (this.s.phase === 'concluido' ? this.escolher(0) : this.mainAction()))
+      // Sair do treino: salvar e encerrar, descartar (nada fica salvo) ou continuar.
+      const opcaoSair = (y, h, texto, cor, press, corTexto, fn) =>
+        w(widget.BUTTON, {
+          x: px(PAD), y: px(y), w: px(W - 2 * PAD), h: px(h), radius: px(h / 2),
+          normal_color: cor, press_color: press, text: texto, text_size: px(22), color: corTexto, click_func: fn,
+        })
+      ui.sairSalvar = opcaoSair(150, 66, 'Salvar e encerrar', COLOR.accentFill, COLOR.accentPress, COLOR.onAccent, () => this.finish())
+      ui.sairDescartar = opcaoSair(228, 66, 'Descartar treino', COLOR.badFill, 0x3a1a1d, COLOR.bad, () => this.descartarTreino())
+      ui.sairVoltar = opcaoSair(356, 78, 'Continuar treino', COLOR.surfaceAlt, COLOR.surface, COLOR.text, () => this.fecharSair())
+
+      this.offKey = onSelectButton(() => (this.s.phase === 'sair' ? this.fecharSair() : this.s.phase === 'concluido' ? this.escolher(0) : this.mainAction()))
       this.refresh()
       this.timer = setInterval(() => this.tick(), 1000)
     },
@@ -340,15 +350,35 @@ Page(
       this.refresh()
     },
 
-    askFinish() {
-      const now = Date.now()
-      if (now - this.s.encerrarArmado < 3000) {
-        this.finish()
+    abrirSair() {
+      const s = this.s
+      if (s.phase === 'sair') return
+      s.faseAntes = s.phase
+      s.phase = 'sair'
+      this.descartarArmado = 0
+      this.save()
+      this.refresh()
+    },
+
+    fecharSair() {
+      this.s.phase = this.s.faseAntes || 'pronto'
+      this.save()
+      this.refresh()
+    },
+
+    /** Dois toques: apaga o treino em andamento sem salvar nada e volta ao início. */
+    descartarTreino() {
+      const agora = Date.now()
+      if (agora - (this.descartarArmado || 0) > 3000) {
+        this.descartarArmado = agora
+        this.set(this.ui.sairDescartar, 'Toque de novo para descartar')
+        vibrate(150)
         return
       }
-      this.s.encerrarArmado = now
-      this.pintarFaixa()
-      vibrate(150)
+      if (this.timer) clearInterval(this.timer)
+      store.setCurrent(null)
+      keepAwake(false)
+      back()
     },
 
     finish() {
@@ -421,8 +451,7 @@ Page(
       try {
         this.ui.faixa.setProperty(prop.MORE, { x: 0, y: 0, w: px(W), h: px(FAIXA_H), color: f.cor })
       } catch (e) {}
-      const armado = Date.now() - this.s.encerrarArmado < 3000
-      this.set(this.ui.fase, armado ? 'TOQUE ✕ DE NOVO' : f.texto)
+      this.set(this.ui.fase, f.texto)
     },
 
     /** Anel: fração de 0 a 1, na cor dada. */
@@ -439,7 +468,7 @@ Page(
       this.set(this.ui.total, duration((now - s.inicio) / 1000))
       const bpm = this.hr.current()
       this.set(this.ui.hr, bpm ? '♥ ' + bpm : '')
-      if (s.encerrarArmado && now - s.encerrarArmado >= 3000 && now - s.encerrarArmado < 4500) this.pintarFaixa()
+      if (s.phase === 'sair') return
 
       if (s.phase === 'concluido') {
         const falta = (s.descansoFim - now) / 1000
@@ -528,6 +557,26 @@ Page(
       const ex = this.exercise()
       if (!st || !ex) return
       this.pintarFaixa()
+
+      // Menu "Sair do treino?": só ele na tela.
+      const sair = s.phase === 'sair'
+      ;[ui.sairSalvar, ui.sairDescartar, ui.sairVoltar].forEach((x) => this.show(x, sair))
+      this.show(ui.close, !sair)
+      if (sair) {
+        ;[ui.carga, ui.repsTxt, ui.trilho, ui.arco, ui.tempo, ui.tempoSub, ui.dica, ui.prev, ui.next, ui.hr, ui.main, ui.mainBranco, ui.mainCurto, ui.plus30, ui.outros]
+          .concat(ui.opcoes)
+          .forEach((x) => this.show(x, false))
+        ;[ui.cargaStep, ui.repsStep].forEach((g) => [g.minus, g.value, g.plus].forEach((x) => this.show(x, false)))
+        this.pintarBolinhas(false)
+        this.set(ui.sairDescartar, 'Descartar treino')
+        this.set(ui.exercise, 'Sair do treino?')
+        this.cor(ui.exercise, COLOR.text, { text_size: px(26) })
+        const n = s.sets.length
+        this.set(ui.info, n ? n + (n === 1 ? ' série feita' : ' séries feitas') : 'Nenhuma série feita ainda')
+        this.cor(ui.info, COLOR.muted, { x: px(26), y: px(120), w: px(W - 52), h: px(26) })
+        this.tick()
+        return
+      }
 
       const fase = s.phase
       const concluido = fase === 'concluido'
