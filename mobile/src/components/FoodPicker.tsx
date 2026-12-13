@@ -52,7 +52,7 @@ function partes(nome: string) {
 function Selo({ cat, tamanho = 44 }: { cat: number; tamanho?: number }) {
   return (
     <View style={{ width: tamanho, height: tamanho, borderRadius: tamanho / 2, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={ICONE[cat] ?? 'restaurant-outline'} size={tamanho * 0.48} color={c.accent} />
+      <Ionicons name={ICONE[cat] ?? 'restaurant-outline'} size={tamanho * 0.48} color={c.accentText} />
     </View>
   );
 }

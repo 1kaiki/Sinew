@@ -2,19 +2,18 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Alert } from '@/lib/alert';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
 
-import { BodyPair } from '@/components/BodyMap';
+import { FotoFundo, Miniatura } from '@/components/Foto';
 import { porExercicio } from '@/components/SessionParts';
-import { Button, Card, Divider, Metric, Row, Screen, ScreenStatusBar, Stage, Stepper, T } from '@/components/ui';
+import { Button, Card, Row, ScreenStatusBar, Stepper, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { CargaVisual } from '@/components/CargaVisual';
 import { montagem } from '@/lib/anilhas';
-import { routineParts } from '@/lib/body';
+import { fotoDoExercicio, fotoDoTreino } from '@/lib/fotos';
 import { saveSession, useRoutines, useSessions } from '@/lib/db';
 import { formatCarga, formatDuration, formatKg, formatVolume } from '@/lib/format';
 import { clearPending, loadPending, savePending } from '@/lib/pending';
@@ -23,9 +22,10 @@ import type { Session, SessionSet } from '@/lib/types';
 import { plan, type Planned } from '@/lib/workout';
 import { ultimaVez } from '@/lib/routines';
 import { MUSCLE_LABEL } from '@/data/exercises';
-import { body, c, radius, space } from '@/theme/tokens';
+import { c, radius, space } from '@/theme/tokens';
 
-// Treino pelo celular (telas 02, 03 e 04): o mesmo fluxo do relógio.
+// Treino pelo celular (estilo A+D: foto do exercício no topo, tabela de
+// séries, barra de descanso e o próximo exercício embaixo): o mesmo fluxo do relógio.
 // Estados: pronto -> em série -> confirmar -> descanso -> pronto (próxima).
 // Cada série confirmada é salva no aparelho (lib/pending.ts).
 
@@ -41,41 +41,85 @@ function useNow(active: boolean) {
   return now;
 }
 
-function Ring({ pct, children, cor = c.accent }: { pct: number; children: ReactNode; cor?: string }) {
-  const size = 236;
-  const stroke = 14;
-  const r = (size - stroke) / 2;
-  const len = 2 * Math.PI * r;
+/** Botão redondo de 44 sobre a foto (encerrar, trocar exercício). */
+function BotaoRedondo({ icone, rotulo, onPress, cor = c.text }: { icone: 'close' | 'swap-horizontal'; rotulo: string; onPress: () => void; cor?: string }) {
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.stage2} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={cor}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${len * Math.max(0, Math.min(1, pct))} ${len}`}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </Svg>
-      {children}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      onPress={onPress}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(7,9,15,0.5)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+    >
+      <Ionicons name={icone} size={22} color={cor} />
+    </Pressable>
+  );
+}
+
+function Etiqueta({ texto, azul }: { texto: string; azul?: boolean }) {
+  return (
+    <View style={{ height: 30, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: azul ? c.accent : 'rgba(255,255,255,0.10)' }}>
+      <T variant="small" style={{ color: azul ? '#fff' : '#C9D0E0', fontWeight: azul ? '600' : '400' }}>{texto}</T>
     </View>
   );
 }
 
-function Chip({ title, onPress }: { title: string; onPress: () => void }) {
+/**
+ * Uma linha da tabela de séries: número (A = aquecimento), carga, reps e o
+ * círculo de check. Feita: check cheio (azul na válida, cinza no
+ * aquecimento). Agora: contorno azul. Tocar numa feita volta nela para corrigir.
+ */
+function LinhaSerie({ rotulo, kg, reps, estado, onPress }: { rotulo: string; kg: string; reps: string; estado: 'feita' | 'aquec' | 'agora' | 'futura'; onPress?: () => void }) {
+  const agora = estado === 'agora';
+  const feita = estado === 'feita' || estado === 'aquec';
+  const campo = {
+    flex: 1,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: c.surfaceAlt,
+    borderWidth: agora ? 1.5 : 1,
+    borderColor: agora ? c.accent : 'transparent',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  };
+  const corTexto = agora ? c.text : feita ? c.textMuted : '#C9D0E0';
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({ backgroundColor: c.stage2, borderRadius: radius.pill, paddingHorizontal: space.xl, height: 52, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
-    >
-      <T variant="heading" tone="stage">{title}</T>
+    <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? `Corrigir série ${rotulo}` : undefined} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: 2, opacity: pressed ? 0.7 : 1 })}>
+      <T variant="heading" style={{ width: 32, textAlign: 'center', fontSize: 15, color: agora ? c.accentText : c.textFaint }}>{agora ? '●' : rotulo}</T>
+      <View style={campo}><T variant="heading" style={{ fontSize: 16, color: corTexto }}>{kg}</T></View>
+      <View style={campo}><T variant="heading" style={{ fontSize: 16, color: corTexto }}>{reps}</T></View>
+      <View
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: estado === 'feita' ? c.accent : estado === 'aquec' ? '#3A4256' : 'transparent',
+          borderWidth: feita ? 0 : agora ? 1.5 : 1,
+          borderColor: agora ? c.accent : 'rgba(255,255,255,0.14)',
+        }}
+      >
+        <Ionicons name="checkmark" size={20} color={feita ? '#fff' : agora ? c.accentText : '#4A5368'} />
+      </View>
     </Pressable>
+  );
+}
+
+/** Barra do tempo (em série, descanso) com o fio de progresso embaixo e −15/+15 no descanso. */
+function BarraTempo({ cor, titulo, tempo, frac, onMenos, onMais }: { cor: string; titulo: string; tempo: string; frac: number; onMenos?: () => void; onMais?: () => void }) {
+  const botao = (texto: string, fn: () => void) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={texto === '−15s' ? 'Menos 15 segundos' : 'Mais 15 segundos'} onPress={fn} style={({ pressed }) => ({ height: 44, paddingHorizontal: 12, borderRadius: 22, backgroundColor: '#232B3D', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+      <T style={{ fontSize: 14 }}>{texto}</T>
+    </Pressable>
+  );
+  return (
+    <View style={{ height: 64, borderRadius: 32, backgroundColor: c.surface, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg + 4, paddingRight: space.sm, gap: 6 }}>
+      <View style={{ position: 'absolute', left: 0, bottom: 0, height: 3, width: `${Math.max(0, Math.min(1, frac)) * 100}%`, backgroundColor: cor }} />
+      <T variant="heading" style={{ flex: 1, color: cor, fontSize: 16 }}>{titulo}</T>
+      {onMenos ? botao('−15s', onMenos) : null}
+      <T variant="big" style={{ minWidth: 72, textAlign: 'center', fontSize: 26 }}>{tempo}</T>
+      {onMais ? botao('+15s', onMais) : null}
+    </View>
   );
 }
 
@@ -296,7 +340,6 @@ function Resumo({
   inicio,
   fim,
   anteriores,
-  sexo,
   onSalvar,
   salvando,
   faltaram,
@@ -307,7 +350,6 @@ function Resumo({
   inicio: number;
   fim: number;
   anteriores: Session[];
-  sexo?: 'masculino' | 'feminino';
   onSalvar: () => void;
   salvando: boolean;
 }) {
@@ -329,90 +371,107 @@ function Resumo({
     .filter((r) => r !== null)
     .sort((a, b) => b.ganho - a.ganho);
 
+  const insets = useSafeAreaInsets();
+  const descartar = () =>
+    Alert.alert('Descartar treino?', 'As séries de hoje não serão salvas.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Descartar',
+        style: 'destructive',
+        onPress: async () => {
+          await clearPending();
+          router.back();
+        },
+      },
+    ]);
+  const quando = `${new Date(inicio).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' })} · das ${new Date(inicio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} às ${new Date(fim).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  const caixa = { flex: 1, paddingLeft: space.lg, gap: 2 } as const;
+
   return (
-    <Screen
-      footer={
-        <>
-          <Button title="Salvar treino" onPress={onSalvar} loading={salvando} disabled={sets.length === 0} />
-          <Button
-            variant="ghost"
-            title="Descartar"
-            onPress={() =>
-              Alert.alert('Descartar treino?', 'As séries de hoje não serão salvas.', [
-                { text: 'Cancelar', style: 'cancel' },
-                {
-                  text: 'Descartar',
-                  style: 'destructive',
-                  onPress: async () => {
-                    await clearPending();
-                    router.back();
-                  },
-                },
-              ])
-            }
-          />
-        </>
-      }
-    >
-      <Stage style={{ padding: space.xl, marginTop: space.lg }}>
-        <Row style={{ alignItems: 'center' }}>
-          <View style={{ flex: 1, gap: space.xs }}>
-            <T variant="label" style={{ color: '#6EE7A8', fontSize: 14 }}>Treino concluído</T>
-            <T variant="hero" tone="stage" style={{ fontSize: routineNome.length > 4 ? 40 : 60 }} numberOfLines={1}>{routineNome}</T>
-            <T tone="stageMuted" style={{ fontSize: 16 }}>Músculos trabalhados hoje</T>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScreenStatusBar dark />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.lg }}>
+        <FotoFundo uri={fotoDoTreino(sets)} altura={insets.top + 330}>
+          <View style={{ position: 'absolute', left: space.lg + 4, right: space.lg + 4, bottom: space.lg, gap: 6 }}>
+            <Row style={{ alignSelf: 'flex-start', gap: 6, backgroundColor: c.good, borderRadius: radius.pill, paddingHorizontal: 12, height: 30 }}>
+              <Ionicons name="checkmark" size={16} color="#04150D" />
+              <T variant="small" style={{ color: '#04150D', fontWeight: '700' }}>Treino concluído</T>
+            </Row>
+            <T variant="hero" style={{ fontSize: routineNome.length > 6 ? 40 : 52, lineHeight: routineNome.length > 6 ? 46 : 58, letterSpacing: -1.6 }} numberOfLines={1}>{routineNome}</T>
+            <T style={{ color: '#C9D0E0' }}>{quando}</T>
           </View>
-          <BodyPair sexo={sexo} scale={0.34} gap={0} front={routineParts(sets, 'front', body.stage)} back={routineParts(sets, 'back', body.stage)} />
-        </Row>
-        <Divider dark />
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Metric stage value={`${Math.round(total / 60)} min`} label="total" />
-          <Metric stage value={String(sets.length)} label="séries" />
-          <Metric stage value={formatVolume(volume)} label="levantado" />
-        </Row>
-      </Stage>
+        </FotoFundo>
 
-      {faltaram.length ? (
-        <Card style={{ gap: space.xs }}>
-          <T variant="heading">{faltaram.length === 1 ? 'Ficou um exercício de fora' : `Ficaram ${faltaram.length} exercícios de fora`}</T>
-          <T muted>{faltaram.join(', ')}</T>
-        </Card>
-      ) : null}
-
-      {recordes[0] ? (
-        <View style={{ backgroundColor: '#E7F7EE', borderRadius: radius.card, padding: space.lg }}>
-          <Row>
-            <View style={{ width: 48, height: 48, borderRadius: radius.md, backgroundColor: '#C9EEDA', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="trophy-outline" size={24} color="#0E7A47" />
+        <View style={{ paddingHorizontal: space.lg + 4, paddingTop: space.md, gap: space.md }}>
+          <Row style={{ height: 78, borderRadius: radius.xl, backgroundColor: c.surface, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)', gap: 0 }}>
+            <View style={caixa}>
+              <T variant="big" style={{ fontWeight: '800' }}>{formatDuration(total)}</T>
+              <T variant="small" muted>na academia</T>
             </View>
-            <View style={{ flex: 1 }}>
-              <T variant="heading" style={{ color: '#0E7A47' }}>{`Recorde no ${recordes[0].set.nome.toLowerCase()}`}</T>
-              <T style={{ color: '#0E7A47' }}>
-                {`${formatCarga(recordes[0].set.cargaKg, recordes[0].set.porLado)} × ${recordes[0].set.reps}. O 1RM estimado subiu ${recordes[0].ganho.toFixed(1).replace('.', ',')} kg.`}
-              </T>
+            <View style={[caixa, { borderLeftWidth: 1, borderLeftColor: c.border }]}>
+              <T variant="big" style={{ fontWeight: '800' }}>{String(sets.length)}</T>
+              <T variant="small" muted>séries</T>
+            </View>
+            <View style={[caixa, { borderLeftWidth: 1, borderLeftColor: c.border }]}>
+              <T variant="big" style={{ fontWeight: '800' }}>{formatVolume(volume)}</T>
+              <T variant="small" muted>levantados</T>
             </View>
           </Row>
-        </View>
-      ) : null}
 
-      <Card style={{ gap: 0 }}>
-        <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
-          <T variant="heading" style={{ fontSize: 20 }}>Exercícios</T>
-          <T muted variant="small">{`${Math.round(emSerie / 60)} min em série, ${Math.round(Math.max(0, total - emSerie) / 60)} descansando`}</T>
-        </Row>
-        {grupos.map((g, i) => {
-          const m = melhor(g.sets) ?? g.sets[g.sets.length - 1];
-          return (
-            <View key={`${g.nome}-${i}`}>
-              <Divider />
-              <Row style={{ justifyContent: 'space-between', paddingVertical: space.md }}>
-                <T variant="heading" style={{ flex: 1 }} numberOfLines={2}>{g.nome}</T>
-                <T muted>{`${g.sets.length} séries, até ${formatCarga(m.cargaKg, m.porLado)} × ${m.reps}`}</T>
+          {recordes.length ? (
+            <Row style={{ backgroundColor: 'rgba(47,91,255,0.16)', borderWidth: 1, borderColor: 'rgba(47,91,255,0.4)', borderRadius: radius.xl, padding: space.lg }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="trophy-outline" size={20} color="#fff" />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T variant="heading">{recordes.length === 1 ? `Recorde no ${recordes[0].set.nome.toLowerCase()}` : `${recordes.length} recordes hoje`}</T>
+                <T variant="small" style={{ color: '#C9D0E0' }}>
+                  {recordes.length === 1
+                    ? `${formatCarga(recordes[0].set.cargaKg, recordes[0].set.porLado)} × ${recordes[0].set.reps}. O 1RM estimado subiu ${recordes[0].ganho.toFixed(1).replace('.', ',')} kg.`
+                    : recordes.map((r) => r.set.nome).join(', ')}
+                </T>
+              </View>
+            </Row>
+          ) : null}
+
+          {faltaram.length ? (
+            <Card style={{ gap: space.xs }}>
+              <T variant="heading">{faltaram.length === 1 ? 'Ficou um exercício de fora' : `Ficaram ${faltaram.length} exercícios de fora`}</T>
+              <T muted>{faltaram.join(', ')}</T>
+            </Card>
+          ) : null}
+
+          <Row style={{ justifyContent: 'space-between', marginTop: space.xs }}>
+            <T variant="heading" style={{ fontSize: 18 }}>Exercícios</T>
+            <T muted variant="small">{`${Math.round(emSerie / 60)} min em série, ${Math.round(Math.max(0, total - emSerie) / 60)} descansando`}</T>
+          </Row>
+          {grupos.map((g, k) => {
+            const m = melhor(g.sets) ?? g.sets[g.sets.length - 1];
+            const recorde = recordes.some((r) => r.set.exerciseId === m.exerciseId);
+            return (
+              <Row key={`${g.nome}-${k}`} style={{ gap: space.md }}>
+                <Miniatura uri={fotoDoExercicio(m.exerciseId)} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T style={{ fontWeight: '500' }} numberOfLines={1}>{g.nome}</T>
+                  <T variant="small" muted>{`${g.sets.length} ${g.sets.length === 1 ? 'série' : 'séries'}`}</T>
+                </View>
+                <T variant="heading" style={{ fontSize: 15, color: recorde ? c.accentText : '#C9D0E0' }}>{`${recorde ? '↑ ' : ''}${formatCarga(m.cargaKg, m.porLado)} × ${m.reps}`}</T>
               </Row>
-            </View>
-          );
-        })}
-      </Card>
-    </Screen>
+            );
+          })}
+        </View>
+      </ScrollView>
+      <Row style={{ paddingHorizontal: space.lg + 4, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.md), gap: space.sm, backgroundColor: c.bg }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={descartar}
+          style={({ pressed }) => ({ height: 56, paddingHorizontal: space.xl, borderRadius: radius.pill, borderWidth: 1, borderColor: 'rgba(255,107,107,0.45)', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+        >
+          <T variant="heading" style={{ color: c.bad, fontSize: 16 }}>Descartar</T>
+        </Pressable>
+        <Button title="Salvar treino" onPress={onSalvar} loading={salvando} disabled={sets.length === 0} style={{ flex: 1 }} />
+      </Row>
+    </View>
   );
 }
 
@@ -422,7 +481,8 @@ const temDesenho = (exerciseId: string) => montagem(exerciseId, 0).tipo !== 'sim
 export default function Treinar() {
   useKeepAwake();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
+  const insets = useSafeAreaInsets();
   const { items: routines, loading } = useRoutines(user?.uid);
   const { items: anteriores } = useSessions(user?.uid, 100);
   const routine = routines.find((r) => r.id === id);
@@ -585,7 +645,6 @@ export default function Treinar() {
         inicio={inicio}
         fim={fim || Date.now()}
         anteriores={anteriores}
-        sexo={profile?.sexo}
         onSalvar={salvar}
         salvando={salvando}
         faltaram={pendentes(passos, feitas).filter((g) => g.faltam.length === g.total).map((g) => g.ex.nome)}
@@ -633,199 +692,159 @@ export default function Treinar() {
   const grupos = pendentes(passos, feitas);
   const exerciciosFeitos = grupos.filter((g) => g.faltam.length === 0 && g.exIndex !== passo.exIndex).length;
   const outrosPendentes = grupos.filter((g) => g.faltam.length && g.exIndex !== passo.exIndex).length;
-  // Anterior: a última série confirmada (pra corrigir), em qualquer exercício.
-  // Anterior: a série anterior já feita deste exercício (para corrigir). Um
-  // exercício concluído não volta mais.
-  const anterior = [...doExercicio]
-    .filter(({ j }) => j < i && feitas[j])
-    .map(({ j }) => j)
-    .pop();
   // Esta é a última série que falta no treino todo: confirmar finaliza.
   const ultimaQueFalta = grupos.every((g) => g.faltam.every((j) => j === i));
-  const ultimaFeita = [...doExercicio].reverse().map(({ j }) => feitas[j]).find((x) => x && x !== feitas[i]);
-  // No descanso, a série que vem; antes e durante a série, a seguinte a ela.
-  const seguinte = proximaSerie(passos, { ...feitas, [i]: feitas[i] ?? ({} as SessionSet) }, passo.exIndex);
-  const prox = phase === 'descanso' ? passo : seguinte === undefined ? undefined : passos[seguinte];
+  // Próximo exercício (o primeiro que ainda tem série, depois deste na ordem).
+  const proxEx = grupos.filter((g) => g.faltam.length && g.exIndex !== passo.exIndex).sort((a, b) => (a.exIndex > passo.exIndex ? 0 : 1) - (b.exIndex > passo.exIndex ? 0 : 1) || a.exIndex - b.exIndex)[0];
+  const porLado = passo.ex.cargaPorLado;
+  const curto = (kg: number) => `${formatKg(kg)}${porLado ? '/lado' : ''}`;
+  const validasAntes = passo.ex.seriesPrep;
+  const linhas = doExercicio.map(({ p, j }) => {
+    const feita = feitas[j];
+    const agora = j === i;
+    return {
+      j,
+      // A = aquecimento (A1, A2 quando há mais de um); válidas numeradas.
+      rotulo: p.tipo === 'prep' ? (validasAntes > 1 ? `A${p.setIndex + 1}` : 'A') : String(p.setIndex - validasAntes + 1),
+      kg: agora ? curto(carga) : feita ? curto(feita.cargaKg) : curto(p.meta.cargaKg),
+      reps: String(agora ? reps : feita ? feita.reps : p.meta.reps),
+      estado: agora ? ('agora' as const) : feita ? (p.tipo === 'prep' ? ('aquec' as const) : ('feita' as const)) : ('futura' as const),
+    };
+  });
+  const emDescanso = phase === 'descanso';
+  const descansoCumprido = emDescanso && now >= descansoFim;
+  const tempoTopo = phase === 'confirmar' ? 220 : 300;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.stage }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScreenStatusBar dark />
-      <View style={{ flex: 1, paddingHorizontal: space.lg + 4, paddingTop: space.md, gap: space.md }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Encerrar treino"
-            onPress={() =>
-              Alert.alert('Encerrar treino?', 'Você vai para o resumo e pode salvar as séries feitas até agora.', [
-                { text: 'Continuar treinando', style: 'cancel' },
-                { text: 'Encerrar', onPress: encerrar },
-              ])
-            }
-            style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.stage2, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Ionicons name="close" size={26} color={c.stageMuted} />
-          </Pressable>
-          <View style={{ alignItems: 'center' }}>
-            <T tone="stageMuted">{`${routine.nome}, na academia há`}</T>
-            <T variant="big" tone="stage">{formatDuration((now - inicio) / 1000)}</T>
-          </View>
-          <View style={{ width: 52 }} />
-        </Row>
-
-        <Row style={{ gap: 6 }}>
-          {doExercicio.map(({ j }) => (
-            <View key={j} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: feitas[j] ? c.accent : j === i ? '#3D57B8' : c.stage2 }} />
-          ))}
-        </Row>
-
-        <View style={{ gap: space.sm }}>
-          <T tone="stageMuted" style={{ fontSize: 16 }}>{`Exercício ${exerciciosFeitos + 1} de ${grupos.length}, série ${passo.setIndex + 1} de ${passo.total}`}</T>
-          <T variant="title" tone="stage" style={{ fontSize: 36 }}>{passo.ex.nome}</T>
-          {phase !== 'confirmar' ? (
-            <View style={{ alignSelf: 'flex-start', backgroundColor: passo.tipo === 'valida' ? c.accent : c.stage2, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 5 }}>
-              <T variant="small" style={{ color: passo.tipo === 'valida' ? c.onAccent : c.stageMuted, fontWeight: '700' }}>
-                {passo.tipo === 'valida' ? 'Série válida' : 'Aquecimento'}
-              </T>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.lg }}>
+        <FotoFundo uri={fotoDoExercicio(passo.ex.exerciseId)} altura={insets.top + tempoTopo}>
+          <Row style={{ position: 'absolute', left: space.lg + 4, right: space.lg + 4, top: insets.top + space.sm, justifyContent: 'space-between' }}>
+            <BotaoRedondo
+              icone="close"
+              rotulo="Encerrar treino"
+              cor={c.bad}
+              onPress={() =>
+                Alert.alert('Encerrar treino?', 'Você vai para o resumo e pode salvar ou descartar as séries feitas até agora.', [
+                  { text: 'Continuar treinando', style: 'cancel' },
+                  { text: 'Encerrar', onPress: encerrar },
+                ])
+              }
+            />
+            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', height: 34, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: 'rgba(7,9,15,0.55)' }}>
+              <T variant="small" style={{ color: '#C9D0E0' }}>{routine.nome}</T>
+              <T variant="small" style={{ color: c.accentText, fontWeight: '700' }}>{formatDuration((now - inicio) / 1000)}</T>
             </View>
-          ) : null}
-        </View>
+            {outrosPendentes > 0 && phase !== 'serie' ? (
+              <BotaoRedondo icone="swap-horizontal" rotulo="Trocar exercício" onPress={() => setEscolher(true)} />
+            ) : (
+              <View style={{ width: 44 }} />
+            )}
+          </Row>
+          <View style={{ position: 'absolute', left: space.lg + 4, right: space.lg + 4, bottom: space.md, gap: space.sm }}>
+            <T variant="title" style={{ fontSize: 28, lineHeight: 34 }} numberOfLines={2}>{passo.ex.nome}</T>
+            <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+              <Etiqueta texto={passo.tipo === 'valida' ? `Série válida ${passo.setIndex - validasAntes + 1} de ${passo.ex.seriesValidas}` : 'Aquecimento'} azul={passo.tipo === 'valida'} />
+              <Etiqueta texto={MUSCLE_LABEL[passo.ex.grupo]} />
+              <Etiqueta texto={`Exercício ${exerciciosFeitos + 1} de ${grupos.length}`} />
+            </Row>
+          </View>
+        </FotoFundo>
 
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
-          {phase === 'descanso' ? (
-            <>
-              {now < descansoFim ? (
-                <Ring pct={descansoTotal ? (descansoFim - now) / (descansoTotal * 1000) : 0}>
-                  <T tone="stageMuted" style={{ fontSize: 17 }}>Descanso</T>
-                  <T variant="hero" tone="stage" style={{ fontSize: 64 }}>{formatDuration((descansoFim - now) / 1000)}</T>
-                  <T tone="stageMuted" style={{ fontSize: 17 }}>{`de ${formatDuration(descansoTotal)}`}</T>
-                </Ring>
-              ) : (
-                <Ring pct={1} cor={c.good}>
-                  <T style={{ fontSize: 17, color: '#5FD39A', fontWeight: '700' }}>Descanso cumprido</T>
-                  <T variant="hero" tone="stage" style={{ fontSize: 56 }}>{`+${formatDuration((now - descansoFim) / 1000)}`}</T>
-                  <T tone="stageMuted" style={{ fontSize: 17 }}>{`além dos ${formatDuration(descansoTotal)}`}</T>
-                </Ring>
-              )}
-              <Row>
-                <Chip
-                  title="+30 s"
-                  onPress={() => {
-                    setDescansoFim(descansoFim + 30000);
-                    setDescansoTotal(descansoTotal + 30);
-                  }}
-                />
-                {now < descansoFim ? <Chip title="Pular descanso" onPress={() => setPhase('pronto')} /> : null}
-              </Row>
-            </>
-          ) : phase === 'serie' ? (
-            <Ring pct={1}>
-              <T tone="stageMuted" style={{ fontSize: 17 }}>Em série</T>
-              <T variant="hero" tone="stage" style={{ fontSize: 64 }}>{formatDuration((now - serieInicio) / 1000)}</T>
-              <T tone="stageMuted" style={{ fontSize: 17 }}>{`meta ${formatCarga(passo.meta.cargaKg, passo.ex.cargaPorLado)} × ${passo.meta.reps}`}</T>
-            </Ring>
-          ) : phase === 'confirmar' ? (
-            <View style={{ alignSelf: 'stretch', gap: space.md }}>
-              <View style={{ alignItems: 'center' }}>
-                <T variant="big" tone="stage">Como foi a série?</T>
-                <T tone="stageMuted" center>
+        <View style={{ paddingHorizontal: space.lg + 4, paddingTop: space.md, gap: space.md }}>
+          {phase === 'confirmar' ? (
+            <View style={{ gap: space.md }}>
+              <View style={{ alignItems: 'center', gap: 2 }}>
+                <T variant="big">Como foi a série?</T>
+                <T muted center>
                   {feitas[i]
                     ? 'Mude se quiser corrigir.'
                     : difereDaMeta
-                      ? `Veio igual à última vez. Meta desta série: ${formatCarga(passo.meta.cargaKg, passo.ex.cargaPorLado)} × ${passo.meta.reps}.`
+                      ? `Veio igual à última vez. Meta desta série: ${formatCarga(passo.meta.cargaKg, porLado)} × ${passo.meta.reps}.`
                       : 'Já veio com a meta. Mude só se foi diferente.'}
                 </T>
               </View>
-              {temDesenho(passo.ex.exerciseId) ? <CargaVisual exerciseId={passo.ex.exerciseId} cargaKg={carga} porLado={passo.ex.cargaPorLado} /> : null}
-              <Stepper dark size="lg" value={formatKg(carga)} label={passo.ex.cargaPorLado ? 'carga de cada lado' : 'carga'} onMinus={() => setCarga(Math.max(0, +(carga - passoCarga(passo.ex.exerciseId)).toFixed(2)))} onPlus={() => setCarga(+(carga + passoCarga(passo.ex.exerciseId)).toFixed(2))} />
+              {temDesenho(passo.ex.exerciseId) ? <CargaVisual exerciseId={passo.ex.exerciseId} cargaKg={carga} porLado={porLado} /> : null}
+              <Stepper dark size="lg" value={formatKg(carga)} label={porLado ? 'carga de cada lado' : 'carga'} onMinus={() => setCarga(Math.max(0, +(carga - passoCarga(passo.ex.exerciseId)).toFixed(2)))} onPlus={() => setCarga(+(carga + passoCarga(passo.ex.exerciseId)).toFixed(2))} />
               <Stepper dark size="lg" value={String(reps)} label="repetições" onMinus={() => setReps(Math.max(0, reps - 1))} onPlus={() => setReps(reps + 1)} />
-              <T tone="stageMuted" center>{`Tempo da série: ${formatDuration((serieFim - serieInicio) / 1000)}`}</T>
+              <T muted center>{`Tempo da série: ${formatDuration((serieFim - serieInicio) / 1000)}`}</T>
             </View>
-          ) : temDesenho(passo.ex.exerciseId) ? (
-            <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space.sm, paddingVertical: space.md }}>
-              <T tone="stageMuted" style={{ fontSize: 17 }}>Meta desta série</T>
-              <Row style={{ alignItems: 'baseline', gap: space.sm }}>
-                <T variant="hero" tone="stage" style={{ fontSize: 64, lineHeight: 68 }}>{formatKg(passo.meta.cargaKg).replace(' kg', '')}</T>
-                <T variant="big" tone="stageMuted">{`kg × ${passo.meta.reps}`}</T>
+          ) : (
+            <>
+              <Row style={{ gap: space.sm, paddingHorizontal: 2 }}>
+                <T variant="small" faint style={{ width: 32, textAlign: 'center' }}>Nº</T>
+                <T variant="small" faint style={{ flex: 1, textAlign: 'center' }}>Carga</T>
+                <T variant="small" faint style={{ flex: 1, textAlign: 'center' }}>Reps</T>
+                <View style={{ width: 44 }} />
               </Row>
-              {passo.ex.cargaPorLado ? <T tone="stageMuted">de cada lado</T> : null}
-              <CargaVisual exerciseId={passo.ex.exerciseId} cargaKg={passo.meta.cargaKg} porLado={passo.ex.cargaPorLado} />
-              {difereDaMeta && antesAgora ? (
-                <T tone="stageMuted" style={{ fontSize: 14 }}>{`Última vez: ${formatCarga(antesAgora.cargaKg, passo.ex.cargaPorLado)} × ${antesAgora.reps}`}</T>
+              {linhas.map((l) => (
+                <LinhaSerie
+                  key={l.j}
+                  {...l}
+                  onPress={l.estado === 'feita' || l.estado === 'aquec' ? (phase === 'serie' ? undefined : () => { setI(l.j); setPhase('pronto'); }) : undefined}
+                />
+              ))}
+              {phase === 'serie' ? (
+                <BarraTempo cor={c.text} titulo="Em série" tempo={formatDuration((now - serieInicio) / 1000)} frac={((now - serieInicio) / 1000 % 60) / 60} />
+              ) : emDescanso ? (
+                <BarraTempo
+                  cor={descansoCumprido ? c.good : c.warn}
+                  titulo={descansoCumprido ? 'Pode ir' : 'Descanso'}
+                  tempo={descansoCumprido ? `+${formatDuration((now - descansoFim) / 1000)}` : formatDuration((descansoFim - now) / 1000)}
+                  frac={descansoCumprido ? 1 : descansoTotal ? (descansoFim - now) / (descansoTotal * 1000) : 0}
+                  onMenos={descansoCumprido ? undefined : () => {
+                    setDescansoFim(Math.max(Date.now(), descansoFim - 15000));
+                    setDescansoTotal(Math.max(0, descansoTotal - 15));
+                  }}
+                  onMais={() => {
+                    setDescansoFim(Math.max(Date.now(), descansoFim) + 15000);
+                    setDescansoTotal(descansoTotal + 15);
+                  }}
+                />
+              ) : temDesenho(passo.ex.exerciseId) ? (
+                <CargaVisual exerciseId={passo.ex.exerciseId} cargaKg={carga} porLado={porLado} />
               ) : null}
-            </View>
-          ) : (
-            <Ring pct={0}>
-              <T tone="stageMuted" style={{ fontSize: 17 }}>Meta</T>
-              <T variant="display" tone="stage">{formatKg(passo.meta.cargaKg)}</T>
-              {passo.ex.cargaPorLado ? <T tone="stageMuted" style={{ fontSize: 15 }}>de cada lado</T> : null}
-              <T tone="stageMuted" style={{ fontSize: 17 }}>{`× ${passo.meta.reps} repetições`}</T>
-              {difereDaMeta && antesAgora ? (
-                <T tone="stageMuted" style={{ fontSize: 14 }}>{`última vez: ${formatCarga(antesAgora.cargaKg, passo.ex.cargaPorLado)} × ${antesAgora.reps}`}</T>
+              {phase === 'pronto' && difereDaMeta && antesAgora ? (
+                <T muted variant="small" center>{`Veio igual à última vez. Meta: ${formatCarga(passo.meta.cargaKg, porLado)} × ${passo.meta.reps}.`}</T>
               ) : null}
-            </Ring>
+              {passo.ex.nota && phase === 'pronto' ? <T muted center>{passo.ex.nota}</T> : null}
+            </>
           )}
-          {passo.ex.nota && phase === 'pronto' ? <T tone="stageMuted" center>{passo.ex.nota}</T> : null}
         </View>
+      </ScrollView>
 
-        {phase !== 'confirmar' ? (
-          <Row style={{ backgroundColor: c.stage2, borderRadius: radius.xl, padding: space.lg, justifyContent: 'space-between' }}>
-            <Metric
-              stage
-              size="heading"
-              value={prox ? `${formatCarga(prox.meta.cargaKg, prox.ex.cargaPorLado)} × ${prox.meta.reps}` : '—'}
-              label={phase === 'descanso' ? 'Próxima série' : 'Depois desta'}
-              style={{ flexDirection: 'column-reverse' }}
-            />
-            {ultimaFeita ? (
-              <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                <T variant="small" tone="stageMuted">Última</T>
-                <T variant="heading" tone="stage">{`${formatCarga(ultimaFeita.cargaKg, ultimaFeita.porLado)} × ${ultimaFeita.reps} em ${formatDuration((ultimaFeita.fim - ultimaFeita.inicio) / 1000)}`}</T>
-              </View>
-            ) : null}
-          </Row>
-        ) : null}
-
-        <View style={{ gap: space.xs, paddingBottom: space.sm }}>
-          {phase === 'pronto' || phase === 'descanso' ? (
-            <Button title="Iniciar série" onPress={iniciarSerie} />
-          ) : phase === 'serie' ? (
-            <Button title="Concluir série" onPress={concluirSerie} />
-          ) : (
+      <View style={{ paddingHorizontal: space.lg + 4, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.md), gap: space.sm, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)', backgroundColor: c.bg }}>
+        {phase === 'pronto' || phase === 'descanso' ? (
+          <Button title={`Começar série ${linhas.find((l) => l.estado === 'agora')?.rotulo.startsWith('A') ? 'de aquecimento' : linhas.find((l) => l.estado === 'agora')?.rotulo ?? ''}`.trim()} onPress={iniciarSerie} />
+        ) : phase === 'serie' ? (
+          <Button variant="light" title="Concluir série" onPress={concluirSerie} style={{ backgroundColor: '#F2F4FA' }} />
+        ) : (
+          <>
             <Button title={ultimaQueFalta ? 'Confirmar e finalizar treino' : `Confirmar e descansar ${formatDuration(passo.descansoSeg)}`} onPress={confirmar} />
-          )}
-          {phase !== 'confirmar' ? (
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Voltar para a última série feita"
-                disabled={anterior === undefined || phase === 'serie'}
-                onPress={() => {
-                  if (anterior === undefined) return;
-                  setI(Number(anterior));
-                  setPhase('pronto');
-                }}
-                style={{ opacity: anterior === undefined ? 0 : phase === 'serie' ? 0.3 : 1, minHeight: 44, justifyContent: 'center' }}
-              >
-                <Row style={{ gap: 4 }}>
-                  <Ionicons name="chevron-back" size={18} color={c.stageMuted} />
-                  <T tone="stageMuted" style={{ fontSize: 17 }}>Anterior</T>
-                </Row>
-              </Pressable>
-              {outrosPendentes > 0 && phase !== 'serie' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setEscolher(true)}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.stage2, opacity: pressed ? 0.7 : 1 })}
-                >
-                  <Ionicons name="swap-horizontal" size={18} color={c.stageText} />
-                  <T tone="stage" style={{ fontSize: 16, fontWeight: '600' }}>Trocar exercício</T>
-                </Pressable>
-              ) : null}
-            </Row>
+            <Button variant="ghost" title="Voltar à série" onPress={() => setPhase('serie')} small />
+          </>
+        )}
+        {phase !== 'confirmar' ? (
+          proxEx ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Próximo exercício: ${proxEx.ex.nome}. Toque para escolher outro.`}
+              onPress={() => setEscolher(true)}
+              disabled={phase === 'serie'}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, opacity: pressed ? 0.7 : 1 })}
+            >
+              <Miniatura uri={fotoDoExercicio(proxEx.ex.exerciseId)} tamanho={44} />
+              <View style={{ flex: 1 }}>
+                <T variant="small" muted>{`Próximo · ${proxEx.faltam.length} ${proxEx.faltam.length === 1 ? 'série' : 'séries'}`}</T>
+                <T style={{ fontWeight: '500' }} numberOfLines={1}>{proxEx.ex.nome}</T>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+            </Pressable>
           ) : (
-            <Button variant="ghost" title="Voltar à série" onPress={() => setPhase('serie')} />
-          )}
-        </View>
+            <T variant="small" muted center>{ultimaQueFalta ? 'Última série do treino' : 'Último exercício do treino'}</T>
+          )
+        ) : null}
       </View>
       <EscolherExercicio
         visible={escolher}
@@ -841,6 +860,6 @@ export default function Treinar() {
           if (routine) savePending({ routineId: routine.id, inicio, passo: j, feitas });
         }}
       />
-    </SafeAreaView>
+    </View>
   );
 }

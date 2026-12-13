@@ -74,7 +74,7 @@ export default function Corpo() {
   const atrasados = [...resumo].filter((r) => r.seriesPorSemana > 0).sort((a, b) => a.seriesPorSemana - b.seriesPorSemana).slice(0, 6);
 
   return (
-    <Screen dark>
+    <Screen abas dark>
       <Header
         dark
         subtitle={m === 'plano' ? 'Pelo seu treino salvo' : `Últimas ${semanas} semanas`}

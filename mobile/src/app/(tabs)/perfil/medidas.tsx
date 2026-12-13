@@ -53,7 +53,7 @@ export default function Medidas() {
   const indo = delta !== null && meta !== undefined && Math.sign(delta) === Math.sign(meta - primeiro.pesoKg);
 
   return (
-    <Screen>
+    <Screen abas>
       <BackHeader title="Peso e medidas" para="/perfil" />
 
       <Stage style={{ padding: space.xl }}>

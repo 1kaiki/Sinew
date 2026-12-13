@@ -11,7 +11,7 @@ import { saveRoutine } from '@/lib/db';
 import { exercicioNovo } from '@/lib/routines';
 import { WEEKLY_SETS_REF } from '@/lib/stats';
 import type { Exercise, Profile, Routine } from '@/lib/types';
-import { c, radius, space } from '@/theme/tokens';
+import { c, radius, space, theme } from '@/theme/tokens';
 
 // "Melhore seu treino": músculos fora da faixa de 10 a 20 séries válidas por
 // semana no treino salvo, com exercícios da biblioteca para completar. Sem IA:
@@ -27,8 +27,10 @@ function texto(s: Sugestao) {
 }
 
 const ROTULO = { falta: 'Fora do treino', abaixo: 'Abaixo do ideal', acima: 'Acima de 20' } as const;
-const COR = { falta: '#D92D20', abaixo: '#B7791F', acima: '#2F5BFF' } as const;
-const FUNDO = { falta: '#FDECEA', abaixo: '#FFF4DF', acima: '#E8EDFF' } as const;
+const COR = theme.dark ? ({ falta: '#FF6B6B', abaixo: '#FFB547', acima: '#8FA6FF' } as const) : ({ falta: '#D92D20', abaixo: '#B7791F', acima: '#2F5BFF' } as const);
+const FUNDO = theme.dark
+  ? ({ falta: 'rgba(255,107,107,0.14)', abaixo: 'rgba(255,181,71,0.14)', acima: 'rgba(47,91,255,0.18)' } as const)
+  : ({ falta: '#FDECEA', abaixo: '#FFF4DF', acima: '#E8EDFF' } as const);
 
 function Item({ s, uid, profile, routines }: { s: Sugestao; uid?: string; profile?: Profile | null; routines: Routine[] }) {
 
@@ -85,8 +87,8 @@ function Item({ s, uid, profile, routines }: { s: Sugestao; uid?: string; profil
                   opacity: pressed ? 0.7 : 1,
                 })}
               >
-                <Ionicons name="add" size={18} color={c.accent} />
-                <T variant="small" style={{ color: c.accent, fontWeight: '600' }}>{ex.nome}</T>
+                <Ionicons name="add" size={18} color={c.accentText} />
+                <T variant="small" style={{ color: c.accentText, fontWeight: '600' }}>{ex.nome}</T>
               </Pressable>
             ))}
           </View>
@@ -113,7 +115,7 @@ export function MelhoreTreino({ uid, profile, routines, max = 2 }: { uid?: strin
     <View style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: space.lg, paddingBottom: space.sm }}>
       <Row style={{ gap: space.md }}>
         <View style={{ width: 40, height: 40, borderRadius: radius.md, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="construct-outline" size={20} color={c.accent} />
+          <Ionicons name="construct-outline" size={20} color={c.accentText} />
         </View>
         <View style={{ flex: 1 }}>
           <T variant="heading" style={{ fontSize: 18 }}>Melhore seu treino</T>

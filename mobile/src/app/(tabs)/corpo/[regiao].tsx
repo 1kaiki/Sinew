@@ -43,7 +43,7 @@ export default function Foco() {
 
   if (!region || !resumo) {
     return (
-      <Screen>
+      <Screen abas>
         <T muted>Músculo não encontrado.</T>
       </Screen>
     );
@@ -78,7 +78,7 @@ export default function Foco() {
   };
 
   return (
-    <Screen>
+    <Screen abas>
       <Stage style={{ padding: space.xl, marginTop: space.sm }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Pressable

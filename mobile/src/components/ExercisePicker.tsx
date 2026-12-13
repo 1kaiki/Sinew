@@ -219,7 +219,7 @@ export function ExercisePicker({
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, marginTop: space.xs }}
                 >
                   <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="add" size={20} color={c.accent} />
+                    <Ionicons name="add" size={20} color={c.accentText} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <T variant="heading" accent>

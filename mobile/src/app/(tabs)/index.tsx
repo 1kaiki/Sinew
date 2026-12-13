@@ -1,15 +1,16 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BodyPair } from '@/components/BodyMap';
+import { CartaoFoto, FotoFundo } from '@/components/Foto';
 import { Avatar } from '@/components/Avatar';
 import { MelhoreTreino } from '@/components/MelhoreTreino';
-import { Button, Card, Metric, Row, Screen, Stage, T } from '@/components/ui';
+import { Button, Card, Metric, Row, ScreenStatusBar, Stage, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { routineParts, summarizeRegions } from '@/lib/body';
+import { summarizeRegions } from '@/lib/body';
+import { fotoDoTreino } from '@/lib/fotos';
 import { useAgua, useDietPlan, useFoodLog, useRoutines, useSessions } from '@/lib/db';
 import { itensComidos, waterGoal } from '@/lib/diet';
 import { diaId, sumMacros } from '@/lib/foods';
@@ -18,10 +19,10 @@ import { loadPending, type PendingWorkout } from '@/lib/pending';
 import { dataExtenso, diaRelativo, duracaoEsperada, totalSeries } from '@/lib/format';
 import { nextRoutineId, sessionMinutes, sessionVolume, WEEKLY_SETS_REF } from '@/lib/stats';
 import type { Routine, Session } from '@/lib/types';
-import { body, c, radius, space } from '@/theme/tokens';
+import { BARRA_ABAS, c, radius, space, theme } from '@/theme/tokens';
 
-// Tela inicial (docs/telas/01-Main.png). Cada número vem com uma legenda que
-// explica o que ele é, para ninguém precisar adivinhar.
+// Tela inicial (estilo A+D: foto do treino de hoje no topo, outros treinos em
+// cartões com foto). Cada número vem com uma legenda que explica o que ele é.
 
 const LETRAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 
@@ -47,38 +48,89 @@ function formatKgTotal(kg: number) {
   return `${Math.round(kg).toLocaleString('pt-BR')} kg`;
 }
 
-function TreinoDeHoje({ routine, sessions, sexo, emAndamento }: { routine: Routine; sessions: Session[]; sexo?: 'masculino' | 'feminino'; emAndamento?: number }) {
+/**
+ * Topo do Início: a foto do primeiro exercício do treino de hoje ocupa a
+ * largura toda, com o nome do treino e os exercícios por cima (estilo A+D).
+ */
+function TreinoDeHoje({ routine, sessions, emAndamento, topo, nome, foto, onPerfil }: {
+  routine: Routine;
+  sessions: Session[];
+  emAndamento?: number;
+  topo: number;
+  nome: string;
+  foto?: string;
+  onPerfil: () => void;
+}) {
   const min = duracaoEsperada(routine.id, sessions);
-  // Quantas vezes entraram na conta do tempo (as últimas 5 desse treino).
-  const vezes = Math.min(5, sessions.filter((s) => s.routineId === routine.id).length);
   const series = routine.exercicios.reduce((a, e) => a + totalSeries(e), 0);
+  const meta = [`${routine.exercicios.length} exercícios`, `${series} séries`, min ? `cerca de ${min} min` : ''].filter(Boolean).join(' · ');
   return (
-    <Stage style={{ padding: space.xl, gap: space.lg }}>
-      <Row style={{ alignItems: 'flex-start', gap: 0 }}>
-        <View style={{ flex: 1, gap: space.xs }}>
-          <T variant="label" tone="stageMuted" style={{ fontSize: 13 }}>{emAndamento ? 'Treino em andamento' : 'Treino de hoje'}</T>
-          <T variant="hero" tone="stage" numberOfLines={2} style={{ fontSize: routine.nome.length <= 4 ? 56 : routine.nome.length <= 6 ? 40 : 32, lineHeight: routine.nome.length <= 4 ? 60 : routine.nome.length <= 6 ? 44 : 36, letterSpacing: routine.nome.length <= 4 ? -1.8 : -0.8 }}>{routine.nome}</T>
-          {routine.descricao ? <T tone="stageMuted" style={{ fontSize: 16 }}>{routine.descricao}</T> : null}
-          <Row style={{ gap: space.md, marginTop: space.md }}>
-            <Metric stage value={String(routine.exercicios.length)} label="exercícios" />
-            <Metric stage value={String(series)} label="séries" />
-            {min ? <Metric stage value={`~${min}`} label="min" /> : null}
-          </Row>
-          {min ? (
-            <T variant="small" tone="stageMuted">{vezes === 1 ? 'Tempo da sua última vez.' : `Tempo das suas últimas ${vezes} vezes.`}</T>
-          ) : null}
+    <View>
+      <FotoFundo uri={fotoDoTreino(routine.exercicios)} altura={topo + 410}>
+        <Row style={{ position: 'absolute', left: space.lg + 4, right: space.lg + 4, top: topo + space.md }}>
+          <Avatar nome={nome} foto={foto} onPress={onPerfil} />
+          <View style={{ flex: 1, gap: 1 }}>
+            <T variant="small" style={{ color: '#C9D0E0' }}>{dataExtenso(new Date())}</T>
+            <T variant="heading">{`Bom treino, ${nome}`}</T>
+          </View>
+        </Row>
+        <View style={{ position: 'absolute', left: space.lg + 4, right: space.lg + 4, bottom: space.lg, gap: 6 }}>
+          <View style={{ alignSelf: 'flex-start', backgroundColor: c.accent, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 }}>
+            <T variant="small" style={{ color: '#fff', fontWeight: '600' }}>{emAndamento ? 'Treino em andamento' : 'Treino de hoje'}</T>
+          </View>
+          <T variant="hero" numberOfLines={1} style={{ fontSize: routine.nome.length <= 6 ? 52 : 38, lineHeight: routine.nome.length <= 6 ? 58 : 44, letterSpacing: -1.6 }}>{routine.nome}</T>
+          <T style={{ color: '#C9D0E0' }}>{emAndamento ? `${emAndamento} ${emAndamento === 1 ? 'série feita' : 'séries feitas'} até agora` : meta}</T>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, marginRight: -(space.lg + 4) }} contentContainerStyle={{ gap: space.sm, paddingRight: space.lg }}>
+            {routine.exercicios.map((e, k) => (
+              <View key={k} style={{ height: 34, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.10)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
+                <T variant="small">{e.nome}</T>
+              </View>
+            ))}
+          </ScrollView>
         </View>
-        <BodyPair
-          sexo={sexo}
-          scale={0.38}
-          gap={0}
-          front={routineParts(routine.exercicios, 'front', body.stage)}
-          back={routineParts(routine.exercicios, 'back', body.stage)}
+      </FotoFundo>
+      <View style={{ paddingHorizontal: space.lg + 4, paddingTop: space.md }}>
+        <Button
+          title={emAndamento ? 'Continuar treino' : 'Começar treino'}
+          onPress={() => router.push(`/treinar/${routine.id}`)}
+          style={{ shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } }}
         />
+        {!emAndamento ? <T muted center variant="small" style={{ marginTop: space.sm }}>ou abra o Sinew no relógio</T> : null}
+      </View>
+    </View>
+  );
+}
+
+/** Os outros treinos em cartões com foto, que deslizam para o lado. */
+function OutrosTreinos({ routines, sessions, atual }: { routines: Routine[]; sessions: Session[]; atual?: string }) {
+  const outros = routines.filter((r) => r.id !== atual);
+  if (!outros.length) return null;
+  return (
+    <View style={{ gap: space.md }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T variant="heading" style={{ fontSize: 18 }}>Seus outros treinos</T>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/treinos')} hitSlop={10}>
+          <T accent style={{ fontWeight: '600' }}>Ver todos</T>
+        </Pressable>
       </Row>
-      <Button variant="light" title={emAndamento ? 'Continuar treino' : 'Começar treino'} onPress={() => router.push(`/treinar/${routine.id}`)} />
-      <T tone="stageMuted" center>{emAndamento ? `${emAndamento} ${emAndamento === 1 ? 'série feita' : 'séries feitas'} até agora` : 'ou abra o Sinew no relógio'}</T>
-    </Stage>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -(space.lg + 4) }} contentContainerStyle={{ gap: space.md, paddingHorizontal: space.lg + 4 }}>
+        {outros.map((r) => {
+          const ultima = sessions.find((s) => s.routineId === r.id);
+          return (
+            <CartaoFoto
+              key={r.id}
+              uri={fotoDoTreino(r.exercicios)}
+              titulo={r.nome}
+              linhas={[`${r.exercicios.length} exercícios${ultima ? ` · último ${diaRelativo(ultima.inicio, new Date())}` : ''}`]}
+              largura={236}
+              altura={156}
+              onPress={() => router.push(`/treino/${r.id}`)}
+              onPlay={() => router.push(`/treinar/${r.id}`)}
+            />
+          );
+        })}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -149,12 +201,12 @@ function SeriesNaSemana({ sessions }: { sessions: Session[] }) {
         const n = Math.round(r.seriesPorSemana * 10) / 10;
         return (
           <Row key={r.region.id} style={{ gap: space.md }}>
-            <T style={{ width: 128, fontSize: 15, color: abaixo ? '#8A5A00' : c.text, fontWeight: abaixo ? '600' : '400' }} numberOfLines={1}>{r.region.nome}</T>
+            <T style={{ width: 128, fontSize: 15, color: abaixo ? c.warn : c.text, fontWeight: abaixo ? '600' : '400' }} numberOfLines={1}>{r.region.nome}</T>
             <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
-              <View style={{ position: 'absolute', left: pos(WEEKLY_SETS_REF.min), width: `${((WEEKLY_SETS_REF.max - WEEKLY_SETS_REF.min) / teto) * 100}%`, top: 0, bottom: 0, backgroundColor: '#DCE1EA' }} />
-              <View style={{ width: pos(r.seriesPorSemana), height: 8, borderRadius: 4, backgroundColor: abaixo ? '#E8A020' : c.accent }} />
+              <View style={{ position: 'absolute', left: pos(WEEKLY_SETS_REF.min), width: `${((WEEKLY_SETS_REF.max - WEEKLY_SETS_REF.min) / teto) * 100}%`, top: 0, bottom: 0, backgroundColor: theme.dark ? '#2A3245' : '#DCE1EA' }} />
+              <View style={{ width: pos(r.seriesPorSemana), height: 8, borderRadius: 4, backgroundColor: abaixo ? c.warn : c.accent }} />
             </View>
-            <T variant="heading" style={{ width: 34, textAlign: 'right', fontSize: 15, color: abaixo ? '#8A5A00' : c.text }}>{n.toLocaleString('pt-BR')}</T>
+            <T variant="heading" style={{ width: 34, textAlign: 'right', fontSize: 15, color: abaixo ? c.warn : c.text }}>{n.toLocaleString('pt-BR')}</T>
           </Row>
         );
       })}
@@ -194,27 +246,34 @@ export default function Home() {
     [sessions],
   );
   const nome = profile?.nome?.split(' ')[0] ?? 'atleta';
+  const insets = useSafeAreaInsets();
 
   return (
-    <Screen>
-      <Row style={{ justifyContent: 'space-between', marginTop: space.lg }}>
-        <View style={{ gap: 2 }}>
-          <T muted style={{ fontSize: 16 }}>{dataExtenso(hoje)}</T>
-          <T variant="title" style={{ fontSize: 32 }}>{`Fala, ${nome}`}</T>
-        </View>
-        <Avatar nome={nome} foto={profile?.foto} onPress={() => router.push('/perfil')} />
-      </Row>
-
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScreenStatusBar dark />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BARRA_ABAS + space.lg }}>
       {proximo ? (
-        <TreinoDeHoje routine={proximo} sessions={sessions} sexo={profile?.sexo} emAndamento={feitasAgora} />
+        <TreinoDeHoje routine={proximo} sessions={sessions} emAndamento={feitasAgora} topo={insets.top} nome={nome} foto={profile?.foto} onPerfil={() => router.push('/perfil')} />
       ) : (
-        <Stage style={{ padding: space.xl, gap: space.md }}>
-          <T variant="label" tone="stageMuted" style={{ fontSize: 13 }}>Primeiro passo</T>
-          <T variant="title" tone="stage">Monte seu treino</T>
-          <T tone="stageMuted" style={{ fontSize: 16 }}>Escolha a divisão e as suas séries. O app mostra no corpo quanto cada músculo vai treinar por semana.</T>
-          <Button variant="light" title="Montar meu treino" onPress={() => router.push('/montar')} />
-        </Stage>
+        <View style={{ paddingTop: insets.top + space.lg, paddingHorizontal: space.lg + 4, gap: space.lg }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <View style={{ gap: 2 }}>
+              <T muted style={{ fontSize: 16 }}>{dataExtenso(hoje)}</T>
+              <T variant="title" style={{ fontSize: 32 }}>{`Fala, ${nome}`}</T>
+            </View>
+            <Avatar nome={nome} foto={profile?.foto} onPress={() => router.push('/perfil')} />
+          </Row>
+          <Stage style={{ padding: space.xl, gap: space.md }}>
+            <T variant="label" tone="stageMuted" style={{ fontSize: 13 }}>Primeiro passo</T>
+            <T variant="title" tone="stage">Monte seu treino</T>
+            <T tone="stageMuted" style={{ fontSize: 16 }}>Escolha a divisão e as suas séries. O app mostra no corpo quanto cada músculo vai treinar por semana.</T>
+            <Button title="Montar meu treino" onPress={() => router.push('/montar')} />
+          </Stage>
+        </View>
       )}
+
+      <View style={{ paddingHorizontal: space.lg + 4, paddingTop: space.xl, gap: space.lg }}>
+      <OutrosTreinos routines={routines} sessions={sessions} atual={proximo?.id} />
 
       <Card style={{ gap: space.md }}>
         <Row style={{ justifyContent: 'space-between' }}>
@@ -271,11 +330,11 @@ export default function Home() {
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push(`/corpo/${atrasado.region.id}`)}
-          style={({ pressed }) => ({ backgroundColor: '#FFF4DF', borderRadius: radius.card, padding: space.lg, opacity: pressed ? 0.8 : 1 })}
+          style={({ pressed }) => ({ backgroundColor: theme.dark ? 'rgba(255,181,71,0.12)' : '#FFF4DF', borderWidth: theme.dark ? 1 : 0, borderColor: 'rgba(255,181,71,0.35)', borderRadius: radius.card, padding: space.lg, opacity: pressed ? 0.8 : 1 })}
         >
           <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ width: 44, height: 44, borderRadius: radius.md, backgroundColor: '#FBE3B5', alignItems: 'center', justifyContent: 'center' }}>
-              <MaterialCommunityIcons name="whistle-outline" size={24} color="#8A5A00" />
+            <View style={{ width: 44, height: 44, borderRadius: radius.md, backgroundColor: theme.dark ? 'rgba(255,181,71,0.2)' : '#FBE3B5', alignItems: 'center', justifyContent: 'center' }}>
+              <MaterialCommunityIcons name="whistle-outline" size={24} color={theme.dark ? c.warn : '#8A5A00'} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <T variant="heading">{`${atrasado.region.nome} ficando pra trás`}</T>
@@ -286,6 +345,8 @@ export default function Home() {
           </Row>
         </Pressable>
       ) : null}
-    </Screen>
+      </View>
+      </ScrollView>
+    </View>
   );
 }

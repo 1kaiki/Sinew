@@ -21,7 +21,7 @@ import { body, c, radius, space } from '@/theme/tokens';
 
 const COR_STATUS: Record<ComparacaoMeta, string> = {
   acima: c.good,
-  abaixo: '#B7791F',
+  abaixo: '#FFB547',
   misto: c.textMuted,
   meta: c.textMuted,
   'sem-meta': c.textMuted,
@@ -42,7 +42,7 @@ function diferenca(difKg: number, difReps: number, status: ComparacaoMeta) {
 const VS: Record<RelatorioExercicio['vsAntes'], { texto: string; cor: string; icone: 'trending-up' | 'remove' | 'trending-down' | 'sparkles-outline' }> = {
   melhorou: { texto: 'Melhorou', cor: c.good, icone: 'trending-up' },
   igual: { texto: 'Igual', cor: c.textMuted, icone: 'remove' },
-  caiu: { texto: 'Caiu', cor: '#B7791F', icone: 'trending-down' },
+  caiu: { texto: 'Caiu', cor: '#FFB547', icone: 'trending-down' },
   primeira: { texto: 'Primeira vez', cor: c.textMuted, icone: 'sparkles-outline' },
 };
 
@@ -55,7 +55,7 @@ export default function SessionDetail() {
   const s = items.find((x) => x.id === id);
   const relatorio = useMemo(() => (s ? relatorioSessao(s, items) : []), [s, items]);
 
-  if (!s) return <Screen><BackHeader /><T muted>{loading ? 'Carregando…' : 'Treino não encontrado.'}</T></Screen>;
+  if (!s) return <Screen abas><BackHeader /><T muted>{loading ? 'Carregando…' : 'Treino não encontrado.'}</T></Screen>;
 
   const series = relatorio.flatMap((r) => r.series).filter((x) => x.tipo === 'valida');
   const acima = series.filter((x) => x.status === 'acima').length;
@@ -73,7 +73,7 @@ export default function SessionDetail() {
   }
 
   return (
-    <Screen>
+    <Screen abas>
       <BackHeader
         right={
           <Ionicons

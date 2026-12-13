@@ -41,7 +41,7 @@ function PadraoOutroTreino({ ex, outro, onUsar }: { ex: RoutineExercise; outro?:
   const m = outro.ex;
   return (
     <Row style={{ backgroundColor: c.accentSoft, borderRadius: radius.lg, paddingVertical: space.sm, paddingHorizontal: space.md, gap: space.sm }}>
-      <Ionicons name={igual ? 'link' : 'git-compare-outline'} size={18} color={c.accent} />
+      <Ionicons name={igual ? 'link' : 'git-compare-outline'} size={18} color={c.accentText} />
       <View style={{ flex: 1 }}>
         <T variant="small" style={{ fontWeight: '600' }}>{igual ? `Mesmo padrão do ${outro.treino.nome}` : `No ${outro.treino.nome}`}</T>
         {igual ? null : <T variant="small" muted>{`${m.seriesPrep} de aquecimento e ${m.seriesValidas} válidas, ${resumoMetas(m)}`}</T>}
@@ -70,7 +70,7 @@ function Adicionar({ texto, onPress }: { texto: string; onPress: () => void }) {
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Ionicons name="add" size={18} color={c.accent} />
+      <Ionicons name="add" size={18} color={c.accentText} />
       <T variant="small" accent style={{ fontWeight: '600' }}>{texto}</T>
     </Pressable>
   );

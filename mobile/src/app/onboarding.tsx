@@ -55,7 +55,7 @@ function Ponto({ icon, titulo, texto }: { icon: ComponentProps<typeof Ionicons>[
   return (
     <Row style={{ alignItems: 'flex-start', gap: space.lg }}>
       <View style={{ width: 48, height: 48, borderRadius: radius.lg, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={24} color={c.accent} />
+        <Ionicons name={icon} size={24} color={c.accentText} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <T variant="heading">{titulo}</T>
@@ -170,7 +170,7 @@ export default function Onboarding() {
           <Segmented label="Objetivo principal" value={objetivo} onChange={setObjetivo} options={[{ value: 'hipertrofia', label: 'Hipertrofia' }, { value: 'forca', label: 'Força' }, { value: 'emagrecimento', label: 'Emagrecer' }, { value: 'condicionamento', label: 'Condicionamento' }]} />
           <Segmented label="Treinos por semana" value={dias} onChange={setDias} options={['3', '4', '5', '6'].map((d) => ({ value: d, label: d }))} />
           <View style={{ flexDirection: 'row', gap: space.lg, alignItems: 'flex-start', borderRadius: radius.xl, padding: space.lg, backgroundColor: c.accentSoft }}>
-            <Ionicons name="barbell-outline" size={26} color={c.accent} />
+            <Ionicons name="barbell-outline" size={26} color={c.accentText} />
             <View style={{ flex: 1, gap: 2 }}>
               <T variant="heading">Depois você monta o seu treino</T>
               <T muted>Escolhe a divisão e quantas séries de aquecimento e válidas quer fazer. Dá pra mudar tudo depois.</T>

@@ -50,7 +50,7 @@ export default function Perfil() {
   }
 
   return (
-    <Screen>
+    <Screen abas>
       <Stage style={{ padding: space.xl, marginTop: space.lg, gap: space.lg }}>
         <Row style={{ gap: space.lg }}>
           <Avatar nome={nome} foto={profile?.foto} tamanho={72} cheio editavel onPress={trocarFoto} />

@@ -18,7 +18,7 @@ import { slug } from '@/lib/format';
 import { useOnline } from '@/lib/rede';
 import { WEEKLY_SETS_REF } from '@/lib/stats';
 import type { CoachMessage } from '@/lib/types';
-import { c, radius, space, type } from '@/theme/tokens';
+import { BARRA_ABAS, c, radius, space, type, theme } from '@/theme/tokens';
 
 // Coach (docs/telas/13-Coach.png). A IA responde só com base na base de
 // evidências e nos treinos do usuário (functions/src/coach.ts). Mudança de
@@ -63,12 +63,12 @@ function ComoEsta({ regioes, resumo }: { regioes: Region[]; resumo: RegionSummar
         const abaixo = l.status === 'fraco' || l.status === 'sem-dados';
         return (
           <Row key={l.region.id} style={{ gap: space.md }}>
-            <T numberOfLines={1} style={{ width: 120, fontSize: 15, color: abaixo ? '#8A5A00' : c.text }}>{l.region.id === 'ombro' ? 'Ombro frente/lado' : l.region.id === 'ombro-posterior' ? 'Ombro trás' : l.region.nome}</T>
+            <T numberOfLines={1} style={{ width: 120, fontSize: 15, color: abaixo ? c.warn : c.text }}>{l.region.id === 'ombro' ? 'Ombro frente/lado' : l.region.id === 'ombro-posterior' ? 'Ombro trás' : l.region.nome}</T>
             <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
-              <View style={{ position: 'absolute', left: `${(WEEKLY_SETS_REF.min / teto) * 100}%`, width: `${((WEEKLY_SETS_REF.max - WEEKLY_SETS_REF.min) / teto) * 100}%`, top: 0, bottom: 0, backgroundColor: '#DCE1EA' }} />
-              <View style={{ width: `${(Math.min(l.seriesPorSemana, teto) / teto) * 100}%`, height: 8, borderRadius: 4, backgroundColor: abaixo ? '#E8A020' : c.accent }} />
+              <View style={{ position: 'absolute', left: `${(WEEKLY_SETS_REF.min / teto) * 100}%`, width: `${((WEEKLY_SETS_REF.max - WEEKLY_SETS_REF.min) / teto) * 100}%`, top: 0, bottom: 0, backgroundColor: theme.dark ? '#2A3245' : '#DCE1EA' }} />
+              <View style={{ width: `${(Math.min(l.seriesPorSemana, teto) / teto) * 100}%`, height: 8, borderRadius: 4, backgroundColor: abaixo ? c.warn : c.accent }} />
             </View>
-            <T variant="heading" style={{ width: 32, textAlign: 'right', fontSize: 15, color: abaixo ? '#8A5A00' : c.text }}>{fmt(l.seriesPorSemana)}</T>
+            <T variant="heading" style={{ width: 32, textAlign: 'right', fontSize: 15, color: abaixo ? c.warn : c.text }}>{fmt(l.seriesPorSemana)}</T>
           </Row>
         );
       })}
@@ -248,7 +248,7 @@ export default function Coach() {
           {erro ? <T variant="small" tone="bad">{erro}</T> : null}
         </ScrollView>
 
-        <View style={{ paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm }}>
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: BARRA_ABAS - 24, gap: space.sm }}>
           {msgs.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} keyboardShouldPersistTaps="handled">
               {SUGESTOES.slice(0, 4).map((x) => (

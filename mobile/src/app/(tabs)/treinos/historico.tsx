@@ -14,7 +14,7 @@ export default function Historico() {
   const { items: sessions, loading } = useSessions(user?.uid, 200);
 
   return (
-    <Screen>
+    <Screen abas>
       <BackHeader title="Histórico de treinos" para="/treinos" />
       {!loading && sessions.length === 0 ? <Empty title="Nada por aqui" text="Os treinos que você salvar aparecem aqui." /> : null}
       {sessions.map((s) => (

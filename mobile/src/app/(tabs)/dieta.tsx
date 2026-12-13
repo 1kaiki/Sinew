@@ -32,7 +32,7 @@ import { useOnline } from '@/lib/rede';
 import { adicionar, comoPadrao, extras, igualAoPadrao, marcadas, marcar, refeicoesDoDia, remover, trocarRefeicao } from '@/lib/refeicoes';
 import { diaId, itemFrom, mediaConsumo, sumMacros, swapOptions } from '@/lib/foods';
 import type { ActivityLevel, CardapioItem, DietGoal, DietPlan, FoodLogItem, Sex } from '@/lib/types';
-import { c, radius, space } from '@/theme/tokens';
+import { c, radius, space, theme } from '@/theme/tokens';
 
 // Dieta. Três partes:
 //  - Hoje: diário do dia com a TACO inteira, quanto falta de calorias e
@@ -149,7 +149,7 @@ function Agua({ uid, dia, plan }: { uid: string; dia: string; plan: DietPlan }) 
   return (
     <Card style={{ gap: space.md }}>
       <Row style={{ gap: space.md }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#E3F3FC', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: theme.dark ? 'rgba(43,163,224,0.18)' : '#E3F3FC', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="water" size={22} color={AZUL_AGUA} />
         </View>
         <View style={{ flex: 1 }}>
@@ -727,7 +727,7 @@ function Cardapio({ plan, uid }: { plan: DietPlan; uid: string }) {
                     <Row style={{ gap: space.sm, paddingVertical: 2 }}>
                       <T style={{ flex: 1, color: sel ? c.accent : c.text }} numberOfLines={1}>{it.nome}</T>
                       <T muted variant="small">{`${it.gramas} g`}</T>
-                      <Ionicons name="swap-horizontal" size={18} color={c.accent} />
+                      <Ionicons name="swap-horizontal" size={18} color={c.accentText} />
                     </Row>
                   </Pressable>
                 );
@@ -845,7 +845,7 @@ export default function Dieta() {
 
   if (atual && user && !editando) {
     return (
-      <Screen>
+      <Screen abas>
         <Header subtitle={`Meta de ${fmt(atual.caloriasMeta)} kcal por dia`} title="Dieta" />
         <Segmented
           value={aba}
@@ -864,7 +864,7 @@ export default function Dieta() {
   }
 
   return (
-    <Screen footer={<Button title="Calcular minha meta" onPress={calcular} disabled={!pronto} />}>
+    <Screen abas footer={<Button title="Calcular minha meta" onPress={calcular} disabled={!pronto} />}>
       <Header subtitle="Dieta" title={atual ? 'Refazer a meta' : 'Monte sua meta'} right={atual ? <Button variant="ghost" small title="Cancelar" onPress={() => setEditando(false)} /> : undefined} />
       <View style={{ gap: space.xs }}>
         <T muted>Calorias e macros saem de fórmula com fonte. Depois o app corrige a meta pelo seu peso real, semana a semana.</T>

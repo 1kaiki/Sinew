@@ -19,12 +19,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { c, radius, space, type } from '@/theme/tokens';
+import { BARRA_ABAS, c, radius, space, theme, type } from '@/theme/tokens';
 
-// Componentes base do design Aço (docs/design.md). Todas as telas usam estes
+// Componentes base do design (docs/design.md). Todas as telas usam estes
 // blocos; para mudar o visual do app, mexa aqui e em tokens.ts.
-// "Palco" (stage) é o bloco escuro imersivo: corpo, treino em andamento e o
-// topo das telas principais. O resto do app é claro.
+// "Palco" (stage) é o bloco imersivo: corpo, treino em andamento e o topo
+// das telas principais. No tema Noite (escuro) o app inteiro já é escuro, e
+// o palco vira um cartão um pouco mais claro que o fundo. Botões, campos e
+// seletores têm forma de pílula, como nas referências escolhidas.
 
 export function Screen({
   children,
@@ -32,6 +34,7 @@ export function Screen({
   padded = true,
   dark = false,
   footer,
+  abas = false,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -39,8 +42,10 @@ export function Screen({
   dark?: boolean;
   /** Fica fixo embaixo, fora da rolagem (botão principal da tela). */
   footer?: ReactNode;
+  /** Tela de uma aba: deixa o espaço da barra de abas flutuante embaixo. */
+  abas?: boolean;
 }) {
-  const content = padded ? { padding: space.lg + 4, gap: space.lg, paddingBottom: space.xxl * 2 } : undefined;
+  const content = padded ? { padding: space.lg + 4, gap: space.lg, paddingBottom: abas && !footer ? BARRA_ABAS + space.lg : space.xxl * 2 } : undefined;
   return (
     <SafeAreaView style={[styles.screen, dark && { backgroundColor: c.stage }]} edges={['top']}>
       <ScreenStatusBar dark={dark} />
@@ -51,7 +56,7 @@ export function Screen({
       ) : (
         <View style={[{ flex: 1 }, content]}>{children}</View>
       )}
-      {footer ? <View style={{ paddingHorizontal: space.lg + 4, paddingBottom: space.lg, gap: space.sm }}>{footer}</View> : null}
+      {footer ? <View style={{ paddingHorizontal: space.lg + 4, paddingBottom: abas ? BARRA_ABAS : space.lg, gap: space.sm }}>{footer}</View> : null}
     </SafeAreaView>
   );
 }
@@ -82,7 +87,7 @@ const TONE: Record<Tone, string> = {
   default: c.text,
   muted: c.textMuted,
   faint: c.textFaint,
-  accent: c.accent,
+  accent: c.accentText,
   stage: c.stageText,
   stageMuted: c.stageMuted,
   warn: c.warn,
@@ -195,7 +200,7 @@ export function Linha({
       onPress={onPress}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}
     >
-      {icon ? <Ionicons name={icon} size={22} color={cor ?? c.accent} style={{ width: 26, textAlign: 'center' }} /> : null}
+      {icon ? <Ionicons name={icon} size={22} color={cor ?? c.accentText} style={{ width: 26, textAlign: 'center' }} /> : null}
       <View style={{ flex: 1, gap: 2 }}>
         <T variant="heading" style={cor ? { color: cor } : undefined}>{titulo}</T>
         {sub ? <T variant="small" muted numberOfLines={2}>{sub}</T> : null}
@@ -279,7 +284,7 @@ export function Button({
       }}
       style={({ pressed }) => [
         styles.button,
-        small && { height: 44, borderRadius: radius.md, paddingHorizontal: space.lg },
+        small && { height: 44, borderRadius: radius.pill, paddingHorizontal: space.lg },
         { backgroundColor: bg[variant], opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
         variant === 'secondary' && { borderWidth: 1, borderColor: c.border },
         style,
@@ -326,8 +331,8 @@ export function Segmented<V extends string>({
       <View style={[styles.segmented, dark && { backgroundColor: c.stage2, borderColor: c.stage2 }]}>
         {options.map((o) => {
           const active = o.value === value;
-          const activeBg = dark ? '#FFFFFF' : c.accent;
-          const activeFg = dark ? c.text : c.onAccent;
+          const activeBg = dark || theme.dark ? '#FFFFFF' : c.accent;
+          const activeFg = dark || theme.dark ? '#07090F' : c.onAccent;
           const idleFg = dark ? c.stageMuted : c.textMuted;
           return (
             <Pressable
@@ -422,7 +427,7 @@ export function Stepper({
         borderRadius: lg ? radius.lg : radius.md,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: dark ? '#26304A' : 'transparent',
+        backgroundColor: dark ? c.surfaceAlt : 'transparent',
         opacity: pressed ? 0.6 : 1,
       })}
     >
@@ -495,13 +500,13 @@ export function Header({ title, subtitle, right, dark }: { title: string; subtit
 }
 
 export function Divider({ dark }: { dark?: boolean }) {
-  return <View style={{ height: 1, backgroundColor: dark ? '#26304A' : c.border }} />;
+  return <View style={{ height: 1, backgroundColor: dark ? (theme.dark ? c.border : '#26304A') : c.border }} />;
 }
 
 export function Loading() {
   return (
     <View style={[styles.screen, { alignItems: 'center', justifyContent: 'center' }]}>
-      <ActivityIndicator color={c.accent} />
+      <ActivityIndicator color={c.accentText} />
     </View>
   );
 }
@@ -509,7 +514,9 @@ export function Loading() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.bg },
   stage: {
-    backgroundColor: c.stage,
+    backgroundColor: theme.dark ? c.surface : c.stage,
+    borderWidth: theme.dark ? 1 : 0,
+    borderColor: 'rgba(255,255,255,0.06)',
     borderRadius: radius.stage,
     padding: space.xl - 4,
     gap: space.md,
@@ -524,8 +531,8 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   button: {
-    height: 54,
-    borderRadius: radius.lg,
+    height: 56,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.lg,
@@ -537,9 +544,9 @@ const styles = StyleSheet.create({
     backgroundColor: c.surface,
     borderWidth: 1,
     borderColor: c.border,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     height: 52,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.lg + 4,
   },
   inputDark: {
     backgroundColor: c.stage2,
@@ -551,7 +558,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: space.xs,
     backgroundColor: c.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: c.border,
     padding: space.xs,
@@ -559,9 +566,9 @@ const styles = StyleSheet.create({
   segment: {
     flexGrow: 1,
     alignItems: 'center',
-    paddingVertical: space.sm + 2,
+    paddingVertical: space.sm + 4,
     paddingHorizontal: space.md,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
   },
   stepper: {
     flexDirection: 'row',
