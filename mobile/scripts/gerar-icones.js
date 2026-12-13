@@ -18,6 +18,7 @@
 //   ../watch/assets/common.*/logo.png    "s" no quadrado azul, cabeçalho das telas do relógio
 //   ../watch/assets/common.*/marca.png   palavra "sinew" branca, tela inicial do relógio
 //   ../watch/assets/common.*/fechar*.png  botão de sair do treino (a fonte do relógio não tem o ✕)
+//   ../watch/assets/common.*/ok*.png      check verde de confirmar a série
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -89,4 +90,9 @@ for (const pasta of ['common.s', 'common.r', 'common.b']) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 46"><circle cx="23" cy="23" r="23" fill="${fundo}"/><path d="M16 16L30 30M30 16L16 30" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/></svg>`;
   salvar(`../watch/assets/${pasta}/fechar.png`, png(fechar('#000000'), 46));
   salvar(`../watch/assets/${pasta}/fechar-press.png`, png(fechar('#3A3B40'), 46));
+  // Check verde de confirmar a série (a fonte do relógio também não tem o ✓).
+  const ok = (fundo) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90"><circle cx="45" cy="45" r="45" fill="${fundo}"/><path d="M27 46.5L39.5 59L63 33" fill="none" stroke="#000000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  salvar(`../watch/assets/${pasta}/ok.png`, png(ok('#2BD38A'), 90));
+  salvar(`../watch/assets/${pasta}/ok-press.png`, png(ok('#1FA56A'), 90));
 }

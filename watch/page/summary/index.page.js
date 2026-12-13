@@ -3,7 +3,7 @@ import { createWidget, widget, align, prop, text_style } from '@zos/ui'
 import { back } from '@zos/router'
 import { px } from '@zos/utils'
 
-import { COLOR, PAD, SCREEN } from '../../utils/theme'
+import { COLOR, SCREEN } from '../../utils/theme'
 import { store } from '../../utils/store'
 import { duration, volume } from '../../utils/format'
 import { esconderBarraDoSistema } from '../../utils/ui'
@@ -31,34 +31,40 @@ Page(
       const w = (type, opts) => createWidget(type, opts)
 
       w(widget.FILL_RECT, { x: 0, y: 0, w: px(W), h: px(SCREEN.h), color: COLOR.bg })
-      w(widget.IMG, { x: px(44), y: px(30), src: 'logo.png' })
-      w(widget.TEXT, { x: px(86), y: px(33), w: px(250), h: px(26), text: 'Treino concluído', text_size: px(17), color: COLOR.good })
-      w(widget.TEXT, { x: px(28), y: px(68), w: px(W - 56), h: px(52), text: r.nome, text_size: px(40), color: COLOR.text })
+      const CX = W / 2
 
-      const stat = (x, y, value, label) => {
-        w(widget.FILL_RECT, { x: px(x), y: px(y), w: px(170), h: px(82), radius: px(18), color: COLOR.surface })
-        w(widget.TEXT, { x: px(x + 16), y: px(y + 8), w: px(150), h: px(42), text: value, text_size: px(32), color: COLOR.text })
-        w(widget.TEXT, { x: px(x + 16), y: px(y + 50), w: px(150), h: px(22), text: label, text_size: px(14), color: COLOR.muted })
-      }
-      stat(PAD, 126, duration(r.duracaoSeg), 'na academia')
-      stat(200, 126, String(r.series), 'séries')
-      stat(PAD, 216, volume(r.volume), 'levantados')
-      stat(200, 216, r.fcMedia ? r.fcMedia + ' bpm' : '—', 'FC média')
+      // Tudo no meio (os cantos da tela são arredondados).
+      w(widget.IMG, { x: px(CX - 16), y: px(20), src: 'logo.png' })
+      w(widget.TEXT, { x: 0, y: px(56), w: px(W), h: px(24), text: 'Treino concluído', text_size: px(17), color: COLOR.good, align_h: align.CENTER_H })
+      w(widget.TEXT, {
+        x: px(40), y: px(80), w: px(W - 80), h: px(54), text: r.nome, text_size: px(r.nome.length > 8 ? 32 : 44), color: COLOR.text, align_h: align.CENTER_H, text_style: text_style.ELLIPSIS,
+      })
+
+      // Anel verde com o tempo na academia.
+      const RAIO = 72
+      const Y = 214
+      w(widget.ARC, { x: px(CX - RAIO), y: px(Y - RAIO), w: px(2 * RAIO), h: px(2 * RAIO), line_width: px(8), start_angle: -90, end_angle: 270, color: COLOR.good })
+      w(widget.TEXT, { x: 0, y: px(Y - 30), w: px(W), h: px(50), text: duration(r.duracaoSeg), text_size: px(40), color: COLOR.text, align_h: align.CENTER_H })
+      w(widget.TEXT, { x: 0, y: px(Y + 18), w: px(W), h: px(22), text: 'na academia', text_size: px(14), color: COLOR.muted, align_h: align.CENTER_H })
+
+      const partes = [r.series + (r.series === 1 ? ' série' : ' séries'), volume(r.volume)]
+      if (r.fcMedia) partes.push(r.fcMedia + ' bpm')
+      w(widget.TEXT, { x: px(30), y: px(296), w: px(W - 60), h: px(26), text: partes.join(' · '), text_size: px(18), color: COLOR.text, align_h: align.CENTER_H })
 
       const recorde = r.recordes && r.recordes.length
       this.status = w(widget.TEXT, {
-        x: px(PAD), y: px(304), w: px(W - 2 * PAD), h: px(32),
+        x: px(40), y: px(322), w: px(W - 80), h: px(24),
         text: recorde ? 'Recorde: ' + r.recordes.join(', ') : 'Enviando para o celular…',
-        text_size: px(recorde ? 16 : 14), color: recorde ? COLOR.accent : COLOR.faint, align_h: align.CENTER_H, text_style: text_style.ELLIPSIS,
+        text_size: px(14), color: recorde ? COLOR.accent : COLOR.faint, align_h: align.CENTER_H, text_style: text_style.ELLIPSIS,
       })
       this.descartar = w(widget.BUTTON, {
-        x: px(PAD), y: px(342), w: px(116), h: px(78), radius: px(39),
-        normal_color: COLOR.badFill, press_color: 0x3a1a1d, text: 'Descartar', text_size: px(18), color: COLOR.bad,
+        x: px(34), y: px(354), w: px(122), h: px(66), radius: px(33),
+        normal_color: COLOR.badFill, press_color: 0x3a1a1d, text: 'Descartar', text_size: px(17), color: COLOR.bad,
         click_func: () => this.descartarTreino(),
       })
       w(widget.BUTTON, {
-        x: px(PAD + 126), y: px(342), w: px(W - 2 * PAD - 126), h: px(78), radius: px(39),
-        normal_color: COLOR.accentFill, press_color: COLOR.accentPress, text: 'FECHAR', text_size: px(26), color: COLOR.onAccent,
+        x: px(164), y: px(354), w: px(W - 198), h: px(66), radius: px(33),
+        normal_color: COLOR.accentFill, press_color: COLOR.accentPress, text: 'FECHAR', text_size: px(22), color: COLOR.onAccent,
         click_func: () => back(),
       })
 
