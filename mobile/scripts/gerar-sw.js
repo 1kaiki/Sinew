@@ -13,10 +13,14 @@ const path = require('path');
 const DIST = path.join(__dirname, '../dist');
 const FORA = new Set(['metadata.json', 'sw.js']);
 
+// Fotos dos exercícios (5 MB): ficam fora do pacote. O aparelho baixa só as
+// que aparecem e guarda num cache próprio, que não some a cada versão nova.
+const PASTA_FOTOS = '/exercicios';
+
 function listar(dir, base = '') {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
     const rel = `${base}/${d.name}`;
-    if (d.isDirectory()) return listar(path.join(dir, d.name), rel);
+    if (d.isDirectory()) return rel === PASTA_FOTOS ? [] : listar(path.join(dir, d.name), rel);
     return FORA.has(d.name) || d.name.endsWith('.map') ? [] : [rel];
   });
 }
@@ -28,6 +32,7 @@ const versao = `sinew-${hash.digest('hex').slice(0, 12)}`;
 
 const sw = `// GERADO por scripts/gerar-sw.js no build. Não edite à mão.
 const VERSAO = ${JSON.stringify(versao)};
+const FOTOS = 'fotos-exercicios-1';
 const ARQUIVOS = ${JSON.stringify(['/', ...arquivos])};
 
 self.addEventListener('install', (e) => {
@@ -50,6 +55,16 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // Firestore, login e funções são de outros domínios: o próprio Firebase cuida.
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  // Foto de exercício: a guardada; senão baixa e guarda (cache próprio).
+  if (url.pathname.startsWith('${PASTA_FOTOS}/')) {
+    e.respondWith(
+      caches.open(FOTOS).then((c) =>
+        c.match(req).then((guardada) => guardada || fetch(req).then((r) => (r.ok && c.put(req, r.clone()), r))),
+      ),
+    );
+    return;
+  }
 
   // Página (qualquer rota do app) e o index.html que o app confere para ver se
   // há versão nova: tenta a rede; sem internet, a cópia guardada.
