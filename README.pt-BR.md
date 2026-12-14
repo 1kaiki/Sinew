@@ -80,7 +80,7 @@ sinew/
 - **Saída estruturada da IA:** as sugestões do coach e da dieta voltam em JSON pela saída estruturada da API, são validadas no servidor, e o limite diário é devolvido quando a chamada falha.
 - **Offline primeiro:** o relógio guarda as sessões em fila; o celular salva o treino a cada série e mantém cópia local de perfil, treinos e dieta.
 - **Sincronização idempotente:** as sessões enviadas pelo relógio não duplicam (id local), e as estatísticas semanais são atualizadas por um trigger do Firestore ao criar, editar e apagar.
-- **96 testes automatizados** dos cálculos (dieta, volume, 1RM, mapa do corpo), da lógica compartilhada entre app e backend e das regras do backend.
+- **130+ testes automatizados** dos cálculos (dieta, volume, 1RM, mapa do corpo), da lógica compartilhada entre app e backend e das regras do backend.
 
 ## Tecnologias
 

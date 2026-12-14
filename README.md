@@ -80,7 +80,7 @@ sinew/
 - **Structured AI output:** coach and diet suggestions come back as JSON through the API's structured output, are validated on the server, and daily usage limits are refunded when the AI call fails.
 - **Offline first:** the watch queues sessions; the phone saves the workout after every set and keeps a local copy of profile, routines and diet.
 - **Idempotent sync:** sessions sent by the watch are deduplicated by a local id, and weekly stats are updated by a Firestore trigger on create, edit and delete.
-- **96 automated tests** for the calculations (diet, volume, 1RM, body map), the app/backend shared logic and the backend rules.
+- **130+ automated tests** for the calculations (diet, volume, 1RM, body map), the app/backend shared logic and the backend rules.
 
 ## Tech stack
 
