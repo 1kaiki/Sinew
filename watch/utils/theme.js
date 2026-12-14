@@ -9,7 +9,7 @@ export const COLOR = {
   border: 0x2a2b30,
   text: 0xf5f5f3,
   muted: 0x8b8c91,
-  faint: 0x55565b,
+  faint: 0x7d7e83, // 5,1:1 sobre o preto (a Apple pede 4,5:1 para texto pequeno)
   accent: 0x7c95ff, // texto e números de destaque
   accentFill: 0x2f5bff, // fundo do botão principal
   accentPress: 0x2448cc,

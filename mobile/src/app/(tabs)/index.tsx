@@ -217,7 +217,7 @@ function SeriesNaSemana({ sessions }: { sessions: Session[] }) {
 
 export default function Home() {
   const { user, profile } = useAuth();
-  const { items: routines } = useRoutines(user?.uid);
+  const { items: routines, loading: carregando } = useRoutines(user?.uid);
   const { items: sessions } = useSessions(user?.uid, 120);
 
   const [pendente, setPendente] = useState<PendingWorkout | null>(null);
@@ -254,6 +254,10 @@ export default function Home() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BARRA_ABAS + space.lg }}>
       {proximo ? (
         <TreinoDeHoje routine={proximo} sessions={sessions} emAndamento={feitasAgora} topo={insets.top} nome={nome} foto={profile?.foto} onPerfil={() => router.push('/perfil')} />
+      ) : carregando ? (
+        // Enquanto os treinos chegam: o mesmo espaço do topo, sem dizer que
+        // não há treino (senão o "Monte seu treino" pisca na tela).
+        <FotoFundo altura={insets.top + 410} />
       ) : (
         <View style={{ paddingTop: insets.top + space.lg, paddingHorizontal: space.lg + 4, gap: space.lg }}>
           <Row style={{ justifyContent: 'space-between' }}>

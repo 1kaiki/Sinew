@@ -38,15 +38,13 @@ export default function Treinos() {
       <Header
         subtitle={`Divisão de ${routines.length} ${routines.length === 1 ? 'dia' : 'dias'}`}
         title="Treinos"
-        right={
-          <Row style={{ gap: space.sm }}>
-            {routines.length > 1 ? (
-              <Button variant={organizando ? 'primary' : 'secondary'} small title={organizando ? 'Pronto' : 'Ordem'} onPress={() => setOrganizando(!organizando)} />
-            ) : null}
-            <Button variant="secondary" small title="+ Novo" onPress={() => router.push('/treino/novo')} />
-          </Row>
-        }
       />
+      <Row style={{ gap: space.sm, marginTop: -space.xs }}>
+        <Button variant="secondary" small title="Novo treino" onPress={() => router.push('/treino/novo')} />
+        {routines.length > 1 ? (
+          <Button variant={organizando ? 'primary' : 'secondary'} small title={organizando ? 'Concluir' : 'Reordenar'} onPress={() => setOrganizando(!organizando)} />
+        ) : null}
+      </Row>
 
       {organizando
         ? routines.map((r, i) => (

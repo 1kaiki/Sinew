@@ -31,6 +31,9 @@ import { c, radius, space } from '@/theme/tokens';
 
 type Phase = 'pronto' | 'serie' | 'confirmar' | 'descanso' | 'fim';
 
+/** Treino com menos de 2 minutos: provável teste, pergunta antes de salvar. REGRA DO APP. */
+const TREINO_CURTO_MS = 2 * 60 * 1000;
+
 function useNow(active: boolean) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -619,8 +622,25 @@ export default function Treinar() {
     setPhase('descanso');
   }
 
-  function salvar() {
+  function salvar(mesmoCurto = false) {
     if (!user || !routine || sets.length === 0) return;
+    // Treino de poucos minutos costuma ser teste: pergunta antes de salvar.
+    if (!mesmoCurto && (fim || Date.now()) - inicio < TREINO_CURTO_MS) {
+      // Na web o aviso só tem OK (salva) e Cancelar (volta ao resumo, onde fica o Descartar).
+      Alert.alert('Salvar um treino de menos de 2 minutos?', 'Se foi só um teste, toque em Descartar para ele não entrar no seu histórico.', [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Descartar',
+          style: 'destructive',
+          onPress: async () => {
+            await clearPending();
+            router.back();
+          },
+        },
+        { text: 'Salvar mesmo assim', onPress: () => salvar(true) },
+      ]);
+      return;
+    }
     setSalvando(true);
     const { id: sessionId, gravado } = saveSession(user.uid, {
       routineId: routine.id,
@@ -645,7 +665,7 @@ export default function Treinar() {
         inicio={inicio}
         fim={fim || Date.now()}
         anteriores={anteriores}
-        onSalvar={salvar}
+        onSalvar={() => salvar()}
         salvando={salvando}
         faltaram={pendentes(passos, feitas).filter((g) => g.faltam.length === g.total).map((g) => g.ex.nome)}
       />

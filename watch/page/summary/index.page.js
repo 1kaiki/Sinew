@@ -8,6 +8,13 @@ import { store } from '../../utils/store'
 import { duration, volume } from '../../utils/format'
 import { esconderBarraDoSistema } from '../../utils/ui'
 
+/**
+ * Treino com menos de 2 minutos conta como provável teste: o resumo pergunta
+ * antes de enviar (a Apple recomenda isso para sessões muito curtas).
+ * REGRA DO APP.
+ */
+const TREINO_CURTO_SEG = 120
+
 // Resumo do treino e envio da sessão para o celular. "Descartar" apaga o
 // treino (era um teste, por exemplo): sai do relógio e da conta.
 
@@ -41,21 +48,30 @@ Page(
       })
 
       // Anel verde com o tempo na academia.
-      const RAIO = 72
-      const Y = 214
+      const RAIO = 66
+      const Y = 204
       w(widget.ARC, { x: px(CX - RAIO), y: px(Y - RAIO), w: px(2 * RAIO), h: px(2 * RAIO), line_width: px(8), start_angle: -90, end_angle: 270, color: COLOR.good })
       w(widget.TEXT, { x: 0, y: px(Y - 30), w: px(W), h: px(50), text: duration(r.duracaoSeg), text_size: px(40), color: COLOR.text, align_h: align.CENTER_H })
       w(widget.TEXT, { x: 0, y: px(Y + 18), w: px(W), h: px(22), text: 'na academia', text_size: px(14), color: COLOR.muted, align_h: align.CENTER_H })
 
       const partes = [r.series + (r.series === 1 ? ' série' : ' séries'), volume(r.volume)]
       if (r.fcMedia) partes.push(r.fcMedia + ' bpm')
-      w(widget.TEXT, { x: px(30), y: px(296), w: px(W - 60), h: px(26), text: partes.join(' · '), text_size: px(18), color: COLOR.text, align_h: align.CENTER_H })
+      w(widget.TEXT, { x: px(30), y: px(280), w: px(W - 60), h: px(26), text: partes.join(' · '), text_size: px(18), color: COLOR.text, align_h: align.CENTER_H })
+      // Sem frequência cardíaca: diz por quê, em vez de só deixar de mostrar.
+      if (!r.fcMedia) {
+        w(widget.TEXT, {
+          x: px(40), y: px(304), w: px(W - 80), h: px(20), text: 'sem FC: o relógio não conseguiu medir', text_size: px(13), color: COLOR.faint, align_h: align.CENTER_H,
+        })
+      }
 
+      // Treino muito curto (um teste, por exemplo): pergunta antes de mandar
+      // para a conta. Se fechar, o início envia na próxima vez que abrir.
+      this.curto = r.series > 0 && r.duracaoSeg < TREINO_CURTO_SEG
       const recorde = r.recordes && r.recordes.length
       this.status = w(widget.TEXT, {
-        x: px(40), y: px(322), w: px(W - 80), h: px(24),
-        text: recorde ? 'Recorde: ' + r.recordes.join(', ') : 'Enviando para o celular…',
-        text_size: px(14), color: recorde ? COLOR.accent : COLOR.faint, align_h: align.CENTER_H, text_style: text_style.ELLIPSIS,
+        x: px(40), y: px(326), w: px(W - 80), h: px(22),
+        text: this.curto ? 'Treino curto. Foi um teste? Descarte' : recorde ? 'Recorde: ' + r.recordes.join(', ') : 'Enviando para o celular…',
+        text_size: px(14), color: this.curto ? COLOR.warn : recorde ? COLOR.accent : COLOR.faint, align_h: align.CENTER_H, text_style: text_style.ELLIPSIS,
       })
       this.descartar = w(widget.BUTTON, {
         x: px(34), y: px(354), w: px(122), h: px(66), radius: px(33),
@@ -68,7 +84,7 @@ Page(
         click_func: () => back(),
       })
 
-      this.send()
+      if (!this.curto) this.send()
     },
 
     /** Dois toques: o primeiro pergunta, o segundo apaga e volta ao início. */

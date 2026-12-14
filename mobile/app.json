@@ -25,8 +25,8 @@
       "favicon": "./assets/favicon.png",
       "name": "Sinew",
       "shortName": "Sinew",
-      "themeColor": "#0E1424",
-      "backgroundColor": "#2F5BFF"
+      "themeColor": "#07090F",
+      "backgroundColor": "#07090F"
     },
     "plugins": [
       "expo-router",
@@ -36,7 +36,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 140,
           "resizeMode": "contain",
-          "backgroundColor": "#2F5BFF"
+          "backgroundColor": "#07090F"
         }
       ],
       [
