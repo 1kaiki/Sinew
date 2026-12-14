@@ -11,7 +11,7 @@ It is a strength training app in two parts: the **smartwatch** (Amazfit Bip 6) r
 
 **[Try the live demo](https://1kaiki.github.io/Sinew/)**: the phone app in demo mode, with sample data and nothing saved. Best on a phone, or with the browser in mobile view.
 
-> Status: in active development. The phone app runs end to end and the watch app is ready for on-device testing; next comes daily personal use, then opening it to other people.
+> Status: in active development. The phone app runs end to end and the watch app already runs on my Amazfit Bip 6, being refined with real use at the gym; next comes daily personal use, then opening it to other people.
 
 <p>
   <img src="docs/screenshots/treino-demo.gif" width="260" alt="Starting a workout, logging a set and the automatic rest timer">
@@ -28,9 +28,10 @@ It is a strength training app in two parts: the **smartwatch** (Amazfit Bip 6) r
   <img src="docs/screenshots/coach.png" width="200" alt="AI coach proposing a training change">
 </p>
 
-Phone screens captured from the app running in demo mode. Watch app design (`docs/telas`):
+Phone screens captured from the app running in demo mode. Watch app screens (`docs/telas`):
 
 <p>
+  <img src="docs/telas/20-WatchHome.png" width="160" alt="Watch home with the workout of the day">
   <img src="docs/telas/21-WatchSerie.png" width="160" alt="Set on the watch">
   <img src="docs/telas/23-WatchDescanso.png" width="160" alt="Rest timer on the watch">
   <img src="docs/telas/24-WatchResumo.png" width="160" alt="Workout summary on the watch">
@@ -120,6 +121,10 @@ cd functions && npm run build
 ### Full setup
 
 Firebase backend, AI key, iPhone install and watch pairing, step by step: [`docs/publicar.md`](docs/publicar.md) (Portuguese).
+
+## Credits
+
+Exercise list, muscle groups and exercise photos come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain), filtered to what exists in a regular gym.
 
 ## Author
 

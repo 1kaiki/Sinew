@@ -11,7 +11,7 @@ Criei o Sinew para o meu próprio treino na academia: queria conduzir o treino p
 
 **[Teste a demo online](https://1kaiki.github.io/Sinew/)**: o app do celular em modo demonstração, com dados de exemplo e nada salvo. Melhor no celular ou com o navegador em modo celular.
 
-> Situação: em desenvolvimento. O app do celular funciona de ponta a ponta e o do relógio está pronto para testar no aparelho; depois vem o uso pessoal no dia a dia e, por fim, abrir para outras pessoas.
+> Situação: em desenvolvimento. O app do celular funciona de ponta a ponta e o do relógio já roda no meu Amazfit Bip 6, sendo ajustado com o uso real na academia; depois vem o uso pessoal no dia a dia e, por fim, abrir para outras pessoas.
 
 <p>
   <img src="docs/screenshots/treino-demo.gif" width="260" alt="Começando um treino, registrando uma série e o descanso automático">
@@ -28,9 +28,10 @@ Criei o Sinew para o meu próprio treino na academia: queria conduzir o treino p
   <img src="docs/screenshots/coach.png" width="200" alt="Coach com IA propondo uma mudança no treino">
 </p>
 
-Telas do celular capturadas do app rodando em modo demonstração. Design do app do relógio (`docs/telas`):
+Telas do celular capturadas do app rodando em modo demonstração. Telas do app do relógio (`docs/telas`):
 
 <p>
+  <img src="docs/telas/20-WatchHome.png" width="160" alt="Início do relógio com o treino do dia">
   <img src="docs/telas/21-WatchSerie.png" width="160" alt="Série no relógio">
   <img src="docs/telas/23-WatchDescanso.png" width="160" alt="Descanso no relógio">
   <img src="docs/telas/24-WatchResumo.png" width="160" alt="Resumo do treino no relógio">
@@ -120,6 +121,10 @@ cd functions && npm run build
 ### Colocar no ar
 
 Backend no Firebase, chave da IA, instalação no iPhone e pareamento do relógio, passo a passo: [`docs/publicar.md`](docs/publicar.md).
+
+## Créditos
+
+A lista de exercícios, os grupos musculares e as fotos dos exercícios vêm do [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domínio público), filtrados para o que existe numa academia comum.
 
 ## Autor
 
